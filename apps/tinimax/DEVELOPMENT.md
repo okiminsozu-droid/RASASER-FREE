@@ -17,10 +17,19 @@
 - Four queue unit tests, CI APK inventory, 64-bit ELF segment alignment, ZIP alignment and merged INTERNET permission checks. Tests not yet confirmed passing.
 - LibVLC remains pinned at 3.7.5 pending native compatibility verification.
 
+## 0.3.0 — persistent dual-engine playback (source implemented; build/device verification pending)
+- A single started/bound foreground media service owns Media3 and LibVLC, independent of Activity lifetime.
+- Platform MediaSession and notification actions for play/pause, previous/next, seek (session) and stop; Bluetooth/media keys via the Android session.
+- Shared audio focus, noisy-output pause, conditional partial wake lock, periodic playback-position saves, 10-minute paused cleanup.
+- Sleep timer: off, 5/10/15/30/45/60/90/120 minutes; elapsed-realtime deadline, pause on expiry.
+- No network permission: remove any transitive INTERNET permission in the merged manifest.
+- CI run 14 failed before compilation: sdkmanager absent. Run 16 failed because setup-android requested obsolete "tools" package. Workflow now requests explicit platform-tools, API 36 and build-tools 35.0.0; rerun result pending.
+- Device acceptance: verify both engines with local audio and video while screen is off, background app, return to foreground, PiP, wired/Bluetooth disconnect, incoming audio focus loss, notification and lock screen controls, sleep timer, seek and queue after background transitions. No results claimed until tested.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
-2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; implement background playback service, notification and Bluetooth controls on both engines.
-3. Subtitle selection, sync and styling; audio tracks, delay, equalizer, gestures, mirror, crop, screenshots, sleep timer.
+2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
+3. Subtitle selection, sync and styling; audio tracks, delay, equalizer, gestures, mirror, crop, screenshots; validate sleep timer.
 4. Encrypted private vault using Keystore + BiometricPrompt, controlled import/export, safe deletion and Android storage consent.
 5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
