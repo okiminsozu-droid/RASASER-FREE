@@ -167,15 +167,20 @@ s = replace(s, '''    fun togglePlay() {
         } catch (e: Exception) { act.toast(t("error")) }
     }
 
-    val clock''', '''    fun playStation(index: Int) {
+    val clock''', '''    var radioWanted by remember { mutableStateOf(false) }
+    var radioRetry by remember { mutableIntStateOf(0) }
+    var radioAttempt by remember { mutableIntStateOf(0) }
+    fun playStation(index: Int) {
         val station = stations.getOrNull(index) ?: return
+        radioWanted = true
+        radioAttempt++
         try {
             player.reset()
             prepared = false
             playing = false
             stationIndex = index
             player.setDataSource(station.url)
-            player.setOnPreparedListener { it.start(); prepared = true; playing = true }
+            player.setOnPreparedListener { it.start(); prepared = true; playing = true; radioRetry = 0 }
             player.setOnErrorListener { _, _, _ ->
                 playing = false; prepared = false
                 runCatching { player.reset() }
@@ -185,17 +190,33 @@ s = replace(s, '''    fun togglePlay() {
         } catch (_: Exception) { playing = false; prepared = false; act.toast(t("streamError")) }
     }
     fun togglePlay() {
-        if (playing) { runCatching { player.pause() }; playing = false }
+        if (radioWanted) { radioWanted = false; runCatching { player.reset() }; playing = false; prepared = false }
         else if (stations.isEmpty()) act.toast(t("noStations"))
         else if (prepared) { runCatching { player.start(); playing = true } }
         else playStation(stationIndex)
     }
+    LaunchedEffect(radioWanted, radioAttempt) {
+        if (radioWanted) {
+            delay(25000L)
+            if (!playing && radioRetry < 6) { radioRetry++; playStation(stationIndex) }
+            else if (!playing) radioWanted = false
+        }
+    }
+    LaunchedEffect(playing, radioWanted) {
+        if (radioWanted && !playing) {
+            delay(5000L)
+            if (!playing && radioRetry < 6) { radioRetry++; playStation(stationIndex) }
+        }
+    }
     fun nextStation(step: Int) {
+        radioRetry = 0
         if (stations.isNotEmpty()) playStation((stationIndex + step + stations.size) % stations.size)
     }
     LaunchedEffect(radioCountry) {
         prefs.edit().putString("radio_country", radioCountry).apply()
         radioLoading = true
+        radioWanted = false
+        radioRetry = 0
         runCatching { player.reset() }
         playing = false
         prepared = false
