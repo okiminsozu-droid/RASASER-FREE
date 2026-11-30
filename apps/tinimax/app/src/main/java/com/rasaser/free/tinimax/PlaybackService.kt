@@ -3,6 +3,11 @@ package com.rasaser.free.tinimax
 import android.app.*
 import android.content.*
 import android.media.*
+import android.media.audiofx.Equalizer
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Virtualizer
+import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionOverride
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
@@ -26,6 +31,14 @@ class PlaybackService : Service() {
     private val binder = LocalBinder()
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("positions", MODE_PRIVATE) }
+    val sound by lazy { SoundProfile(this) }
+    private var androidEq: Equalizer? = null
+    private var androidBass: BassBoost? = null
+    private var androidSpatial: Virtualizer? = null
+    private var effectSession = -1
+    private var audioDelayMs = 0L
+    var soundStatus = ""
+        private set
     private lateinit var exo: ExoPlayer
     private lateinit var session: MediaSession
     private lateinit var audio: AudioManager
@@ -85,6 +98,7 @@ class PlaybackService : Service() {
         exo = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setEnableDecoderFallback(true)).build()
         exo.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,false)
         exo.addListener(object:Player.Listener{
+            override fun onAudioSessionIdChanged(audioSessionId:Int){if(engine==0)applySound()}
             override fun onPlayerError(error:PlaybackException){if(engine==0)active?.let{switch(it,1,maxOf(position(),lastPosition))}}
             override fun onPlaybackStateChanged(state:Int){if(engine==0 && state==Player.STATE_ENDED)ended()}
         })
@@ -129,7 +143,7 @@ class PlaybackService : Service() {
         if(uri.scheme!="content" && uri.scheme!="file")return
         save()
         if(resetQueue)queue.replace(listOf(uri),uri)
-        active=uri; a=null;b=null;speed=1f;lastPosition=0;pausedSince=0
+        active=uri; a=null;b=null;speed=1f;lastPosition=0;pausedSince=0;audioDelayMs=0
         requestedPlay=true
         try {
             if(!foreground)startService(Intent(this,PlaybackService::class.java).setAction("start"))
@@ -147,7 +161,7 @@ class PlaybackService : Service() {
     }
     fun chooseEngine(value:Int){active?.let{switch(it,value,position())}}
     private fun switch(uri:Uri,mode:Int,at:Long){
-        engine=mode;lastPosition=at;message="";exo.stop();releaseVlc()
+        engine=mode;lastPosition=at;message="";releaseEffects();exo.stop();releaseVlc()
         if(mode==0){
             exo.setMediaItem(MediaItem.fromUri(uri),at.coerceAtLeast(0))
             exo.setPlaybackSpeed(speed)
@@ -159,7 +173,7 @@ class PlaybackService : Service() {
                 pendingSeek=at
                 player.setEventListener{event->
                     if(vlc===player)when(event.type){
-                        MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);if(!requestedPlay)player.pause()}
+                        MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);player.setAudioDelay(audioDelayMs*1000);applySound();if(!requestedPlay)player.pause()}
                         MediaPlayer.Event.EncounteredError->handler.post{if(vlc===player){if(mode==1)switch(uri,2,maxOf(lastPosition,position()))else fail("Cannot decode media")}}
                         MediaPlayer.Event.EndReached->handler.post{if(vlc===player)ended()}
                         else->Unit
@@ -171,7 +185,7 @@ class PlaybackService : Service() {
                 if(requestedPlay)player.play()
             }catch(e:Exception){releaseVlc();fail("VLC: "+e.message)}
         }
-        syncViews();applyMute();applyVideoFit();publish(true)
+        syncViews();applyMute();applyVideoFit();applySound();publish(true)
     }
     private fun fail(reason:String){message=reason;pause()}
     fun attach(exoSurface:PlayerView,vlcSurface:VLCVideoLayout){
@@ -203,6 +217,82 @@ class PlaybackService : Service() {
         lastPosition=value
         if(engine==0)exo.seekTo(value)else vlc?.setTime(value)
         publish()
+    }
+    private fun releaseEffects(){
+        runCatching{androidEq?.release()};androidEq=null
+        runCatching{androidBass?.release()};androidBass=null
+        runCatching{androidSpatial?.release()};androidSpatial=null
+        effectSession=-1
+    }
+    fun applySound(){
+        sound.persist()
+        if(engine==0){
+            val id=exo.audioSessionId
+            if(id<=0){soundStatus="Waiting for audio session";return}
+            if(effectSession!=id){releaseEffects();effectSession=id
+                androidEq=runCatching{Equalizer(0,id)}.getOrNull()
+                androidBass=runCatching{BassBoost(0,id)}.getOrNull()
+                androidSpatial=runCatching{Virtualizer(0,id)}.getOrNull()
+            }
+            val eqOk=runCatching{
+                val eq=androidEq?:return@runCatching false
+                val limits=eq.bandLevelRange
+                val levels=FloatArray(eq.numberOfBands.toInt()){i->sound.gainAt(eq.getCenterFreq(i.toShort())/1000f,androidBass==null)}
+                val headroom=levels.maxOrNull()?.coerceAtLeast(0f)?:0f
+                for(i in levels.indices)eq.setBandLevel(i.toShort(),((levels[i]-headroom)*100).toInt().coerceIn(limits[0].toInt(),limits[1].toInt()).toShort())
+                eq.enabled=sound.enabled;true
+            }.getOrDefault(false)
+            val bassOk=runCatching{val effect=androidBass?:return@runCatching false;effect.setStrength((sound.bass*10).toShort());effect.enabled=sound.enabled&&sound.bass>0;true}.getOrDefault(false)
+            val spatialOk=runCatching{val effect=androidSpatial?:return@runCatching false;effect.setStrength((sound.spatial*10).toShort());effect.enabled=sound.enabled&&sound.spatial>0;true}.getOrDefault(false)
+            soundStatus="Media3: "+(if(eqOk)androidEq?.numberOfBands.toString()+" native bands" else "EQ unavailable")+"; Bass "+(if(bassOk)"OK" else "EQ fallback")+"; Spatial "+(if(spatialOk)"OK" else "unavailable")
+        }else{
+            releaseEffects()
+            val p=vlc?:return
+            val ok=runCatching{
+                if(!sound.enabled)p.setEqualizer(null)
+                else{
+                    val eq=MediaPlayer.Equalizer.create()
+                    try{
+                        val count=MediaPlayer.Equalizer.getBandCount()
+                        val gains=FloatArray(count){i->sound.gainAt(MediaPlayer.Equalizer.getBandFrequency(i),true)}
+                        eq.setPreAmp(-(gains.maxOrNull()?.coerceAtLeast(0f)?:0f))
+                        gains.forEachIndexed{i,value->eq.setAmp(i,value)}
+                        p.setEqualizer(eq)
+                    }finally{eq.release()}
+                }
+            }.getOrDefault(false)
+            soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else "VLC EQ unavailable"
+        }
+    }
+    fun currentAudioDelay():Long=audioDelayMs
+    fun setAudioDelay(ms:Long):Boolean{
+        audioDelayMs=ms.coerceIn(-5000,5000)
+        if(active==null)return false
+        if(engine==0&&audioDelayMs!=0L){chooseEngine(1);return true}
+        return if(engine!=0)vlc?.setAudioDelay(audioDelayMs*1000)==true else true
+    }
+    data class AudioChoice(val label:String,val select:()->Unit)
+    fun audioChoices():List<AudioChoice>{
+        if(engine!=0){
+            val player=vlc?:return emptyList()
+            return player.audioTracks?.filter{it.id>=0}?.map{track->
+                AudioChoice(track.name?:("Audio "+track.id)){player.setAudioTrack(track.id);Unit}
+            }.orEmpty()
+        }
+        val items=mutableListOf<AudioChoice>()
+        for(group in exo.currentTracks.groups){
+            if(group.type!=C.TRACK_TYPE_AUDIO)continue
+            for(i in 0 until group.length){
+                if(!group.isTrackSupported(i))continue
+                val format=group.getTrackFormat(i)
+                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{"Audio "+(items.size+1)}
+                items.add(AudioChoice((if(group.isTrackSelected(i))"✓ " else "")+label){
+                    exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon()
+                        .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup,i)).build()
+                })
+            }
+        }
+        return items
     }
     fun toggleMute():Boolean{muted=!muted;applyMute();return muted}
     private fun applyMute(){exo.volume=if(muted)0f else 1f;vlc?.setVolume(if(muted)0 else 100)}
@@ -256,7 +346,7 @@ class PlaybackService : Service() {
     }
     private fun stopPlayback(){
         save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null
-        exo.stop();exo.clearMediaItems();releaseVlc()
+        releaseEffects();exo.stop();exo.clearMediaItems();releaseVlc()
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         lastNotification="";cachedUri=null
         if(wake.isHeld)wake.release()
@@ -315,7 +405,7 @@ class PlaybackService : Service() {
         }
     }
     override fun onDestroy(){
-        handler.removeCallbacksAndMessages(null);save();detach();releaseVlc();exo.release()
+        handler.removeCallbacksAndMessages(null);save();detach();releaseEffects();releaseVlc();exo.release()
         if(hasFocus)audio.abandonAudioFocusRequest(focus)
         if(wake.isHeld)wake.release()
         unregisterReceiver(noisy);session.release();super.onDestroy()
