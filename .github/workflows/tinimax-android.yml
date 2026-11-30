@@ -3,6 +3,9 @@ on:
   push:
     branches: [feature/tinimax-media-player-v1]
     paths: ['apps/tinimax/**', '.github/workflows/tinimax-android.yml']
+  pull_request:
+    branches: [main]
+    paths: ['apps/tinimax/**', '.github/workflows/tinimax-android.yml']
   workflow_dispatch:
 permissions:
   contents: read
