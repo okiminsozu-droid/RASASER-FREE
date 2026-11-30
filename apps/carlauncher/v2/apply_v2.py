@@ -57,6 +57,7 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
 
     val mapView''', '''    var prepared by remember { mutableStateOf(false) }
     var drivingMode by remember { mutableStateOf(true) }
+    var musicOpen by remember { mutableStateOf(false) }
     var mapChoiceOpen by remember { mutableStateOf(false) }
     var selectedMap by remember { mutableStateOf(prefs.getString("selected_map", "internal") ?: "internal") }
     fun openChosenMap(pkg: String) {
@@ -450,6 +451,12 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
             SystemClock.elapsedRealtime() - lastFixAt < 15_000L && speed < 5,
         accent
     ) { tvOpen = false }
+    LocalMusicPanel(musicOpen, accent, { musicOpen = false }) {
+        radioWanted = false
+        runCatching { player.reset() }
+        playing = false
+        prepared = false
+    }
     if (mapChoiceOpen) AlertDialog(
         onDismissRequest = { mapChoiceOpen = false },
         title = { Text("Harita seç") },
@@ -612,6 +619,12 @@ s = replace(s, '''    val accents = listOf(Gold, Color(0xFF4DA3FF), Color(0xFF3D
         }
     }
 
+    LaunchedEffect(Unit) {
+        if (!prefs.getBoolean("home_prompted", false)) {
+            prefs.edit().putBoolean("home_prompted", true).apply()
+            requestHomeRoleIfNeeded()
+        }
+    }
     val accents = listOf(Gold, Color(0xFF4DA3FF), Color(0xFF3DDC84))''', "default home selection consent")
 s = replace(s, '''NavItem("🏠", t("home"), navSel == "home", accent) { navSel = "home" }''',
 '''NavItem("🏠", t("home"), navSel == "home", accent) {
@@ -640,9 +653,17 @@ s = replace(s,
                         loc?.let { mapView.controller.setCenter(it) }
                     }''', "in-panel driving map entry")
 
+import re
+music_pattern = r'NavItem\([^\n]*t\("music"\)[^\n]*\)\s*\{[^\n]*\}'
+s, music_count = re.subn(music_pattern, 'NavItem("🎵", t("music"), musicOpen, accent) { musicOpen = true }', s, count=1)
+if music_count == 0:
+    anchor = 'NavItem("🧭", t("route"), navSel == "route", accent)'
+    if anchor not in s:
+        raise SystemExit("Music navigation anchor missing")
+    s = s.replace(anchor, 'NavItem("🎵", "Music", musicOpen, accent) { musicOpen = true }\n                    ' + anchor, 1)
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
@@ -671,7 +692,10 @@ GRADLE.write_text(g,encoding="utf-8")
 m=MANIFEST.read_text(encoding="utf-8")
 m=replace(m, '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
 '''    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.BIND_APPWIDGET" />''', "widget permission")
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />''', "widget permission")
 
 # Selected premium black-gold CAR LAUNCHER logo; never modify the original ZIP asset.
 from hashlib import sha256
