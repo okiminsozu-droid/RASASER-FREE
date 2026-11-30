@@ -21,6 +21,16 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Rational
 import android.view.View
+import android.view.ViewGroup
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.PixelCopy
+import android.view.Gravity
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.media.AudioManager
 import android.widget.*
 import android.text.TextWatcher
 import android.text.Editable
@@ -46,6 +56,20 @@ class MainActivity : Activity() {
     private lateinit var vlcView: VLCVideoLayout
     private lateinit var status: TextView
     private lateinit var controls: LinearLayout
+    private lateinit var pictureLayer: FrameLayout
+    private lateinit var shade: View
+    private lateinit var feedbackLabel: TextView
+    private lateinit var unlock: Button
+    private var zoom = 1f
+    private var mirrored = false
+    private var night = false
+    private var locked = false
+    private var fullscreen = false
+    private var fitMode = 0
+    private var lastVisualEngine = -1
+    private var pendingSnapshot: Bitmap? = null
+    private val audio by lazy { requireNotNull(getSystemService(AudioManager::class.java)) }
+    private val hideFeedback = Runnable { feedbackLabel.visibility=View.GONE }
     private lateinit var seek: SeekBar
     private lateinit var toggle: Button
     private var playback: PlaybackService? = null
@@ -79,6 +103,7 @@ class MainActivity : Activity() {
                 val label=if(uri==null)"TINIMAX • Offline" else engine+" • "+service.title(uri)+"  "+formatTime(position())+" / "+formatTime(duration())
                 status.text=label+(if(remaining>0)"  ⏱ "+formatTime(remaining) else "")+(if(service.message.isNotBlank())"\n"+service.message else "")
             }
+            if(service!=null && lastVisualEngine!=service.engine){lastVisualEngine=service.engine;applyTransform();applyFit()}
             toggle.text = if (service?.wantsPlay()==true) "❚❚" else "▶"
             handler.postDelayed(this, 300)
         }
@@ -105,10 +130,35 @@ class MainActivity : Activity() {
         status = TextView(this).apply { setTextColor(Color.CYAN); text = "TINIMAX • Offline"; gravity = 17 }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        exoView = PlayerView(this).apply { useController = false }
-        vlcView = VLCVideoLayout(this).apply { visibility = View.GONE }
-        video.addView(exoView, FrameLayout.LayoutParams(-1,-1))
-        video.addView(vlcView, FrameLayout.LayoutParams(-1,-1))
+        pictureLayer=FrameLayout(this).apply{clipChildren=true;clipToPadding=true}
+        exoView=layoutInflater.inflate(R.layout.tinimax_player,pictureLayer,false) as PlayerView
+        vlcView=VLCVideoLayout(this).apply{visibility=View.GONE}
+        pictureLayer.addView(exoView,FrameLayout.LayoutParams(-1,-1))
+        pictureLayer.addView(vlcView,FrameLayout.LayoutParams(-1,-1))
+        video.addView(pictureLayer,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+        shade=View(this).apply{setBackgroundColor(0x55000000);visibility=View.GONE}
+        video.addView(shade,FrameLayout.LayoutParams(-1,-1))
+        val touch=View(this).apply{contentDescription="Video gestures"}
+        video.addView(touch,FrameLayout.LayoutParams(-1,-1))
+        touch.setOnTouchListener(VideoGestures(this,object:VideoGestures.Actions{
+            override fun position()=this@MainActivity.position()
+            override fun duration()=this@MainActivity.duration()
+            override fun seek(ms:Long)=seekTo(ms)
+            override fun volume()=audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            override fun maxVolume()=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            override fun setVolume(value:Int){runCatching{audio.setStreamVolume(AudioManager.STREAM_MUSIC,value,0)}}
+            override fun brightness():Float=window.attributes.screenBrightness.takeIf{it>=0f}?:runCatching{android.provider.Settings.System.getInt(contentResolver,android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f}.getOrDefault(.5f)
+            override fun setBrightness(value:Float){window.attributes=window.attributes.apply{screenBrightness=value}}
+            override fun zoom(factor:Float){this@MainActivity.zoom=(this@MainActivity.zoom*factor).coerceIn(1f,4f);applyTransform();feedback("Zoom "+(this@MainActivity.zoom*100).toInt()+"%")}
+            override fun feedback(value:String)=showFeedback(value)
+            override fun tap(){if(active!=null)toggleFullscreen()}
+            override fun locked()=this@MainActivity.locked
+        }))
+        feedbackLabel=TextView(this).apply{setTextColor(Color.WHITE);setBackgroundColor(0xCC161B2B.toInt());textSize=20f;gravity=Gravity.CENTER;setPadding(24,14,24,14);visibility=View.GONE}
+        video.addView(feedbackLabel,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
+        unlock=Button(this).apply{text="🔒 Kilidi aç / Unlock";visibility=View.GONE;setOnClickListener{setLocked(false)}}
+        video.addView(unlock,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END))
+        video.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol||b-t!=ob-ot)applyFit()}
         root.addView(video, LinearLayout.LayoutParams(-1,0,1f))
         controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         seek = SeekBar(this).apply { max = 1000; setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
@@ -127,7 +177,7 @@ class MainActivity : Activity() {
         button(row2,"Motor"){ selectEngine() }
         button(row2,"Hız / Speed"){ selectSpeed() }
         button(row2,"A-B"){ loopPoint() }
-        button(row2,"Fit"){ exoView.resizeMode = (exoView.resizeMode + 1) % 5 }
+        button(row2,"Fit"){ selectFit() }
         controls.addView(row2)
         val queueRow = LinearLayout(this)
         button(queueRow,"|◀"){ playback?.previous() }
@@ -138,6 +188,7 @@ class MainActivity : Activity() {
         controls.addView(queueRow)
         val sleepRow=LinearLayout(this)
         button(sleepRow,"⏱ Uyku / Sleep"){selectSleep()}
+        button(sleepRow,"Video ayarları"){videoOptions()}
         controls.addView(sleepRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
@@ -169,6 +220,20 @@ class MainActivity : Activity() {
     }
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==12){
+            val bitmap=pendingSnapshot;pendingSnapshot=null
+            if(bitmap!=null){
+                val uri=data?.data
+                if(resultCode==RESULT_OK&&uri!=null){
+                    scanner.execute{
+                        val saved=runCatching{contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}==true}.getOrDefault(false)
+                        bitmap.recycle()
+                        runOnUiThread{if(!isDestroyed)toast(if(saved)"Kare kaydedildi / Saved" else "Kayıt başarısız / Save failed")}
+                    }
+                }else bitmap.recycle()
+            }
+            return
+        }
         if(requestCode==10 && resultCode==RESULT_OK) data?.data?.let {
             runCatching { contentResolver.takePersistableUriPermission(it,Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             start(it)
@@ -272,6 +337,105 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Speed").setItems(rates.map{it.toString()+"x"}.toTypedArray()){_,i->runCatching{playback?.changeSpeed(rates[i])}}.show()
     }
     private fun loopPoint(){playback?.let{toast(it.loopPoint())}}
+    private fun showFeedback(value:String){
+        feedbackLabel.text=value;feedbackLabel.visibility=View.VISIBLE
+        handler.removeCallbacks(hideFeedback);handler.postDelayed(hideFeedback,1100)
+    }
+    private fun selectFit(){
+        AlertDialog.Builder(this).setTitle("Ekran oranı / Aspect ratio").setSingleChoiceItems(arrayOf("Sığdır / Fit","Kırp / Crop","Doldur / Fill","16:9","4:3"),fitMode){dialog,index->
+            fitMode=index;zoom=1f;applyFit();applyTransform();dialog.dismiss()
+        }.setNegativeButton("Kapat / Close",null).show()
+    }
+    private fun applyFit(){
+        if(!::pictureLayer.isInitialized)return
+        val vlc=playback?.engine?.let{it!=0}?:false
+        val ratio=if(!vlc&&fitMode==3)16f/9 else if(!vlc&&fitMode==4)4f/3 else 0f
+        val w=video.width;val h=video.height
+        if(w>0&&h>0){
+            val targetW=if(ratio>0)minOf(w,(h*ratio).toInt()) else -1
+            val targetH=if(ratio>0)minOf(h,(w/ratio).toInt()) else -1
+            val old=pictureLayer.layoutParams as FrameLayout.LayoutParams
+            if(old.width!=targetW||old.height!=targetH)pictureLayer.layoutParams=FrameLayout.LayoutParams(targetW,targetH,Gravity.CENTER)
+        }
+        playback?.setVideoFit(if(ratio>0)2 else fitMode)
+    }
+    private fun findSurface(view:View):View?{
+        if(view is TextureView || view is SurfaceView)return view
+        if(view is ViewGroup)for(i in 0 until view.childCount){findSurface(view.getChildAt(i))?.let{return it}}
+        return null
+    }
+    private fun applyTransform(){
+        val sign=if(mirrored)-1f else 1f
+        exoView.videoSurfaceView?.let{it.scaleX=sign*zoom;it.scaleY=zoom}
+        vlcView.scaleX=sign*zoom;vlcView.scaleY=zoom
+    }
+    private fun toggleFullscreen(){
+        fullscreen=!fullscreen;updateChrome()
+    }
+    private fun setLocked(value:Boolean){
+        locked=value
+        if(value)fullscreen=true
+        else fullscreen=false
+        updateChrome()
+    }
+    @Suppress("DEPRECATION")
+    private fun updateChrome(){
+        val hidden=locked||fullscreen||isInPictureInPictureMode
+        for(i in 0 until root.childCount){
+            val child=root.getChildAt(i)
+            if(child!==video)child.visibility=if(hidden)View.GONE else View.VISIBLE
+        }
+        unlock.visibility=if(locked&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
+        if(Build.VERSION.SDK_INT>=30){
+            window.insetsController?.let{controller->
+                if(hidden){controller.systemBarsBehavior=WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;controller.hide(WindowInsets.Type.systemBars())}
+                else controller.show(WindowInsets.Type.systemBars())
+            }
+        }else window.decorView.systemUiVisibility=if(hidden)5894 else 0
+    }
+    override fun onBackPressed(){
+        if(locked)setLocked(false)
+        else if(fullscreen)toggleFullscreen()
+        else super.onBackPressed()
+    }
+    private fun videoOptions(){
+        val labels=arrayOf("Tam ekran / Fullscreen","Aynala / Mirror","Yakınlaştırmayı sıfırla / Reset zoom","Ekranı kilitle / Lock","Gece modu / Night","Sessiz / Mute","Video karesi kaydet / Save frame","Ekran yönü / Orientation","Parlaklığı sıfırla / Reset brightness")
+        AlertDialog.Builder(this).setTitle("Video").setItems(labels){_,i->when(i){
+            0->toggleFullscreen()
+            1->{mirrored=!mirrored;applyTransform();showFeedback(if(mirrored)"Mirror ON" else "Mirror OFF")}
+            2->{zoom=1f;applyTransform()}
+            3->setLocked(true)
+            4->{night=!night;shade.visibility=if(night)View.VISIBLE else View.GONE}
+            5->playback?.let{showFeedback(if(it.toggleMute())"Mute ON" else "Mute OFF")}
+            6->captureFrame()
+            7->selectOrientation()
+            8->{window.attributes=window.attributes.apply{screenBrightness=-1f}}
+        }}.show()
+    }
+    private fun selectOrientation(){
+        val values=intArrayOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
+        AlertDialog.Builder(this).setTitle("Ekran yönü / Orientation").setItems(arrayOf("Otomatik / Auto","Yatay / Landscape","Dikey / Portrait")){_,i->requestedOrientation=values[i]}.show()
+    }
+    private fun captureFrame(){
+        if(active==null){toast("Video yok / No video");return}
+        val surface=if(playback?.engine==0)exoView.videoSurfaceView else findSurface(vlcView)
+        if(surface==null||surface.width<=0||surface.height<=0){toast("Video karesi yok / No frame");return}
+        fun ready(bitmap:Bitmap?){
+            if(bitmap==null||isFinishing||isDestroyed){bitmap?.recycle();if(!isFinishing&&!isDestroyed)toast("Kare alınamadı / Capture failed");return}
+            pendingSnapshot?.recycle();pendingSnapshot=bitmap
+            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{type="image/png";addCategory(Intent.CATEGORY_OPENABLE);putExtra(Intent.EXTRA_TITLE,"TINIMAX-"+System.currentTimeMillis()+".png")},12)
+        }
+        when(surface){
+            is TextureView->ready(runCatching{surface.bitmap}.getOrNull())
+            is SurfaceView->{
+                val scale=minOf(1f,1920f/maxOf(surface.width,surface.height))
+                val bitmap=Bitmap.createBitmap((surface.width*scale).toInt().coerceAtLeast(1),(surface.height*scale).toInt().coerceAtLeast(1),Bitmap.Config.ARGB_8888)
+                try{PixelCopy.request(surface,bitmap,{result->if(result==PixelCopy.SUCCESS)ready(bitmap)else{bitmap.recycle();ready(null)}},handler)}
+                catch(e:Exception){bitmap.recycle();ready(null)}
+            }
+            else->ready(null)
+        }
+    }
     private fun selectSleep(){
         val minutes=intArrayOf(0,5,10,15,30,45,60,90,120)
         AlertDialog.Builder(this).setTitle("Uyku zamanlayıcısı / Sleep timer").setItems(minutes.map{if(it==0)"Kapalı / Off" else it.toString()+" min"}.toTypedArray()){_,i->
@@ -283,6 +447,8 @@ class MainActivity : Activity() {
         if(bound){playback?.detach();unbindService(connection);bound=false;playback=null}
         super.onStop()
     }
-    override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){ super.onPictureInPictureModeChanged(inPip,config); for(i in 0 until root.childCount){ val child=root.getChildAt(i); if(child!==video)child.visibility=if(inPip)View.GONE else View.VISIBLE } }
-    override fun onDestroy(){ scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){
+        super.onPictureInPictureModeChanged(inPip,config);updateChrome()
+    }
+    override fun onDestroy(){ pendingSnapshot?.recycle();pendingSnapshot=null;scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 }
