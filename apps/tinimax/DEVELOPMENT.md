@@ -48,10 +48,22 @@
 - No external services, codec downloads or internet permission.
 - Acceptance: sound profiles across engine changes and service recreation, unsupported device effects, clipping/volume, Bluetooth, track selection, delay reset on new media, pause/resume and background.
  
+## 0.5.0 CI repair
+- PR run 55 (46497918160) failed at Kotlin compilation: LibVLC Equalizer has no release() method. Invalid call removed in 26b5cce. Fresh build result pending.
+
+## 0.6.0 — local subtitles (source implemented; build and physical device verification pending)
+- Embedded text-track selection/off for Media3 and LibVLC. Local SRT/VTT through Media3, native ASS/SSA via LibVLC; VLC also receives external subtitles on fallback.
+- External subtitle file picker, bounded 8 MiB cache import, UTF-8/UTF-16 BOM and Windows-1254 fallback. Other legacy encodings are not auto-detected.
+- Filename matching (exact base or language suffix) inside user-authorized folder via Storage Access Framework; no broad storage access. User invokes match from CC menu.
+- Subtitle delay ±10 s at 50 ms steps; nonzero adjustment uses LibVLC. Native VLC timing and embedded-track selection need device validation.
+- Persistent Media3 text subtitle color, size, font, background and bottom padding; optional embedded style override. LibVLC maintains native ASS/SSA styles; no cross-engine style parity claimed.
+- Unit tests for filename matching and Turkish text encoding. Test results not yet verified.
+- No online search/download and no network permission. Verify format compatibility, subtitle changes while paused, engine switches, local provider access and correct rendering on real devices.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
-3. Subtitle selection, sync and styling; validate newly implemented sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer.
+3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
 4. Encrypted private vault using Keystore + BiometricPrompt, controlled import/export, safe deletion and Android storage consent.
 5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
