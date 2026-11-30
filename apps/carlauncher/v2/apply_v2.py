@@ -592,7 +592,7 @@ s = replace(s, '''    if (tvOpen) TelevisionWindow(
         accent
     ) { tvOpen = false }
     LocalMusicPanel(musicOpen, accent, { musicOpen = false })''',
-'''    if (widgetsOpen) DashboardWidgets''', "remove prior modal TV placement")
+'''    LocalMusicPanel(musicOpen, accent, { musicOpen = false })''', "remove prior modal TV placement")
 # Weather labels and missing-GPS text must follow the selected language too.
 s = replace(s, '''T(w?.let { wDesc(it.code, lang == "tr") } ?: "", 14)''',
 '''T(w?.let { weatherText(it.code, lang) } ?: "", 14)''', "all-language weather")
