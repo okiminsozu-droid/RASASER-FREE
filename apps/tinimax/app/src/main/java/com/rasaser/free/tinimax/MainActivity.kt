@@ -18,6 +18,11 @@ import android.provider.OpenableColumns
 import android.util.Rational
 import android.view.View
 import android.widget.*
+import android.text.TextWatcher
+import android.text.Editable
+import android.view.WindowInsets
+import java.util.concurrent.Executors
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -43,6 +48,11 @@ class MainActivity : Activity() {
     private var lib: LibVLC? = null
     private var vlc: MediaPlayer? = null
     private var active: Uri? = null
+    private val local by lazy { LocalLibrary(this) }
+    private val queue = PlaybackQueue<Uri>()
+    private val scanner = Executors.newSingleThreadExecutor()
+    private var scanGeneration = 0
+    private var lastPosition = 0L
     private var usingVlc = false
     private var software = false
     private var speed = 1f
@@ -58,6 +68,7 @@ class MainActivity : Activity() {
                 val d = duration()
                 seek.progress = if (d > 0) ((position().coerceIn(0,d) * 1000) / d).toInt() else 0
             }
+            if (playing()) lastPosition = position()
             val a = aPoint; val b = bPoint
             if (a != null && b != null && position() >= b) seekTo(a)
             toggle.text = if (playing()) "❚❚" else "▶"
@@ -78,6 +89,11 @@ class MainActivity : Activity() {
         button(source,"Müzik / Music") { library(false) }
         button(source,"Video") { library(true) }
         root.addView(source)
+        val libraryRow = LinearLayout(this)
+        button(libraryRow,"♥ Favoriler") { showSaved(local.favorites(),"Favoriler") }
+        button(libraryRow,"Listeler / Lists") { showPlaylists() }
+        button(libraryRow,"♥ +") { active?.let { toast(if(local.toggleFavorite(it)) "Favoriye eklendi" else "Favoriden çıkarıldı") } }
+        root.addView(libraryRow)
         status = TextView(this).apply { setTextColor(Color.CYAN); text = "TINIMAX • Offline"; gravity = 17 }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -105,14 +121,33 @@ class MainActivity : Activity() {
         button(row2,"A-B"){ loopPoint() }
         button(row2,"Fit"){ exoView.resizeMode = (exoView.resizeMode + 1) % 5 }
         controls.addView(row2)
+        val queueRow = LinearLayout(this)
+        button(queueRow,"|◀"){ queue.previous()?.let { start(it,false) } }
+        button(queueRow,"▶|"){ queue.next()?.let { start(it,false) } }
+        button(queueRow,"Karıştır"){ queue.toggleShuffle(); toast(if(queue.shuffled) "Shuffle ON" else "Shuffle OFF") }
+        button(queueRow,"Tekrar"){ queue.cycleRepeat(); toast("Repeat: "+queue.repeat.name) }
+        button(queueRow,"Liste +"){ addPlaylist() }
+        controls.addView(queueRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
         setContentView(root)
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(bars.left,bars.top,bars.right,bars.bottom)
+            }
+            insets
+        }
         exo = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setEnableDecoderFallback(true)).build()
+        exo.setAudioAttributes(AudioAttributes.DEFAULT,true)
+        exo.setHandleAudioBecomingNoisy(true)
         exoView.player=exo
         exo.addListener(object: Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                if(!usingVlc) active?.let { startVlc(it,position(),false) }
+                if(!usingVlc) active?.let { startVlc(it,maxOf(position(),lastPosition),false) }
+            }
+            override fun onPlaybackStateChanged(state: Int) {
+                if (!usingVlc && state == Player.STATE_ENDED) onEnded()
             }
         })
         handler.post(tick)
@@ -138,15 +173,79 @@ class MainActivity : Activity() {
         if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED) {
             requestedVideo=isVideo; requestPermissions(arrayOf(permission),11); return
         }
-        val base=if(isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val names=ArrayList<String>(); val uris=ArrayList<Uri>()
-        try {
-            contentResolver.query(base,arrayOf("_id","_display_name"),null,null,"_display_name ASC")?.use { c ->
-                while(c.moveToNext()){ uris.add(ContentUris.withAppendedId(base,c.getLong(0))); names.add(c.getString(1) ?: "Media") }
+        val generation=++scanGeneration
+        status.text="Medya taranıyor / Scanning"
+        scanner.execute {
+            val result=runCatching { local.scan(isVideo) }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && generation==scanGeneration) {
+                    status.text=active?.let { name(it) } ?: "TINIMAX • Offline"
+                    result.onSuccess { items -> showLibrary(items,if(isVideo) "Video" else "Müzik / Music") }
+                        .onFailure { toast("Media access: "+it.message) }
+                }
             }
-            if(names.isEmpty()) Toast.makeText(this,"Medya yok / No media",Toast.LENGTH_SHORT).show()
-            else AlertDialog.Builder(this).setTitle(if(isVideo)"Video" else "Music").setItems(names.toTypedArray()){_,n->start(uris[n])}.show()
-        } catch(e:Exception){ status.text="Media access: "+e.message }
+        }
+    }
+    private fun toast(text: String) = Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
+    private fun showLibrary(items: List<LocalMedia>, title: String) {
+        if(items.isEmpty()) { toast("Medya yok / No media"); return }
+        val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(16,8,16,8) }
+        val search=EditText(this).apply { hint="Ara / Search"; setSingleLine() }
+        val folders=Spinner(this)
+        val folderNames=listOf("Tümü / All")+items.map { it.folder }.distinct().sorted()
+        folders.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,folderNames)
+        val list=ListView(this)
+        panel.addView(search);panel.addView(folders);panel.addView(list,LinearLayout.LayoutParams(-1,0,1f))
+        var filtered=items
+        fun filter() {
+            val q=search.text.toString()
+            val folder=folders.selectedItemPosition
+            filtered=items.filter { (folder<=0 || it.folder==folderNames[folder]) && (it.name.contains(q,true)||it.folder.contains(q,true)) }
+            list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,filtered.map { it.name+"  ·  "+formatTime(it.duration) })
+        }
+        val dialog=AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton("Kapat / Close",null).create()
+        search.addTextChangedListener(object:TextWatcher {
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){filter()}
+            override fun afterTextChanged(s:Editable?){}
+        })
+        folders.onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){filter()}
+            override fun onNothingSelected(parent:AdapterView<*>?){}
+        }
+        list.setOnItemClickListener { _,_,i,_-> val chosen=filtered[i].uri;queue.replace(filtered.map{it.uri},chosen);dialog.dismiss();start(chosen,false) }
+        filter()
+        dialog.show()
+        dialog.window?.setLayout(-1,(resources.displayMetrics.heightPixels*.75f).toInt())
+    }
+    private fun showSaved(uris:List<Uri>,title:String) {
+        if(uris.isEmpty()){toast("Liste boş / Empty");return}
+        AlertDialog.Builder(this).setTitle(title).setItems(uris.map { name(it) }.toTypedArray()){_,i->queue.replace(uris,uris[i]);start(uris[i],false)}.setNegativeButton("Kapat / Close",null).show()
+    }
+    private fun showPlaylists(){
+        val names=local.playlists().keys.sorted()
+        if(names.isEmpty()){toast("Liste yok / No playlists");return}
+        AlertDialog.Builder(this).setTitle("Listeler / Playlists").setItems(names.toTypedArray()){_,i->
+            val n=names[i]
+            AlertDialog.Builder(this).setTitle(n).setItems(arrayOf("Oynat / Play","Sil / Delete")){_,action->
+                if(action==0)showSaved(local.playlists()[n].orEmpty(),n)
+                else AlertDialog.Builder(this).setMessage("Liste silinsin mi? / Delete playlist?").setPositiveButton("Sil / Delete"){_,_->local.deletePlaylist(n)}.setNegativeButton("İptal / Cancel",null).show()
+            }.show()
+        }.show()
+    }
+    private fun addPlaylist(){
+        val uri=active?:return
+        val input=EditText(this).apply{hint="Liste adı / Playlist name";setSingleLine()}
+        AlertDialog.Builder(this).setTitle("Listeye ekle / Add to playlist").setView(input).setPositiveButton("Kaydet / Save"){_,_->if(input.text.isNotBlank()){local.addToPlaylist(input.text.toString(),uri);toast("Kaydedildi / Saved")}}.setNegativeButton("İptal / Cancel",null).show()
+    }
+    private fun formatTime(ms:Long):String {val sec=ms.coerceAtLeast(0)/1000;return "%d:%02d".format(sec/60,sec%60)}
+    private fun onEnded(){
+        val uri=active?:return
+        prefs.edit().remove(uri.toString()).apply()
+        val next=queue.next(true) ?: return
+        active=null
+        prefs.edit().remove(next.toString()).apply()
+        start(next,false)
     }
     override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) {
         super.onRequestPermissionsResult(requestCode,permissions,grantResults)
@@ -155,13 +254,16 @@ class MainActivity : Activity() {
     private fun name(uri:Uri):String = runCatching {
         contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst()) it.getString(0) else null }
     }.getOrNull() ?: uri.lastPathSegment ?: "Media"
-    private fun start(uri:Uri) {
-        save(); active=uri; aPoint=null; bPoint=null; speed=1f
+    private fun start(uri:Uri, resetQueue:Boolean=true) {
+        save()
+        if(resetQueue)queue.replace(listOf(uri),uri)
+        active=uri; aPoint=null; bPoint=null; speed=1f;lastPosition=0
         startExo(uri,prefs.getLong(uri.toString(),0))
     }
     private fun startExo(uri:Uri,at:Long) {
         usingVlc=false; software=false; releaseVlc(); exoView.visibility=View.VISIBLE; vlcView.visibility=View.GONE
-        status.text="HW • "+name(uri)
+        lastPosition=at
+        status.text="Media3 • "+name(uri)
         exo.setMediaItem(MediaItem.fromUri(uri),at.coerceAtLeast(0)); exo.setPlaybackSpeed(speed); exo.prepare(); exo.play()
     }
     private fun startVlc(uri:Uri,at:Long,sw:Boolean) {
@@ -172,11 +274,12 @@ class MainActivity : Activity() {
             val core=LibVLC(this,arrayListOf<String>()); lib=core
             val p=MediaPlayer(core); vlc=p
             p.attachViews(vlcView,null,true,false)
-            resumePending=at
+            resumePending=at; lastPosition=at
             p.setEventListener { e ->
                 if(vlc===p) when(e.type) {
                     MediaPlayer.Event.Playing -> { resumePending?.let { if(it>0)p.setTime(it) }; resumePending=null; p.setRate(speed) }
-                    MediaPlayer.Event.EncounteredError -> { if(!sw) handler.post { if(vlc===p)startVlc(uri,at,true) } else status.text="Desteklenmeyen medya / Cannot decode" }
+                    MediaPlayer.Event.EncounteredError -> { if(!sw) handler.post { if(vlc===p)startVlc(uri,maxOf(lastPosition,position()),true) } else status.text="Desteklenmeyen medya / Cannot decode" }
+                    MediaPlayer.Event.EndReached -> handler.post { if(vlc===p)onEnded() }
                     else -> Unit
                 }
             }
@@ -202,5 +305,5 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState:Bundle){ super.onSaveInstanceState(outState); active?.let { outState.putString("uri",it.toString()) }; save() }
     override fun onStop(){ save(); if(!isInPictureInPictureMode)pause(); super.onStop() }
     override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){ super.onPictureInPictureModeChanged(inPip,config); for(i in 0 until root.childCount){ val child=root.getChildAt(i); if(child!==video)child.visibility=if(inPip)View.GONE else View.VISIBLE } }
-    override fun onDestroy(){ handler.removeCallbacksAndMessages(null); save(); releaseVlc(); exoView.player=null; exo.release(); super.onDestroy() }
+    override fun onDestroy(){ scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); save(); releaseVlc(); exoView.player=null; exo.release(); super.onDestroy() }
 }
