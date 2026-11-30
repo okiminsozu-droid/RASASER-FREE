@@ -69,7 +69,19 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
             else act.toast("Harita uygulaması yüklü değil")
         }
     }
-    LaunchedEffect(Unit) { openChosenMap(selectedMap) }
+    LaunchedEffect(Unit) { drivingMode = true }
+    DisposableEffect(Unit) {
+        var engine: android.speech.tts.TextToSpeech? = null
+        engine = android.speech.tts.TextToSpeech(act.applicationContext) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                engine?.language = java.util.Locale("tr", "TR")
+                engine?.speak("Hoş geldiniz. Allah’ın rahmeti üzerinize olsun.", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "welcome")
+            }
+        }
+        onDispose { engine?.stop(); engine?.shutdown() }
+    }
+    var radioSearchOpen by remember { mutableStateOf(false) }
+    var radioSearch by remember { mutableStateOf("") }
     var placeName by remember { mutableStateOf("") }
     var lastFixAt by remember { mutableLongStateOf(0L) }
     var radioCountry by remember { mutableStateOf(prefs.getString("radio_country", "TR") ?: "TR") }
@@ -215,12 +227,7 @@ s = replace(s, '''    fun togglePlay() {
             else if (!playing) radioWanted = false
         }
     }
-    LaunchedEffect(playing, radioWanted) {
-        if (radioWanted && !playing) {
-            delay(5000L)
-            if (!playing && radioRetry < 6) { radioRetry++; playStation(stationIndex) }
-        }
-    }
+
     fun nextStation(step: Int) {
         radioRetry = 0
         if (stations.isNotEmpty()) playStation((stationIndex + step + stations.size) % stations.size)
@@ -298,7 +305,10 @@ s = s[:start] + '''                    // Online radyo: ülke araması ve ileri/
                                 Spacer(Modifier.width(9.dp))
                                 Column(Modifier.weight(1f)) {
                                     CountryMenu(lang, radioCountry, accent) { radioCountry = it }
-                                    T(t("radio"), 16, bold = true, maxLines = 1)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        T(t("radio"), 16, bold = true, maxLines = 1)
+                                        Text("  🔎", color=accent, modifier=Modifier.clickable { radioSearchOpen=true })
+                                    }
                                     T(if (radioLoading) t("loading")
                                       else stations.getOrNull(stationIndex)?.title ?: t("noStations"),
                                       12, Color.LightGray, maxLines = 1)
@@ -457,6 +467,19 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
         playing = false
         prepared = false
     }
+    if (radioSearchOpen) AlertDialog(
+        onDismissRequest = { radioSearchOpen=false },
+        title = { Text("Radyo ara") },
+        text = { Column {
+            androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,label={Text("İstasyon adı")})
+            Column(Modifier.heightIn(max=180.dp).verticalScroll(rememberScrollState())) {
+                stations.forEachIndexed { i, station ->
+                    if(station.title.contains(radioSearch,true)) TextButton(onClick={radioSearchOpen=false;radioRetry=0;playStation(i)}) { Text(station.title) }
+                }
+            }
+        } },
+        confirmButton = { TextButton(onClick={radioSearchOpen=false}) { Text("Kapat") } }
+    )
     if (mapChoiceOpen) AlertDialog(
         onDismissRequest = { mapChoiceOpen = false },
         title = { Text("Harita seç") },
@@ -668,8 +691,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 4
-        versionName = "1.2.2-tv-playback-test"''', "version")
+'''versionCode = 5
+        versionName = "1.3.1-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
