@@ -276,13 +276,11 @@ class PlaybackService : Service() {
                 if(!sound.enabled)p.setEqualizer(null)
                 else{
                     val eq=MediaPlayer.Equalizer.create()
-                    try{
-                        val count=MediaPlayer.Equalizer.getBandCount()
-                        val gains=FloatArray(count){i->sound.gainAt(MediaPlayer.Equalizer.getBandFrequency(i),true)}
-                        eq.setPreAmp(-(gains.maxOrNull()?.coerceAtLeast(0f)?:0f))
-                        gains.forEachIndexed{i,value->eq.setAmp(i,value)}
-                        p.setEqualizer(eq)
-                    }finally{eq.release()}
+                    val count=MediaPlayer.Equalizer.getBandCount()
+                    val gains=FloatArray(count){i->sound.gainAt(MediaPlayer.Equalizer.getBandFrequency(i),true)}
+                    eq.setPreAmp(-(gains.maxOrNull()?.coerceAtLeast(0f)?:0f))
+                    gains.forEachIndexed{i,value->eq.setAmp(i,value)}
+                    p.setEqualizer(eq)
                 }
             }.getOrDefault(false)
             soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else "VLC EQ unavailable"
