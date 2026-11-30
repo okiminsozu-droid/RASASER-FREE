@@ -57,6 +57,18 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
 
     val mapView''', '''    var prepared by remember { mutableStateOf(false) }
     var drivingMode by remember { mutableStateOf(true) }
+    var mapChoiceOpen by remember { mutableStateOf(false) }
+    var selectedMap by remember { mutableStateOf(prefs.getString("selected_map", "internal") ?: "internal") }
+    fun openChosenMap(pkg: String) {
+        if (pkg == "internal") {
+            drivingMode = true
+        } else {
+            val intent = act.packageManager.getLaunchIntentForPackage(pkg)
+            if (intent != null) act.tryStart(intent)
+            else act.toast("Harita uygulaması yüklü değil")
+        }
+    }
+    LaunchedEffect(Unit) { openChosenMap(selectedMap) }
     var placeName by remember { mutableStateOf("") }
     var lastFixAt by remember { mutableLongStateOf(0L) }
     var radioCountry by remember { mutableStateOf(prefs.getString("radio_country", "TR") ?: "TR") }
@@ -239,14 +251,7 @@ s = replace(s, '''                        Box(Modifier.align(Alignment.TopEnd).p
                                 loc?.let { mapView.controller.setCenter(it) }
                             }
                             Spacer(Modifier.width(6.dp))
-                            MapBtn("G") {
-                                try {
-                                    val p = loc ?: DEFAULT_POINT
-                                    act.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(
-                                        "geo:${p.latitude},${p.longitude}?q=${p.latitude},${p.longitude}"
-                                    )).setPackage("com.google.android.apps.maps"))
-                                } catch (_: Exception) { act.toast(t("error")) }
-                            }
+                            MapBtn("G") { mapChoiceOpen = true }
                             Spacer(Modifier.width(6.dp))
                             MapBtn("🧭") { drivingMode = !drivingMode; if (!drivingMode) mapView.mapOrientation = 0f }
                         }
@@ -445,6 +450,26 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
             SystemClock.elapsedRealtime() - lastFixAt < 15_000L && speed < 5,
         accent
     ) { tvOpen = false }
+    if (mapChoiceOpen) AlertDialog(
+        onDismissRequest = { mapChoiceOpen = false },
+        title = { Text("Harita seç") },
+        text = {
+            Column {
+                listOf("internal" to "RaSaSeR / OSM", "com.google.android.apps.maps" to "Google Maps",
+                    "com.waze" to "Waze", "net.osmand" to "OsmAnd", "com.sygic.aura" to "Sygic").forEach { (pkg, name) ->
+                    TextButton(onClick = {
+                        if (pkg == "internal" || act.packageManager.getLaunchIntentForPackage(pkg) != null) {
+                            selectedMap = pkg
+                            prefs.edit().putString("selected_map", pkg).apply()
+                            mapChoiceOpen = false
+                            openChosenMap(pkg)
+                        } else act.toast("Harita uygulaması yüklü değil")
+                    }) { Text((if (selectedMap == pkg) "✓ " else "") + name) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { mapChoiceOpen = false }) { Text(t("cancel")) } }
+    )
     if (widgetsOpen) DashboardWidgets(act, lang, accent) { widgetsOpen = false }
 }''', "dialogs overlay")
 
