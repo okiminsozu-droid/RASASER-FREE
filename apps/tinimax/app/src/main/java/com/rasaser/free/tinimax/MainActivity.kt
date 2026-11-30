@@ -297,11 +297,11 @@ class MainActivity : Activity() {
     private fun playing():Boolean=if(usingVlc) vlc?.isPlaying==true else exo.isPlaying
     private fun play(){ if(usingVlc)vlc?.play() else exo.play() }
     private fun pause(){ if(usingVlc)vlc?.pause() else exo.pause() }
-    private fun seekTo(ms:Long){ val t=if(duration()>0)ms.coerceIn(0,duration()) else ms.coerceAtLeast(0); if(usingVlc)vlc?.setTime(t) else exo.seekTo(t) }
+    private fun seekTo(ms:Long){ val t=if(duration()>0)ms.coerceIn(0,duration()) else ms.coerceAtLeast(0); lastPosition=t; if(usingVlc)vlc?.setTime(t) else exo.seekTo(t) }
     private fun selectEngine(){ val uri=active?:return; val at=position(); AlertDialog.Builder(this).setTitle("Motor / Engine").setItems(arrayOf("Auto / Media3","LibVLC HW","LibVLC SW")){_,i->if(i==0)startExo(uri,at) else startVlc(uri,at,i==2)}.show() }
     private fun selectSpeed(){ val rates=floatArrayOf(.25f,.5f,.75f,1f,1.25f,1.5f,2f,3f,4f); AlertDialog.Builder(this).setTitle("Speed").setItems(rates.map { "${it}x" }.toTypedArray()){_,i->speed=rates[i]; runCatching { if(usingVlc)vlc?.setRate(speed) else exo.setPlaybackSpeed(speed) }}.show() }
     private fun loopPoint(){ when { aPoint==null -> aPoint=position(); bPoint==null && position()>(aPoint?:0) -> bPoint=position(); else -> { aPoint=null;bPoint=null } }; Toast.makeText(this,"A: ${aPoint ?: "—"} B: ${bPoint ?: "—"}",Toast.LENGTH_SHORT).show() }
-    private fun save(){ active?.let { prefs.edit().putLong(it.toString(),position()).apply() } }
+    private fun save(){ active?.let { val at=position(); val d=duration(); val e=prefs.edit(); if(d>0 && at>=d-1000) e.remove(it.toString()) else e.putLong(it.toString(),at); e.apply() } }
     override fun onSaveInstanceState(outState:Bundle){ super.onSaveInstanceState(outState); active?.let { outState.putString("uri",it.toString()) }; save() }
     override fun onStop(){ save(); if(!isInPictureInPictureMode)pause(); super.onStop() }
     override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){ super.onPictureInPictureModeChanged(inPip,config); for(i in 0 until root.childCount){ val child=root.getChildAt(i); if(child!==video)child.visibility=if(inPip)View.GONE else View.VISIBLE } }
