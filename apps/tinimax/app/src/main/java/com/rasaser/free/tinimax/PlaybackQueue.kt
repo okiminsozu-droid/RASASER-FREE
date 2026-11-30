@@ -19,7 +19,7 @@ class PlaybackQueue<T>(private val random: kotlin.random.Random = kotlin.random.
         val selected = current
         shuffled = !shuffled
         order = if (shuffled && selected != null) listOf(selected) + original.filter { it != selected }.shuffled(random) else original
-        index = order.indexOf(selected)
+        index = if (selected == null) -1 else order.indexOf(selected)
     }
     fun cycleRepeat() { repeat = Repeat.entries[(repeat.ordinal + 1) % Repeat.entries.size] }
     fun next(automatic: Boolean = false): T? {
