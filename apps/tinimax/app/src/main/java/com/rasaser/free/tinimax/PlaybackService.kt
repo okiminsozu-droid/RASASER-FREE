@@ -63,8 +63,8 @@ class PlaybackService : Service() {
     }
     override fun onCreate() {
         super.onCreate()
-        audio = getSystemService(AudioManager::class.java)
-        wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"TINIMAX:Playback").apply { setReferenceCounted(false) }
+        audio = requireNotNull(getSystemService(AudioManager::class.java))
+        wake = requireNotNull(getSystemService(PowerManager::class.java)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"TINIMAX:Playback").apply { setReferenceCounted(false) }
         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setOnAudioFocusChangeListener({ change ->
@@ -84,7 +84,7 @@ class PlaybackService : Service() {
             override fun onPlayerError(error:PlaybackException){if(engine==0)active?.let{switch(it,1,maxOf(position(),lastPosition))}}
             override fun onPlaybackStateChanged(state:Int){if(engine==0 && state==Player.STATE_ENDED)ended()}
         })
-        val manager=getSystemService(NotificationManager::class.java)
+        val manager=requireNotNull(getSystemService(NotificationManager::class.java))
         manager.createNotificationChannel(NotificationChannel(CHANNEL,"TINIMAX playback",NotificationManager.IMPORTANCE_LOW))
         session=MediaSession(this,"TINIMAX").apply {
             setCallback(object:MediaSession.Callback(){
@@ -125,10 +125,10 @@ class PlaybackService : Service() {
         if(uri.scheme!="content" && uri.scheme!="file")return
         save()
         if(resetQueue)queue.replace(listOf(uri),uri)
-        active=uri; a=null;b=null;speed=1f;lastPosition=0
+        active=uri; a=null;b=null;speed=1f;lastPosition=0;pausedSince=0
         requestedPlay=true
         try {
-            startService(Intent(this,PlaybackService::class.java).setAction("start"))
+            if(!foreground)startService(Intent(this,PlaybackService::class.java).setAction("start"))
             promote()
         } catch(e:Exception){ requestedPlay=false;message="Foreground playback: "+e.message }
         if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
@@ -285,7 +285,7 @@ class PlaybackService : Service() {
         if(force||lastNotification!=key){
             lastNotification=key
             session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title(uri)).putLong(MediaMetadata.METADATA_KEY_DURATION,duration()).build())
-            if(foreground)getSystemService(NotificationManager::class.java).notify(ID,notification())
+            if(foreground)getSystemService(NotificationManager::class.java)?.notify(ID,notification())
         }
     }
     override fun onDestroy(){
