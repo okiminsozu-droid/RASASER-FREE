@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -94,9 +98,7 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
     DisposableEffect(player) {
         onDispose { eq?.release(); bass?.release(); player.release() }
     }
-    LaunchedEffect(open) {
-        if(open && ctx.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) request.launch(permission)
-    }
+
     LaunchedEffect(refresh,open) {
         scanned = withContext(Dispatchers.IO) { scanSongs(ctx) }
         if (!restored && (scanned + added).isNotEmpty()) {
@@ -132,31 +134,30 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
     if(open) Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)) {
         MaterialTheme(colorScheme=darkColorScheme(primary=accent, onPrimary=Color.Black, secondary=accent, surface=Color(0xFF15110B))) {
         Surface(Modifier.fillMaxWidth(.92f).fillMaxHeight(.9f),color=Color(0xFF15110B)) {
-            Column(Modifier.padding(12.dp)) {
-                Row { Text("RaSaSeR Music",color=accent,modifier=Modifier.weight(1f)); TextButton(onClick=onClose){Text("✕")} }
-                Text(title.ifBlank { "Müzik seç" },color=Color.White)
-                Slider(value=position.toFloat().coerceIn(0f,duration.coerceAtLeast(1).toFloat()),onValueChange={player.seekTo(it.toLong());position=it.toLong()},valueRange=0f..duration.coerceAtLeast(1).toFloat())
-                Row {
-                    TextButton(onClick={player.seekToPreviousMediaItem()}){Text("⏮")}
-                    TextButton(onClick={if(player.isPlaying) player.pause() else {onPlay();player.play()}}){Text(if(playing)"⏸" else "▶")}
-                    TextButton(onClick={player.seekToNextMediaItem()}){Text("⏭")}
-                    TextButton(onClick={player.shuffleModeEnabled=!player.shuffleModeEnabled}){Text("Karışık")}
-                    TextButton(onClick={player.repeatMode=if(player.repeatMode==Player.REPEAT_MODE_OFF)Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF}){Text("Tekrar")}
+            Column(Modifier.fillMaxSize().padding(8.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("RaSaSeR Music",color=accent,fontSize=15.sp,modifier=Modifier.weight(1f))
+                    Text("✕",color=accent,fontSize=20.sp,modifier=Modifier.clickable(onClick=onClose).padding(6.dp))
                 }
-                Row(Modifier.weight(1f)) {
+                Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Row { TextButton(onClick={if(ctx.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED)refresh++ else request.launch(permission)}){Text("⟳ Tara")}
-                        TextButton(onClick={picker.launch(arrayOf("audio/*"))}){Text("＋ Dosya")} }
-                        OutlinedTextField(search,{search=it},label={Text("Müzik ara")},singleLine=true)
-                        LazyColumn(Modifier.weight(1f)) { items(songs.filter{it.title.contains(search,true)},key={it.uri}) { song -> TextButton(onClick={start(song)}){Text(song.title,color=Color.White)} } }
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text("⟳ Tara",color=accent,fontSize=13.sp,modifier=Modifier.clickable { if(ctx.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED) refresh++ else request.launch(permission) }.padding(6.dp))
+                            Text("＋ Dosya",color=accent,fontSize=13.sp,modifier=Modifier.clickable { picker.launch(arrayOf("audio/*")) }.padding(6.dp))
+                            Text("${songs.size}",color=Color.LightGray,fontSize=12.sp)
+                        }
+                        OutlinedTextField(search,{search=it},placeholder={Text("Müzik ara",fontSize=12.sp)},singleLine=true,modifier=Modifier.fillMaxWidth(),textStyle=LocalTextStyle.current.copy(fontSize=12.sp))
+                        LazyColumn(Modifier.weight(1f)) { items(songs.filter{it.title.contains(search,true)},key={it.uri}) { song ->
+                            Text(song.title,color=if(title==song.title) accent else Color.White,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.fillMaxWidth().clickable { start(song) }.padding(vertical=7.dp))
+                        } }
                     }
-                    LazyColumn(Modifier.weight(1f)) {
-                        item { Text("Ekolayzır",color=accent) }
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight()) {
+                        item { Text("Ekolayzır",color=accent,fontSize=13.sp) }
                         item {
                             Column {
                                 listOf(listOf("🔊 Bas" to 1,"♫ Tiz" to 2,"◉ Normal" to 0),listOf("▣ Ev sinema" to 3,"♪ Pop" to 4)).forEach { group ->
                                     Row { group.forEach { (name,mode) ->
-                                        TextButton(onClick={
+                                        TextButton(contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),onClick={
                                             preset=mode
                                             prefs.edit().putInt("preset",mode).apply()
                                             eq?.let { e -> bands=bands.mapIndexed { i,_ ->
@@ -171,17 +172,32 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
                                                 prefs.edit().putInt("band"+i,v).apply()
                                                 v
                                             } }
-                                        }) { Text((if(preset==mode) "✓ " else "")+name,color=accent) }
+                                        }) { Text((if(preset==mode) "✓ " else "")+name,color=accent,fontSize=11.sp) }
                                     } }
                                 }
                             }
                         }
                         items(bands.size) { i -> eq?.let { e ->
-                            Text("${e.getCenterFreq(i.toShort())/1000} Hz · ${bands[i]/100f} dB",color=Color.White)
-                            Slider(bands[i].toFloat(),{v->runCatching { e.setBandLevel(i.toShort(),v.toInt().toShort()) };bands=bands.toMutableList().also{it[i]=v.toInt()};prefs.edit().putInt("band"+i,v.toInt()).apply()},valueRange=e.bandLevelRange[0].toFloat()..e.bandLevelRange[1].toFloat())
+                            Text("${e.getCenterFreq(i.toShort())/1000} Hz · ${bands[i]/100f} dB",color=Color.White,fontSize=11.sp)
+                            Slider(bands[i].toFloat(),{v->runCatching { e.setBandLevel(i.toShort(),v.toInt().toShort()) };bands=bands.toMutableList().also{it[i]=v.toInt()};prefs.edit().putInt("band"+i,v.toInt()).apply()},valueRange=e.bandLevelRange[0].toFloat()..e.bandLevelRange[1].toFloat(),modifier=Modifier.height(30.dp))
                         } }
                         item { Text("Bass Boost",color=accent);Slider(bassValue.toFloat(),{bassValue=it.toInt();runCatching{bass?.setStrength(bassValue.toShort())};prefs.edit().putInt("bass",bassValue).apply()},valueRange=0f..1000f) }
                     }
+                }
+                Text(title.ifBlank { "Müzik seç" },color=Color.White,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    listOf("⏮","▶","⏭","⇄","↻").forEachIndexed { i, label ->
+                        Text(if(i==1 && playing) "⏸" else label,color=accent,fontSize=18.sp,modifier=Modifier.clickable {
+                            when(i) {
+                                0 -> player.seekToPreviousMediaItem()
+                                1 -> if(player.isPlaying) player.pause() else { onPlay(); if(player.mediaItemCount==0) songs.firstOrNull()?.let { start(it) } else player.play() }
+                                2 -> player.seekToNextMediaItem()
+                                3 -> player.shuffleModeEnabled=!player.shuffleModeEnabled
+                                4 -> player.repeatMode=if(player.repeatMode==Player.REPEAT_MODE_OFF) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                            }
+                        }.padding(8.dp))
+                    }
+                    Slider(position.toFloat().coerceIn(0f,duration.coerceAtLeast(1).toFloat()),{player.seekTo(it.toLong());position=it.toLong()},valueRange=0f..duration.coerceAtLeast(1).toFloat(),modifier=Modifier.weight(1f).height(32.dp))
                 }
             }
         }
