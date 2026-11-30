@@ -55,6 +55,8 @@ class PlaybackService : Service() {
         private set
     var engine = 0
         private set
+    private var muted = false
+    private var videoFit = 0
     var speed = 1f
         private set
     var message = ""
@@ -169,11 +171,11 @@ class PlaybackService : Service() {
                 if(requestedPlay)player.play()
             }catch(e:Exception){releaseVlc();fail("VLC: "+e.message)}
         }
-        syncViews();publish(true)
+        syncViews();applyMute();applyVideoFit();publish(true)
     }
     private fun fail(reason:String){message=reason;pause()}
     fun attach(exoSurface:PlayerView,vlcSurface:VLCVideoLayout){
-        detach();exoView=exoSurface;vlcView=vlcSurface;syncViews()
+        detach();exoView=exoSurface;vlcView=vlcSurface;syncViews();applyVideoFit()
     }
     fun detach(){
         detachVlc()
@@ -201,6 +203,20 @@ class PlaybackService : Service() {
         lastPosition=value
         if(engine==0)exo.seekTo(value)else vlc?.setTime(value)
         publish()
+    }
+    fun toggleMute():Boolean{muted=!muted;applyMute();return muted}
+    private fun applyMute(){exo.volume=if(muted)0f else 1f;vlc?.setVolume(if(muted)0 else 100)}
+    fun setVideoFit(mode:Int){videoFit=mode.coerceIn(0,4);applyVideoFit()}
+    private fun applyVideoFit(){
+        exoView?.resizeMode=when(videoFit){1->androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM;2->androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL;else->androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT}
+        val type=when(videoFit){
+            1->MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+            2->MediaPlayer.ScaleType.SURFACE_FILL
+            3->MediaPlayer.ScaleType.SURFACE_16_9
+            4->MediaPlayer.ScaleType.SURFACE_4_3
+            else->MediaPlayer.ScaleType.SURFACE_BEST_FIT
+        }
+        vlc?.setVideoScale(type)
     }
     fun changeSpeed(value:Float){speed=value;if(engine==0)exo.setPlaybackSpeed(value)else vlc?.setRate(value);publish()}
     fun loopPoint():String{
