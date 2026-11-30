@@ -37,10 +37,21 @@
 - Media3 uses TextureView for transforms; VLC retains its separate subtitle SurfaceView. Mirror/zoom, subtitle interaction and background view reattachment must be tested on physical devices. Orientation policy may be overridden on large-screen Android 16 devices.
 - Device acceptance: both engines, every gesture, lock/unlock/back, seek bounds, orientation, aspect ratio, capture success/cancel, night/mute, PiP and return from background.
 
+## 0.4.0 CI verification
+- PR run 42 (46497249488) succeeded: build, unit tests, native engine checks, APK artifact. Physical device validation remains outstanding.
+
+## 0.5.0 — sound control (source implemented; build/device verification pending)
+- Persistent ten-band control curve (31 Hz to 16 kHz), ±12 dB; logarithmic interpolation to native engine bands, gain headroom.
+- Nine local presets: Flat, Rock, Pop, Jazz, Classical, Bass, Vocal, Cinema, Electronic. Save/load/delete custom profiles.
+- Media3: per-audio-session Android Equalizer, BassBoost and Virtualizer when available; rebind on session change. Actual native EQ band count may be lower than UI's ten; device-dependent effects are reported. VLC: native equalizer, bass/treble shaping; spatial effect explicitly unavailable in this stage.
+- Audio track selection for both engines. Audio delay ±5000 ms, 50 ms increments; nonzero delay switches from Media3 to VLC. Requires physical verification, including track and position preservation across switching.
+- No external services, codec downloads or internet permission.
+- Acceptance: sound profiles across engine changes and service recreation, unsupported device effects, clipping/volume, Bluetooth, track selection, delay reset on new media, pause/resume and background.
+ 
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
-3. Subtitle selection, sync and styling; audio tracks, delay, equalizer; validate newly implemented gestures, mirror, crop, screenshots and sleep timer.
+3. Subtitle selection, sync and styling; validate newly implemented sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer.
 4. Encrypted private vault using Keystore + BiometricPrompt, controlled import/export, safe deletion and Android storage consent.
 5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
