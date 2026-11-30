@@ -50,11 +50,11 @@ fun worldCountries(lang: String): List<CountryEntry> {
 
 fun fetchWorldRadio(code: String): List<RadioStation> {
     val country = code.uppercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } } ?: return emptyList()
-    val servers = listOf("https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info")
+    val servers = listOf("https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info")
     for (server in servers) {
         try {
             val response = httpGet(
-                "$server/json/stations/bycountrycodeexact/$country?hidebroken=true&order=clickcount&reverse=true&limit=150"
+                "$server/json/stations/bycountrycodeexact/$country?hidebroken=true&order=clickcount&reverse=true&limit=10000"
             )
             val array = JSONArray(response)
             val result = mutableListOf<RadioStation>()
