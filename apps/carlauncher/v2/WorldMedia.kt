@@ -32,7 +32,7 @@ import java.net.URL
 import java.util.Locale
 
 data class RadioStation(val title: String, val url: String, val stationId: String)
-data class TvChannel(val title: String, val url: String)
+data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "")
 data class CountryEntry(val iso: String, val name: String, val flag: String)
 
 fun worldCountries(lang: String): List<CountryEntry> {
@@ -78,17 +78,22 @@ fun loadInternetTV(countryCode: String): List<TvChannel> {
     val playlist = httpGet(if(country == "xx") "https://iptv-org.github.io/iptv/index.m3u" else "https://iptv-org.github.io/iptv/countries/$country.m3u")
     val found = mutableListOf<TvChannel>()
     var title = ""
+    var category = ""
+    var id = ""
+    fun attribute(line: String, key: String): String =
+        line.substringAfter(key + "=\"", "").substringBefore('"')
     for (line in playlist.lineSequence()) {
         val value = line.trim()
-        if (value.startsWith("#EXTINF:", true)) title = value.substringAfterLast(',').trim().take(80)
-        else if (value.startsWith("https://", true)) {
-            if (title.isNotEmpty()) {
-                found += TvChannel(title, value)
-            }
+        if (value.startsWith("#EXTINF:", true)) {
+            title = value.substringAfterLast(',').trim()
+            category = attribute(value, "group-title")
+            id = attribute(value, "tvg-id")
+        } else if (value.startsWith("https://", true)) {
+            if (title.isNotEmpty()) found += TvChannel(title, value, category, id)
             title = ""
         }
     }
-    return found.distinctBy { it.url }
+    return found.distinctBy { it.url }.sortedBy { it.title.lowercase(Locale.ROOT) }
 }
 
 @Composable
@@ -165,6 +170,11 @@ fun TelevisionWindow(
     val context = LocalContext.current
     var selectedCountry by remember { mutableStateOf("XX") }
     var channelSearch by remember { mutableStateOf("") }
+    var reload by remember { mutableIntStateOf(0) }
+    var retry by remember { mutableIntStateOf(0) }
+    val tvPrefs = remember { context.getSharedPreferences("tv_v31", Context.MODE_PRIVATE) }
+    var favorites by remember { mutableStateOf(tvPrefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }
+    var onlyFavorites by remember { mutableStateOf(false) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -172,10 +182,14 @@ fun TelevisionWindow(
     val player = remember(context) { ExoPlayer.Builder(context).build() }
 
     DisposableEffect(player) {
-        onDispose { player.stop(); player.release() }
+        val listener = object : androidx.media3.common.Player.Listener {
+            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { error = uiText(lang, "streamError") }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(selectedCountry) {
+    LaunchedEffect(selectedCountry, reload) {
         chosen = null
         channels = emptyList()
         player.stop()
@@ -185,12 +199,14 @@ fun TelevisionWindow(
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         loading = false
     }
-    LaunchedEffect(chosen) {
+    LaunchedEffect(chosen, retry) {
+        error = ""
         if (chosen == null) {
             player.pause()
         } else {
             try {
-                player.setMediaItem(MediaItem.fromUri(chosen!!.url))
+                val ch = chosen!!
+                player.setMediaItem(MediaItem.fromUri(ch.url))
                 player.prepare()
                 player.playWhenReady = true
             } catch (_: Exception) { error = uiText(lang, "streamError") }
@@ -209,6 +225,7 @@ fun TelevisionWindow(
                     Spacer(Modifier.width(12.dp))
                     CountryMenu(lang, selectedCountry, accent) { selectedCountry = it }
                     Text("🌍 Dünya",color=accent,modifier=Modifier.clickable { selectedCountry="XX" }.padding(8.dp))
+                    Text("⟳",color=accent,modifier=Modifier.clickable { reload++ }.padding(8.dp))
                     Spacer(Modifier.weight(1f))
                     Text("✕", color = Color.White, fontSize = 22.sp,
                         modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
@@ -228,13 +245,17 @@ fun TelevisionWindow(
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (loading) CircularProgressIndicator(color = accent)
-                        if (error.isNotEmpty()) Text(error, color = Color.Yellow, fontSize = 12.sp)
+                        if (error.isNotEmpty()) Text("$error · ⟳", color = Color.Yellow, fontSize = 12.sp, modifier=Modifier.clickable { if(chosen!=null) retry++ else reload++ })
+                        Text("${channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
                         androidx.compose.material3.OutlinedTextField(channelSearch,{channelSearch=it},singleLine=true,label={Text("Kanal ara")},modifier=Modifier.fillMaxWidth())
                         LazyColumn {
-                            items(channels.filter { it.title.contains(channelSearch,true) }) { ch ->
+                            items(channels.filter { (it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true)) && (!onlyFavorites || it.url in favorites) },key={it.url}) { ch ->
+                                Row(verticalAlignment=Alignment.CenterVertically) {
                                 Text(ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.fillMaxWidth().clickable { chosen = ch }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { chosen = ch }.padding(8.dp))
+                                Text(if(ch.url in favorites) "★" else "☆",color=accent,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url;tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
+                                }
                             }
                         }
                     }
