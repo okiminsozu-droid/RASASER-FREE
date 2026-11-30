@@ -591,7 +591,7 @@ s = replace(s, '''    if (tvOpen) TelevisionWindow(
             SystemClock.elapsedRealtime() - lastFixAt < 15_000L && speed < 5,
         accent
     ) { tvOpen = false }
-    if (widgetsOpen) DashboardWidgets''',
+    LocalMusicPanel(musicOpen, accent, { musicOpen = false })''',
 '''    if (widgetsOpen) DashboardWidgets''', "remove prior modal TV placement")
 # Weather labels and missing-GPS text must follow the selected language too.
 s = replace(s, '''T(w?.let { wDesc(it.code, lang == "tr") } ?: "", 14)''',
