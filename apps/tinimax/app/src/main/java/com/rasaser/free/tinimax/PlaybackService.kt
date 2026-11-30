@@ -1,0 +1,298 @@
+package com.rasaser.free.tinimax
+
+import android.app.*
+import android.content.*
+import android.media.*
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.net.Uri
+import android.os.*
+import android.provider.OpenableColumns
+import android.view.View
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.ui.PlayerView
+import org.videolan.libvlc.LibVLC
+import org.videolan.libvlc.Media
+import org.videolan.libvlc.MediaPlayer
+import org.videolan.libvlc.util.VLCVideoLayout
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class PlaybackService : Service() {
+    inner class LocalBinder : Binder() { val service get() = this@PlaybackService }
+    private val binder = LocalBinder()
+    private val handler = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences("positions", MODE_PRIVATE) }
+    private lateinit var exo: ExoPlayer
+    private lateinit var session: MediaSession
+    private lateinit var audio: AudioManager
+    private lateinit var focus: AudioFocusRequest
+    private lateinit var wake: PowerManager.WakeLock
+    private var lib: LibVLC? = null
+    private var vlc: MediaPlayer? = null
+    private var exoView: PlayerView? = null
+    private var vlcView: VLCVideoLayout? = null
+    private var attachedVlc = false
+    private var foreground = false
+    private var hasFocus = false
+    private var requestedPlay = false
+    private var resumeAfterFocus = false
+    private var lastPosition = 0L
+    private var pendingSeek: Long? = null
+    private var lastNotification = ""
+    private var lastSavedAt = 0L
+    private var sleepUntil = 0L
+    private var pausedSince = 0L
+    private var a: Long? = null
+    private var b: Long? = null
+    val queue = PlaybackQueue<Uri>()
+    var active: Uri? = null
+        private set
+    var engine = 0
+        private set
+    var speed = 1f
+        private set
+    var message = ""
+        private set
+
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) { pause() }
+    }
+    override fun onCreate() {
+        super.onCreate()
+        audio = getSystemService(AudioManager::class.java)
+        wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"TINIMAX:Playback").apply { setReferenceCounted(false) }
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener({ change ->
+                when(change) {
+                    AudioManager.AUDIOFOCUS_LOSS -> { resumeAfterFocus=false; pause() }
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                        resumeAfterFocus=requestedPlay; pauseInternal(false)
+                    }
+                    AudioManager.AUDIOFOCUS_GAIN -> { hasFocus=true; if(resumeAfterFocus){resumeAfterFocus=false;play()} }
+                }
+            },handler).setWillPauseWhenDucked(true).build()
+        val filter=IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(noisy,filter,Context.RECEIVER_NOT_EXPORTED) else registerReceiver(noisy,filter)
+        exo = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setEnableDecoderFallback(true)).build()
+        exo.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,false)
+        exo.addListener(object:Player.Listener{
+            override fun onPlayerError(error:PlaybackException){if(engine==0)active?.let{switch(it,1,maxOf(position(),lastPosition))}}
+            override fun onPlaybackStateChanged(state:Int){if(engine==0 && state==Player.STATE_ENDED)ended()}
+        })
+        val manager=getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,"TINIMAX playback",NotificationManager.IMPORTANCE_LOW))
+        session=MediaSession(this,"TINIMAX").apply {
+            setCallback(object:MediaSession.Callback(){
+                override fun onPlay(){play()}
+                override fun onPause(){pause()}
+                override fun onStop(){stopPlayback()}
+                override fun onSkipToNext(){next()}
+                override fun onSkipToPrevious(){previous()}
+                override fun onSeekTo(pos:Long){seekTo(pos)}
+            },handler)
+            setSessionActivity(openApp())
+            isActive=true
+        }
+        handler.post(tick)
+    }
+    override fun onBind(intent:Intent?):IBinder=binder
+    override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
+        when(intent?.action){
+            "start" -> if(active!=null) promote()
+            "play" -> play()
+            "pause" -> pause()
+            "next" -> next()
+            "previous" -> previous()
+            "stop" -> stopPlayback()
+        }
+        if(active==null)stopSelf()
+        return START_NOT_STICKY
+    }
+    private fun promote(){
+        if(active==null)return
+        if(!foreground){
+            startForeground(ID,notification())
+            foreground=true
+        }
+        publish(true)
+    }
+    fun open(uri:Uri,resetQueue:Boolean=true){
+        if(uri.scheme!="content" && uri.scheme!="file")return
+        save()
+        if(resetQueue)queue.replace(listOf(uri),uri)
+        active=uri; a=null;b=null;speed=1f;lastPosition=0
+        requestedPlay=true
+        try {
+            startService(Intent(this,PlaybackService::class.java).setAction("start"))
+            promote()
+        } catch(e:Exception){ requestedPlay=false;message="Foreground playback: "+e.message }
+        if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
+        switch(uri,0,prefs.getLong(uri.toString(),0))
+    }
+    private fun requestFocus():Boolean{
+        if(hasFocus)return true
+        hasFocus=audio.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasFocus
+    }
+    fun chooseEngine(value:Int){active?.let{switch(it,value,position())}}
+    private fun switch(uri:Uri,mode:Int,at:Long){
+        engine=mode;lastPosition=at;message="";exo.stop();releaseVlc()
+        if(mode==0){
+            exo.setMediaItem(MediaItem.fromUri(uri),at.coerceAtLeast(0))
+            exo.setPlaybackSpeed(speed)
+            exo.prepare();exo.playWhenReady=requestedPlay
+        }else{
+            try{
+                val core=LibVLC(this,arrayListOf<String>());lib=core
+                val player=MediaPlayer(core);vlc=player
+                pendingSeek=at
+                player.setEventListener{event->
+                    if(vlc===player)when(event.type){
+                        MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);if(!requestedPlay)player.pause()}
+                        MediaPlayer.Event.EncounteredError->handler.post{if(vlc===player){if(mode==1)switch(uri,2,maxOf(lastPosition,position()))else fail("Cannot decode media")}}
+                        MediaPlayer.Event.EndReached->handler.post{if(vlc===player)ended()}
+                        else->Unit
+                    }
+                }
+                syncViews()
+                val media=Media(core,uri)
+                try{media.setHWDecoderEnabled(mode==1,false);player.media=media}finally{media.release()}
+                if(requestedPlay)player.play()
+            }catch(e:Exception){releaseVlc();fail("VLC: "+e.message)}
+        }
+        syncViews();publish(true)
+    }
+    private fun fail(reason:String){message=reason;pause()}
+    fun attach(exoSurface:PlayerView,vlcSurface:VLCVideoLayout){
+        detach();exoView=exoSurface;vlcView=vlcSurface;syncViews()
+    }
+    fun detach(){
+        detachVlc()
+        exoView?.player=null;exoView=null;vlcView=null
+    }
+    private fun syncViews(){
+        exoView?.let{it.player=if(engine==0)exo else null;it.visibility=if(engine==0)View.VISIBLE else View.GONE}
+        vlcView?.let{view->
+            view.visibility=if(engine==0)View.GONE else View.VISIBLE
+            if(engine!=0 && !attachedVlc)vlc?.let{it.attachViews(view,null,true,false);attachedVlc=true}
+        }
+    }
+    private fun detachVlc(){if(attachedVlc){runCatching{vlc?.detachViews()};attachedVlc=false}}
+    private fun releaseVlc(){
+        detachVlc();val old=vlc;vlc=null
+        old?.let{runCatching{it.setEventListener(null);it.stop();it.release()}}
+        lib?.release();lib=null
+    }
+    fun position():Long=if(engine==0)exo.currentPosition.coerceAtLeast(0) else vlc?.time?.coerceAtLeast(0)?:lastPosition
+    fun duration():Long=if(engine==0)exo.duration.coerceAtLeast(0) else vlc?.length?.coerceAtLeast(0)?:0
+    fun playing():Boolean=if(engine==0)exo.isPlaying else vlc?.isPlaying==true
+    fun wantsPlay():Boolean=requestedPlay
+    fun seekTo(ms:Long){
+        val value=if(duration()>0)ms.coerceIn(0,duration()) else ms.coerceAtLeast(0)
+        lastPosition=value
+        if(engine==0)exo.seekTo(value)else vlc?.setTime(value)
+        publish()
+    }
+    fun changeSpeed(value:Float){speed=value;if(engine==0)exo.setPlaybackSpeed(value)else vlc?.setRate(value);publish()}
+    fun loopPoint():String{
+        when{a==null->a=position();b==null&&position()>(a?:0)->b=position();else->{a=null;b=null}}
+        return "A: "+(a?:"—")+" B: "+(b?:"—")
+    }
+    fun play(){
+        if(active==null)return
+        if(!foreground){
+            try{startService(Intent(this,PlaybackService::class.java).setAction("start"));promote()}catch(e:Exception){message="Open TINIMAX to resume";return}
+        }
+        if(!requestFocus()){message="Audio focus unavailable";return}
+        requestedPlay=true;pausedSince=0;resumeAfterFocus=false
+        if(engine==0)exo.play()else vlc?.play()
+        publish(true)
+    }
+    fun pause(){resumeAfterFocus=false;pauseInternal(true)}
+    private fun pauseInternal(abandon:Boolean){
+        requestedPlay=false;pausedSince=SystemClock.elapsedRealtime()
+        exo.pause();vlc?.pause()
+        if(abandon&&hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
+        save();publish(true)
+    }
+    fun next(){queue.next()?.let{open(it,false)}}
+    fun previous(){queue.previous()?.let{open(it,false)}}
+    private fun ended(){
+        val uri=active?:return
+        prefs.edit().remove(uri.toString()).apply()
+        val next=queue.next(true)
+        if(next==null){stopPlayback();return}
+        active=null;prefs.edit().remove(next.toString()).apply();open(next,false)
+    }
+    fun setSleep(minutes:Int){sleepUntil=if(minutes>0)SystemClock.elapsedRealtime()+minutes*60000L else 0}
+    fun sleepRemaining():Long=if(sleepUntil>0)(sleepUntil-SystemClock.elapsedRealtime()).coerceAtLeast(0)else 0
+    private fun save(){
+        active?.let{uri->val d=duration();val p=position();val e=prefs.edit();if(d>0&&p>=d-1000)e.remove(uri.toString())else e.putLong(uri.toString(),p);e.apply()}
+    }
+    private fun stopPlayback(){
+        save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null
+        exo.stop();exo.clearMediaItems();releaseVlc()
+        if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
+        if(wake.isHeld)wake.release()
+        foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.isActive=false;stopSelf()
+    }
+    private val tick=object:Runnable{
+        override fun run(){
+            val now=SystemClock.elapsedRealtime()
+            if(active!=null){
+                if(playing())lastPosition=position()
+                if(requestedPlay && !wake.isHeld)wake.acquire()
+                if(!requestedPlay&&wake.isHeld)wake.release()
+                val start=a;val end=b;if(start!=null&&end!=null&&position()>=end)seekTo(start)
+                if(sleepUntil>0&&now>=sleepUntil){sleepUntil=0;pause()}
+                if(now-lastSavedAt>=15000){save();lastSavedAt=now}
+                if(!requestedPlay&&pausedSince>0&&now-pausedSince>=600000){stopPlayback()}
+                if(active!=null)publish()
+            }
+            handler.postDelayed(this,1000)
+        }
+    }
+    fun title(uri:Uri):String=runCatching{
+        contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}
+    }.getOrNull()?:uri.lastPathSegment?:"Media"
+    private fun openApp():PendingIntent=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun action(name:String):PendingIntent=PendingIntent.getService(this,name.hashCode(),Intent(this,PlaybackService::class.java).setAction(name),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun notification():Notification{
+        val play=requestedPlay
+        return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(active?.let{title(it)}?:"TINIMAX").setContentText("TINIMAX • Offline")
+            .setContentIntent(openApp()).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_TRANSPORT).setOnlyAlertOnce(true)
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_previous,"Previous",action("previous")).build())
+            .addAction(Notification.Action.Builder(if(play)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,if(play)"Pause" else "Play",action(if(play)"pause" else "play")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_next,"Next",action("next")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("stop")).build())
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0,1,2))
+            .build()
+    }
+    private fun publish(force:Boolean=false){
+        val uri=active?:return
+        session.isActive=true
+        val state=if(playing())PlaybackState.STATE_PLAYING else if(requestedPlay)PlaybackState.STATE_BUFFERING else PlaybackState.STATE_PAUSED
+        val actions=PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO
+        session.setPlaybackState(PlaybackState.Builder().setActions(actions).setState(state,position(),if(playing())speed else 0f).build())
+        val key=uri.toString()+"|"+state+"|"+requestedPlay+"|"+duration()
+        if(force||lastNotification!=key){
+            lastNotification=key
+            session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title(uri)).putLong(MediaMetadata.METADATA_KEY_DURATION,duration()).build())
+            if(foreground)getSystemService(NotificationManager::class.java).notify(ID,notification())
+        }
+    }
+    override fun onDestroy(){
+        handler.removeCallbacksAndMessages(null);save();detach();releaseVlc();exo.release()
+        if(hasFocus)audio.abandonAudioFocusRequest(focus)
+        if(wake.isHeld)wake.release()
+        unregisterReceiver(noisy);session.release();super.onDestroy()
+    }
+    companion object {private const val CHANNEL="tinimax_playback";private const val ID=1401}
+}
