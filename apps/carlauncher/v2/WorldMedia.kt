@@ -75,19 +75,18 @@ fun fetchWorldRadio(code: String): List<RadioStation> {
 fun loadInternetTV(countryCode: String): List<TvChannel> {
     val country = countryCode.lowercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'a'..'z' } } ?: return emptyList()
     // Public link directory: broadcasters control streams and their rights. No channel is packaged or rebroadcast.
-    val playlist = httpGet("https://iptv-org.github.io/iptv/countries/$country.m3u")
+    val playlist = httpGet(if(country == "xx") "https://iptv-org.github.io/iptv/index.m3u" else "https://iptv-org.github.io/iptv/countries/$country.m3u")
     val found = mutableListOf<TvChannel>()
     var title = ""
     for (line in playlist.lineSequence()) {
         val value = line.trim()
         if (value.startsWith("#EXTINF:", true)) title = value.substringAfterLast(',').trim().take(80)
         else if (value.startsWith("https://", true)) {
-            if (title.isNotEmpty() && (value.contains(".m3u8", true) || value.contains(".mp4", true))) {
+            if (title.isNotEmpty()) {
                 found += TvChannel(title, value)
             }
             title = ""
         }
-        if (found.size >= 100) break
     }
     return found.distinctBy { it.url }
 }
@@ -164,7 +163,8 @@ fun TelevisionWindow(
     modifier: Modifier = Modifier, onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    var selectedCountry by remember { mutableStateOf(country) }
+    var selectedCountry by remember { mutableStateOf("XX") }
+    var channelSearch by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -185,8 +185,8 @@ fun TelevisionWindow(
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         loading = false
     }
-    LaunchedEffect(chosen) {
-        if (chosen == null) {
+    LaunchedEffect(chosen, parkedVerified) {
+        if (chosen == null || !parkedVerified) {
             player.pause()
         } else {
             try {
@@ -208,6 +208,7 @@ fun TelevisionWindow(
                     Text(uiText(lang, "tv"), color = accent)
                     Spacer(Modifier.width(12.dp))
                     CountryMenu(lang, selectedCountry, accent) { selectedCountry = it }
+                    Text("🌍 Dünya",color=accent,modifier=Modifier.clickable { selectedCountry="XX" }.padding(8.dp))
                     Spacer(Modifier.weight(1f))
                     Text("✕", color = Color.White, fontSize = 22.sp,
                         modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
@@ -215,7 +216,9 @@ fun TelevisionWindow(
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(2f).fillMaxHeight().background(Color.Black), contentAlignment = Alignment.Center) {
-                        if (chosen == null) {
+                        if (!parkedVerified) {
+                            Text("Güvenli park konumu bekleniyor",color=Color.White)
+                        } else if (chosen == null) {
                             Text(uiText(lang, "selectChannel"), color = Color.LightGray)
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {
@@ -228,8 +231,9 @@ fun TelevisionWindow(
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (loading) CircularProgressIndicator(color = accent)
                         if (error.isNotEmpty()) Text(error, color = Color.Yellow, fontSize = 12.sp)
+                        androidx.compose.material3.OutlinedTextField(channelSearch,{channelSearch=it},singleLine=true,label={Text("Kanal ara")},modifier=Modifier.fillMaxWidth())
                         LazyColumn {
-                            items(channels) { ch ->
+                            items(channels.filter { it.title.contains(channelSearch,true) }) { ch ->
                                 Text(ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
                                     modifier = Modifier.fillMaxWidth().clickable { chosen = ch }.padding(8.dp))
