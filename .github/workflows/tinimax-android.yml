@@ -1,0 +1,41 @@
+name: TINIMAX Android
+on:
+  push:
+    branches: [feature/tinimax-media-player-v1]
+    paths: ['apps/tinimax/**', '.github/workflows/tinimax-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/tinimax
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Build debug
+        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Verify packaged native engines and alignment
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/.*vlc.*\.so'
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$APK" | grep -q "lib/$abi/libvlc.so" || exit 1
+          done
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TINIMAX-debug
+          path: apps/tinimax/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
