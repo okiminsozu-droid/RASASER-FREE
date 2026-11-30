@@ -17,13 +17,13 @@ class LocalLibrary(private val context: Context) {
         val base = if (video) MediaStore.Video.Media.getContentUri(volume) else MediaStore.Audio.Media.getContentUri(volume)
         val folderColumn = if (Build.VERSION.SDK_INT >= 29) "relative_path" else "_data"
         val result = mutableListOf<LocalMedia>()
-        context.contentResolver.query(base, arrayOf("_id","_display_name",folderColumn,"duration","_size"), null,null,"_display_name COLLATE NOCASE ASC")?.use { c ->
+        context.contentResolver.query(base, arrayOf("_id","_display_name",folderColumn,"duration","_size"), null,null,"_display_name ASC")?.use { c ->
             while (c.moveToNext()) {
                 val folder = c.getString(2).orEmpty().let { if (Build.VERSION.SDK_INT >= 29) it.trimEnd('/') else it.substringBeforeLast('/', "") }
                 result.add(LocalMedia(ContentUris.withAppendedId(base,c.getLong(0)),c.getString(1) ?: "Media",folder,c.getLong(3),c.getLong(4)))
             }
         }
-        return result
+        return result.sortedBy { it.name.lowercase() }
     }
     fun favorites(): List<Uri> = readUris(prefs.getString("favorites","[]").orEmpty())
     fun toggleFavorite(uri: Uri): Boolean {
