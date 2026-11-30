@@ -69,7 +69,22 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
             else act.toast("Harita uygulaması yüklü değil")
         }
     }
-    LaunchedEffect(Unit) { drivingMode = true }
+    val initialPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { prefs.edit().putBoolean("initial_permissions_requested_v32", true).apply() }
+    LaunchedEffect(Unit) {
+        drivingMode = true
+        if (!prefs.getBoolean("initial_permissions_requested_v32", false)) {
+            val declared = runCatching { act.packageManager.getPackageInfo(act.packageName, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toSet() }.getOrDefault(emptySet())
+            val wanted = mutableListOf("android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.RECORD_AUDIO")
+            if (android.os.Build.VERSION.SDK_INT >= 33) wanted.addAll(listOf("android.permission.READ_MEDIA_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO"))
+            else wanted.add("android.permission.READ_EXTERNAL_STORAGE")
+            if (android.os.Build.VERSION.SDK_INT >= 31) wanted.addAll(listOf("android.permission.BLUETOOTH_CONNECT","android.permission.BLUETOOTH_SCAN"))
+            val missing = wanted.filter { it in declared && act.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) initialPermissionLauncher.launch(missing.toTypedArray())
+            else prefs.edit().putBoolean("initial_permissions_requested_v32", true).apply()
+        }
+    }
     DisposableEffect(Unit) {
         var engine: android.speech.tts.TextToSpeech? = null
         engine = android.speech.tts.TextToSpeech(act.applicationContext) { status ->
@@ -259,9 +274,9 @@ s = replace(s, '''                        Box(Modifier.align(Alignment.TopEnd).p
                                 loc?.let { mapView.controller.setCenter(it) }
                             }
                             Spacer(Modifier.width(6.dp))
-                            MapBtn("G") { mapChoiceOpen = true }
+                            MapBtn("G") { openChosenMap(selectedMap) }
                             Spacer(Modifier.width(6.dp))
-                            MapBtn("🧭") { drivingMode = !drivingMode; if (!drivingMode) mapView.mapOrientation = 0f }
+                            MapBtn("🧭") { mapChoiceOpen = true }
                         }
                         if (drivingMode && loc != null) {
                             Box(Modifier.align(Alignment.Center).size(68.dp)
@@ -691,8 +706,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 5
-        versionName = "1.3.1-free-test"''', "version")
+'''versionCode = 6
+        versionName = "1.3.2-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
