@@ -189,6 +189,7 @@ class MainActivity : Activity() {
         val sleepRow=LinearLayout(this)
         button(sleepRow,"⏱ Uyku / Sleep"){selectSleep()}
         button(sleepRow,"Video ayarları"){videoOptions()}
+        button(sleepRow,"♪ Ses / Sound"){soundOptions()}
         controls.addView(sleepRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
@@ -435,6 +436,94 @@ class MainActivity : Activity() {
             }
             else->ready(null)
         }
+    }
+    private fun soundOptions(){
+        val service=playback?:return
+        AlertDialog.Builder(this).setTitle("Ses / Sound").setItems(arrayOf("Ekolayzer / Equalizer","Ses kanalı / Audio track","Ses gecikmesi / Audio sync")){_,i->
+            when(i){0->equalizer();1->{
+                val choices=service.audioChoices()
+                if(choices.isEmpty())toast("Ses kanalı bulunamadı / No audio tracks")
+                else AlertDialog.Builder(this).setTitle("Audio track").setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()
+            };2->audioSync()}
+        }.show()
+    }
+    private fun audioSync(){
+        val service=playback?:return
+        if(service.active==null){toast("Önce medya seç / Select media first");return}
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,12,24,12)}
+        val value=TextView(this)
+        val slider=SeekBar(this).apply{max=200;progress=(service.currentAudioDelay()/50+100).toInt()}
+        fun update(){value.text=((slider.progress-100)*50).toString()+" ms"}
+        slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onStartTrackingTouch(s:SeekBar){}
+            override fun onStopTrackingTouch(s:SeekBar){}
+            override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){update()}
+        })
+        update();panel.addView(value);panel.addView(slider)
+        panel.addView(TextView(this).apply{text="±5000 ms · 50 ms steps. Media3 → LibVLC when needed."})
+        AlertDialog.Builder(this).setTitle("Ses senkronu / Audio sync").setView(panel)
+            .setPositiveButton("Uygula / Apply"){_,_->if(!service.setAudioDelay((slider.progress-100)*50L))toast("Audio sync unavailable")}
+            .setNeutralButton("Sıfırla / Reset"){_,_->service.setAudioDelay(0)}
+            .setNegativeButton("İptal / Cancel",null).show()
+    }
+    private fun equalizer(){
+        val service=playback?:return
+        val profile=service.sound
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,8)}
+        val scroll=ScrollView(this).apply{addView(panel)}
+        val info=TextView(this)
+        val enabled=Switch(this).apply{text="Ekolayzer / Equalizer";isChecked=profile.enabled}
+        panel.addView(enabled);panel.addView(info)
+        val presetNames=SoundProfile.PRESETS.keys.toList()
+        val presetButton=Button(this).apply{text="Hazır profiller / Presets"}
+        panel.addView(presetButton)
+        val sliders=mutableListOf<SeekBar>()
+        val labels=mutableListOf<TextView>()
+        var updating=false
+        fun apply(){service.applySound();info.text=service.soundStatus}
+        fun addSlider(title:String,maxValue:Int,current:Int,onChange:(Int)->Unit){
+            val label=TextView(this).apply{text=title+": "+current}
+            val seek=SeekBar(this).apply{max=maxValue;progress=current}
+            labels.add(label);sliders.add(seek);panel.addView(label);panel.addView(seek)
+            seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+                override fun onStartTrackingTouch(s:SeekBar){}
+                override fun onStopTrackingTouch(s:SeekBar){if(!updating)apply()}
+                override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){
+                    label.text=title+": "+if(sliders.indexOf(s)<10)(p-12).toString()+" dB" else if(title=="Tiz / Treble")(p-6).toString()+" dB" else p.toString()+"%"
+                    if(fromUser&&!updating)onChange(p)
+                }
+            })
+            label.text=title+": "+if(sliders.size<=10)(current-12).toString()+" dB" else if(title=="Tiz / Treble")(current-6).toString()+" dB" else current.toString()+"%"
+        }
+        SoundProfile.FREQUENCIES.forEachIndexed{i,hz->
+            val title=if(hz>=1000)(hz/1000).toInt().toString()+" kHz" else hz.toInt().toString()+" Hz"
+            addSlider(title,24,profile.gains[i].toInt()+12){profile.gains[i]=(it-12).toFloat()}
+        }
+        addSlider("Bas / Bass",100,profile.bass){profile.bass=it}
+        addSlider("Tiz / Treble",12,profile.treble+6){profile.treble=it-6}
+        addSlider("Sanal ses / Spatial",100,profile.spatial){profile.spatial=it}
+        fun refresh(){
+            updating=true;enabled.isChecked=profile.enabled
+            profile.gains.forEachIndexed{i,v->sliders[i].progress=v.toInt()+12}
+            sliders[10].progress=profile.bass;sliders[11].progress=profile.treble+6;sliders[12].progress=profile.spatial
+            updating=false;apply()
+        }
+        enabled.setOnCheckedChangeListener{_,checked->if(!updating){profile.enabled=checked;apply()}}
+        presetButton.setOnClickListener{AlertDialog.Builder(this).setTitle("Presets").setItems(presetNames.toTypedArray()){_,i->profile.preset(presetNames[i]);refresh()}.show()}
+        panel.addView(Button(this).apply{text="Profili kaydet / Save profile";setOnClickListener{
+            val input=EditText(this@MainActivity).apply{hint="Profile name";setSingleLine()}
+            AlertDialog.Builder(this@MainActivity).setView(input).setPositiveButton("Kaydet / Save"){_,_->profile.save(input.text.toString());toast("Kaydedildi / Saved")}.setNegativeButton("İptal / Cancel",null).show()
+        }})
+        panel.addView(Button(this).apply{text="Profillerim / My profiles";setOnClickListener{
+            val names=profile.customNames()
+            if(names.isEmpty())toast("Profil yok / No profiles")
+            else AlertDialog.Builder(this@MainActivity).setItems(names.toTypedArray()){_,i->
+                val name=names[i]
+                AlertDialog.Builder(this@MainActivity).setTitle(name).setItems(arrayOf("Yükle / Load","Sil / Delete")){_,action->if(action==0){profile.load(name);refresh()}else profile.delete(name)}.show()
+            }.show()
+        }})
+        apply()
+        AlertDialog.Builder(this).setTitle("TINIMAX • Equalizer").setView(scroll).setPositiveButton("Tamam / OK"){_,_->apply()}.show()
     }
     private fun selectSleep(){
         val minutes=intArrayOf(0,5,10,15,30,45,60,90,120)
