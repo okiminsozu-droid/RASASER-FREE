@@ -43,6 +43,8 @@ class PlaybackService : Service() {
     private var lastPosition = 0L
     private var pendingSeek: Long? = null
     private var lastNotification = ""
+    private var cachedUri: Uri? = null
+    private var cachedTitle = ""
     private var lastSavedAt = 0L
     private var sleepUntil = 0L
     private var pausedSince = 0L
@@ -132,7 +134,9 @@ class PlaybackService : Service() {
             promote()
         } catch(e:Exception){ requestedPlay=false;message="Foreground playback: "+e.message }
         if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
+        val failure=message
         switch(uri,0,prefs.getLong(uri.toString(),0))
+        if(!requestedPlay){pausedSince=SystemClock.elapsedRealtime();if(failure.isNotBlank())message=failure}
     }
     private fun requestFocus():Boolean{
         if(hasFocus)return true
@@ -238,6 +242,7 @@ class PlaybackService : Service() {
         save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null
         exo.stop();exo.clearMediaItems();releaseVlc()
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
+        lastNotification="";cachedUri=null
         if(wake.isHeld)wake.release()
         foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.isActive=false;stopSelf()
     }
@@ -257,9 +262,14 @@ class PlaybackService : Service() {
             handler.postDelayed(this,1000)
         }
     }
-    fun title(uri:Uri):String=runCatching{
-        contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}
-    }.getOrNull()?:uri.lastPathSegment?:"Media"
+    fun title(uri:Uri):String {
+        if(cachedUri==uri)return cachedTitle
+        val value=runCatching{
+            contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}
+        }.getOrNull()?:uri.lastPathSegment?:"Media"
+        cachedUri=uri;cachedTitle=value
+        return value
+    }
     private fun openApp():PendingIntent=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun action(name:String):PendingIntent=PendingIntent.getService(this,name.hashCode(),Intent(this,PlaybackService::class.java).setAction(name),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun notification():Notification{
