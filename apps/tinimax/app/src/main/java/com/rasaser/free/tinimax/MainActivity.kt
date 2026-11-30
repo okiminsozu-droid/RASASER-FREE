@@ -75,6 +75,9 @@ class MainActivity : Activity() {
     private var playback: PlaybackService? = null
     private var bound = false
     private var pendingUri: Uri? = null
+    private var subtitleTarget: Uri? = null
+    private var pendingSubtitle: Pair<Int,Uri>? = null
+    private val subtitleFolder by lazy {getSharedPreferences("subtitle_folder",MODE_PRIVATE)}
     private val active get() = playback?.active
     private val local by lazy { LocalLibrary(this) }
     private val scanner = Executors.newSingleThreadExecutor()
@@ -86,6 +89,7 @@ class MainActivity : Activity() {
             playback=(binder as? PlaybackService.LocalBinder)?.service
             playback?.attach(exoView,vlcView)
             pendingUri?.let{uri->pendingUri=null;start(uri)}
+            pendingSubtitle?.let{(code,uri)->pendingSubtitle=null;subtitleResult(code,uri)}
         }
         override fun onServiceDisconnected(name:ComponentName?){playback=null}
     }
@@ -190,6 +194,7 @@ class MainActivity : Activity() {
         button(sleepRow,"⏱ Uyku / Sleep"){selectSleep()}
         button(sleepRow,"Video ayarları"){videoOptions()}
         button(sleepRow,"♪ Ses / Sound"){soundOptions()}
+        button(sleepRow,"CC"){subtitleOptions()}
         controls.addView(sleepRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
@@ -221,6 +226,13 @@ class MainActivity : Activity() {
     }
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==13||requestCode==14){
+            if(resultCode==RESULT_OK)data?.data?.let{uri->
+                runCatching{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}
+                if(playback==null)pendingSubtitle=requestCode to uri else subtitleResult(requestCode,uri)
+            }
+            return
+        }
         if(requestCode==12){
             val bitmap=pendingSnapshot;pendingSnapshot=null
             if(bitmap!=null){
@@ -436,6 +448,108 @@ class MainActivity : Activity() {
             }
             else->ready(null)
         }
+    }
+    private fun subtitleOptions(){
+        val service=playback?:return
+        AlertDialog.Builder(this).setTitle("Altyazı / Subtitles").setItems(arrayOf("Altyazı dili / Track","Dosya aç / Open file","Klasörde eşleştir / Find in folder","Zaman kaydırma / Sync","Görünüm / Appearance")){_,i->
+            when(i){
+                0->{val choices=service.subtitleChoices();AlertDialog.Builder(this).setTitle("Subtitles").setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()}
+                1->{subtitleTarget=service.active;if(subtitleTarget==null){toast("Önce video seç / Select video");return@setItems}
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="*/*";addCategory(Intent.CATEGORY_OPENABLE);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)},13)}
+                2->{subtitleTarget=service.active;if(subtitleTarget==null){toast("Önce video seç / Select video");return@setItems}
+                    val saved=subtitleFolder.getString("tree",null)
+                    AlertDialog.Builder(this).setItems(if(saved!=null)arrayOf("Kayıtlı klasör / Saved folder","Klasör seç / Choose folder") else arrayOf("Klasör seç / Choose folder")){_,n->
+                        if(saved!=null&&n==0)subtitleResult(14,Uri.parse(saved))
+                        else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),14)
+                    }.show()}
+                3->subtitleSync()
+                4->subtitleAppearance()
+            }
+        }.show()
+    }
+    private fun subtitleResult(code:Int,uri:Uri){
+        val target=subtitleTarget?:playback?.active?:return
+        if(playback?.active!=target){toast("Medya değişti / Media changed");return}
+        if(code==14){
+            subtitleFolder.edit().putString("tree",uri.toString()).apply()
+            val filename=playback?.title(target)?:return
+            scanner.execute{
+                val result=runCatching{SubtitleFiles.list(this,uri,filename)}
+                runOnUiThread{
+                    if(isDestroyed||playback?.active!=target)return@runOnUiThread
+                    result.onSuccess{entries->
+                        when(entries.size){
+                            0->toast("Eşleşen altyazı yok / No matching subtitle")
+                            1->importSubtitle(entries[0].uri,target)
+                            else->AlertDialog.Builder(this).setTitle("Altyazılar / Subtitles").setItems(entries.map{it.name}.toTypedArray()){_,i->importSubtitle(entries[i].uri,target)}.show()
+                        }
+                    }.onFailure{toast("Klasör okunamadı / Folder unavailable")}
+                }
+            }
+        }else importSubtitle(uri,target)
+    }
+    private fun importSubtitle(uri:Uri,target:Uri){
+        scanner.execute{
+            val result=runCatching{SubtitleFiles.import(this,uri)}
+            runOnUiThread{
+                result.onSuccess{file->
+                    val service=playback
+                    if(isDestroyed||service?.active!=target||!service.attachSubtitle(file)){file.delete();if(!isDestroyed)toast("Medya değişti / Media changed")}
+                    else toast("Altyazı eklendi / Subtitle attached")
+                }.onFailure{if(!isDestroyed)toast(it.message?:"Subtitle import failed")}
+            }
+        }
+    }
+    private fun subtitleSync(){
+        val service=playback?:return
+        if(service.active==null)return
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,12,24,12)}
+        val label=TextView(this)
+        val seek=SeekBar(this).apply{max=400;progress=(service.subtitleDelay()/50+200).toInt()}
+        fun refresh(){label.text=((seek.progress-200)*50).toString()+" ms"}
+        seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onStartTrackingTouch(s:SeekBar){}
+            override fun onStopTrackingTouch(s:SeekBar){}
+            override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){refresh()}
+        })
+        refresh();panel.addView(label);panel.addView(seek)
+        panel.addView(TextView(this).apply{text="±10 s · 50 ms. LibVLC required for nonzero delay."})
+        AlertDialog.Builder(this).setTitle("Altyazı senkronu / Subtitle sync").setView(panel)
+            .setPositiveButton("Uygula / Apply"){_,_->if(!service.setSubtitleDelay((seek.progress-200)*50L))toast("Sync unavailable")}
+            .setNeutralButton("Sıfırla / Reset"){_,_->service.setSubtitleDelay(0)}
+            .setNegativeButton("İptal / Cancel",null).show()
+    }
+    private fun subtitleAppearance(){
+        val service=playback?:return
+        val prefs=service.subtitlePrefs
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,12,24,12)}
+        fun choice(label:String,names:Array<String>,index:Int):Spinner{
+            panel.addView(TextView(this).apply{text=label})
+            return Spinner(this).apply{adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,names);setSelection(index.coerceAtLeast(0));panel.addView(this)}
+        }
+        fun slider(label:String,maxValue:Int,current:Int):SeekBar{
+            panel.addView(TextView(this).apply{text=label})
+            return SeekBar(this).apply{max=maxValue;progress=current;panel.addView(this)}
+        }
+        val colors=intArrayOf(Color.WHITE,Color.YELLOW,Color.CYAN,Color.GREEN)
+        val backgrounds=intArrayOf(0xB0000000.toInt(),Color.BLACK,Color.TRANSPARENT)
+        val fonts=arrayOf("sans-serif","serif","monospace")
+        val color=choice("Renk / Color",arrayOf("White","Yellow","Cyan","Green"),colors.indexOf(prefs.getInt("color",Color.WHITE)))
+        val background=choice("Arka plan / Background",arrayOf("Translucent","Black","Transparent"),backgrounds.indexOf(prefs.getInt("background",backgrounds[0])))
+        val font=choice("Yazı tipi / Font",fonts,fonts.indexOf(prefs.getString("font","sans-serif")))
+        val size=slider("Boyut / Size",75,((prefs.getFloat("size",.0533f)-.025f)*1000).toInt())
+        val bottom=slider("Alt boşluk / Bottom position",43,((prefs.getFloat("bottom",.08f)-.02f)*100).toInt())
+        val custom=CheckBox(this).apply{text="Dosya biçimini geçersiz kıl / Override embedded style";isChecked=prefs.getBoolean("custom",false)}
+        panel.addView(custom)
+        panel.addView(TextView(this).apply{text="Media3 text subtitles; VLC preserves native ASS/SSA styling."})
+        AlertDialog.Builder(this).setTitle("Altyazı görünümü / Subtitle appearance").setView(ScrollView(this).apply{addView(panel)})
+            .setPositiveButton("Kaydet / Save"){_,_->
+                prefs.edit().putInt("color",colors[color.selectedItemPosition]).putInt("background",backgrounds[background.selectedItemPosition])
+                    .putString("font",fonts[font.selectedItemPosition]).putFloat("size",.025f+size.progress/1000f)
+                    .putFloat("bottom",.02f+bottom.progress/100f).putBoolean("custom",custom.isChecked).apply()
+                service.applySubtitleStyle()
+                if(service.engine!=0)toast("Görünüm Media3 için kaydedildi / Style saved for Media3")
+            }.setNegativeButton("İptal / Cancel",null).show()
     }
     private fun soundOptions(){
         val service=playback?:return
