@@ -42,7 +42,7 @@ private fun scanSongs(ctx: Context): List<LocalSong> {
     val volumes = if (Build.VERSION.SDK_INT >= 29) MediaStore.getExternalVolumeNames(ctx) else setOf("external")
     for (volume in volumes) runCatching {
         val base = MediaStore.Audio.Media.getContentUri(volume)
-        ctx.contentResolver.query(base, arrayOf("_id", "title"), null, null, "title ASC")?.use { c ->
+        ctx.contentResolver.query(base, arrayOf("_id", "title"), "is_music=1", null, "title ASC")?.use { c ->
             while (c.moveToNext()) out += LocalSong(ContentUris.withAppendedId(base,c.getLong(0)).toString(), c.getString(1) ?: "Audio")
         }
     }
@@ -99,7 +99,7 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
     }
     LaunchedEffect(refresh,open) {
         scanned = withContext(Dispatchers.IO) { scanSongs(ctx) }
-        if (!restored && songs.isNotEmpty()) {
+        if (!restored && (scanned + added).isNotEmpty()) {
             restored = true
             val saved = prefs.getString("last",null)
             val queue = (scanned + added).distinctBy { it.uri }
@@ -128,7 +128,9 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
             delay(1000)
         }
     }
+    var preset by remember { mutableIntStateOf(prefs.getInt("preset",0)) }
     if(open) Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)) {
+        MaterialTheme(colorScheme=darkColorScheme(primary=accent, onPrimary=Color.Black, secondary=accent, surface=Color(0xFF15110B))) {
         Surface(Modifier.fillMaxWidth(.92f).fillMaxHeight(.9f),color=Color(0xFF15110B)) {
             Column(Modifier.padding(12.dp)) {
                 Row { Text("RaSaSeR Music",color=accent,modifier=Modifier.weight(1f)); TextButton(onClick=onClose){Text("✕")} }
@@ -141,21 +143,39 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
                     TextButton(onClick={player.shuffleModeEnabled=!player.shuffleModeEnabled}){Text("Karışık")}
                     TextButton(onClick={player.repeatMode=if(player.repeatMode==Player.REPEAT_MODE_OFF)Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF}){Text("Tekrar")}
                 }
-                Row {
-                    Column(Modifier.weight(1f)) {
-                        Row { TextButton(onClick={if(ctx.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED)refresh++ else request.launch(permission)}){Text("Hafıza tara")}
-                        TextButton(onClick={picker.launch(arrayOf("audio/*"))}){Text("Dosya ekle")} }
+                Row(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        Row { TextButton(onClick={if(ctx.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED)refresh++ else request.launch(permission)}){Text("⟳ Tara")}
+                        TextButton(onClick={picker.launch(arrayOf("audio/*"))}){Text("＋ Dosya")} }
                         OutlinedTextField(search,{search=it},label={Text("Müzik ara")},singleLine=true)
-                        LazyColumn { items(songs.filter{it.title.contains(search,true)},key={it.uri}) { song -> TextButton(onClick={start(song)}){Text(song.title,color=Color.White)} } }
+                        LazyColumn(Modifier.weight(1f)) { items(songs.filter{it.title.contains(search,true)},key={it.uri}) { song -> TextButton(onClick={start(song)}){Text(song.title,color=Color.White)} } }
                     }
                     LazyColumn(Modifier.weight(1f)) {
                         item { Text("Ekolayzır",color=accent) }
-                        item { Row { listOf("Düz" to 0,"Bass" to 1,"Tiz" to 2).forEach { (name,mode) -> TextButton(onClick={
-                            eq?.let { e -> bands=bands.mapIndexed { i,_ ->
-                                val v=(if(mode==1 && i<2) 600 else if(mode==2 && i>=bands.size-2) 600 else 0).coerceIn(e.bandLevelRange[0].toInt(),e.bandLevelRange[1].toInt())
-                                runCatching { e.setBandLevel(i.toShort(),v.toShort()) };prefs.edit().putInt("band"+i,v).apply();v
-                            } }
-                        }){Text(name)} } } }
+                        item {
+                            Column {
+                                listOf(listOf("🔊 Bas" to 1,"♫ Tiz" to 2,"◉ Normal" to 0),listOf("▣ Ev sinema" to 3,"♪ Pop" to 4)).forEach { group ->
+                                    Row { group.forEach { (name,mode) ->
+                                        TextButton(onClick={
+                                            preset=mode
+                                            prefs.edit().putInt("preset",mode).apply()
+                                            eq?.let { e -> bands=bands.mapIndexed { i,_ ->
+                                                val v=(when(mode) {
+                                                    1 -> if(i<2) 600 else 0
+                                                    2 -> if(i>=bands.size-2) 600 else 0
+                                                    3 -> if(i==0 || i==bands.lastIndex) 450 else -100
+                                                    4 -> if(i==bands.size/2) 350 else 150
+                                                    else -> 0
+                                                }).coerceIn(e.bandLevelRange[0].toInt(),e.bandLevelRange[1].toInt())
+                                                runCatching { e.setBandLevel(i.toShort(),v.toShort()) }
+                                                prefs.edit().putInt("band"+i,v).apply()
+                                                v
+                                            } }
+                                        }) { Text((if(preset==mode) "✓ " else "")+name,color=accent) }
+                                    } }
+                                }
+                            }
+                        }
                         items(bands.size) { i -> eq?.let { e ->
                             Text("${e.getCenterFreq(i.toShort())/1000} Hz · ${bands[i]/100f} dB",color=Color.White)
                             Slider(bands[i].toFloat(),{v->runCatching { e.setBandLevel(i.toShort(),v.toInt().toShort()) };bands=bands.toMutableList().also{it[i]=v.toInt()};prefs.edit().putInt("band"+i,v.toInt()).apply()},valueRange=e.bandLevelRange[0].toFloat()..e.bandLevelRange[1].toFloat())
@@ -166,4 +186,5 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
             }
         }
     }
+}
 }
