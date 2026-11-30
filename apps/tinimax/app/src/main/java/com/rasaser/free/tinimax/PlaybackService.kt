@@ -14,6 +14,11 @@ import android.net.Uri
 import android.os.*
 import android.provider.OpenableColumns
 import android.view.View
+import android.graphics.Color
+import android.graphics.Typeface
+import androidx.media3.ui.CaptionStyleCompat
+import androidx.media3.common.MimeTypes
+import java.io.File
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -37,6 +42,11 @@ class PlaybackService : Service() {
     private var androidSpatial: Virtualizer? = null
     private var effectSession = -1
     private var audioDelayMs = 0L
+    private var subtitleDelayMs = 0L
+    private var externalSubtitle: File? = null
+    private var subtitleApplied = false
+    private var subtitlesOff = false
+    val subtitlePrefs by lazy { getSharedPreferences("subtitle_style",MODE_PRIVATE) }
     var soundStatus = ""
         private set
     private lateinit var exo: ExoPlayer
@@ -143,6 +153,7 @@ class PlaybackService : Service() {
         if(uri.scheme!="content" && uri.scheme!="file")return
         save()
         if(resetQueue)queue.replace(listOf(uri),uri)
+        val oldSubtitle=externalSubtitle;externalSubtitle=null;subtitleDelayMs=0;subtitlesOff=false
         active=uri; a=null;b=null;speed=1f;lastPosition=0;pausedSince=0;audioDelayMs=0
         requestedPlay=true
         try {
@@ -152,6 +163,7 @@ class PlaybackService : Service() {
         if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
         val failure=message
         switch(uri,0,prefs.getLong(uri.toString(),0))
+        oldSubtitle?.delete()
         if(!requestedPlay){pausedSince=SystemClock.elapsedRealtime();if(failure.isNotBlank())message=failure}
     }
     private fun requestFocus():Boolean{
@@ -161,9 +173,21 @@ class PlaybackService : Service() {
     }
     fun chooseEngine(value:Int){active?.let{switch(it,value,position())}}
     private fun switch(uri:Uri,mode:Int,at:Long){
-        engine=mode;lastPosition=at;message="";releaseEffects();exo.stop();releaseVlc()
+        engine=mode;lastPosition=at;message="";subtitleApplied=false;releaseEffects();exo.stop();releaseVlc()
         if(mode==0){
-            exo.setMediaItem(MediaItem.fromUri(uri),at.coerceAtLeast(0))
+            val item=MediaItem.Builder().setUri(uri)
+            externalSubtitle?.let{file->
+                val mime=when(file.extension.lowercase()){
+                    "srt"->MimeTypes.APPLICATION_SUBRIP
+                    "vtt"->MimeTypes.TEXT_VTT
+                    else->MimeTypes.TEXT_SSA
+                }
+                item.setSubtitleConfigurations(listOf(MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(file))
+                    .setMimeType(mime).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()))
+            }
+            exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitlesOff).build()
+            exo.setMediaItem(item.build(),at.coerceAtLeast(0))
             exo.setPlaybackSpeed(speed)
             exo.prepare();exo.playWhenReady=requestedPlay
         }else{
@@ -173,7 +197,7 @@ class PlaybackService : Service() {
                 pendingSeek=at
                 player.setEventListener{event->
                     if(vlc===player)when(event.type){
-                        MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);player.setAudioDelay(audioDelayMs*1000);applySound();if(!requestedPlay)player.pause()}
+                        MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);player.setAudioDelay(audioDelayMs*1000);applyNativeSubtitle(player);applySound();if(!requestedPlay)player.pause()}
                         MediaPlayer.Event.EncounteredError->handler.post{if(vlc===player){if(mode==1)switch(uri,2,maxOf(lastPosition,position()))else fail("Cannot decode media")}}
                         MediaPlayer.Event.EndReached->handler.post{if(vlc===player)ended()}
                         else->Unit
@@ -185,11 +209,11 @@ class PlaybackService : Service() {
                 if(requestedPlay)player.play()
             }catch(e:Exception){releaseVlc();fail("VLC: "+e.message)}
         }
-        syncViews();applyMute();applyVideoFit();applySound();publish(true)
+        syncViews();applyMute();applyVideoFit();applySubtitleStyle();applySound();publish(true)
     }
     private fun fail(reason:String){message=reason;pause()}
     fun attach(exoSurface:PlayerView,vlcSurface:VLCVideoLayout){
-        detach();exoView=exoSurface;vlcView=vlcSurface;syncViews();applyVideoFit()
+        detach();exoView=exoSurface;vlcView=vlcSurface;syncViews();applyVideoFit();applySubtitleStyle()
     }
     fun detach(){
         detachVlc()
@@ -263,6 +287,70 @@ class PlaybackService : Service() {
             }.getOrDefault(false)
             soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else "VLC EQ unavailable"
         }
+    }
+    private fun applyNativeSubtitle(player:MediaPlayer){
+        if(!subtitleApplied){
+            subtitleApplied=true
+            externalSubtitle?.let{file->
+                val ok=player.addSlave(0,Uri.fromFile(file),!subtitlesOff)
+                if(!ok)message="External subtitle could not be loaded"
+            }
+        }
+        if(subtitlesOff)player.setSpuTrack(-1)
+        player.setSpuDelay(subtitleDelayMs*1000)
+    }
+    fun attachSubtitle(file:File):Boolean{
+        val uri=active?:return false
+        val old=externalSubtitle;externalSubtitle=file;subtitlesOff=false
+        val mode=if(file.extension.lowercase() in setOf("ass","ssa")||subtitleDelayMs!=0L||audioDelayMs!=0L)1 else engine
+        switch(uri,mode,position())
+        old?.delete()
+        return true
+    }
+    fun subtitleDelay():Long=subtitleDelayMs
+    fun setSubtitleDelay(ms:Long):Boolean{
+        if(active==null)return false
+        subtitleDelayMs=ms.coerceIn(-10000,10000)
+        if(engine==0&&subtitleDelayMs!=0L){chooseEngine(1);return true}
+        return if(engine!=0)vlc?.setSpuDelay(subtitleDelayMs*1000)==true else true
+    }
+    fun subtitleChoices():List<AudioChoice>{
+        val result=mutableListOf(AudioChoice("Kapalı / Off"){
+            subtitlesOff=true
+            if(engine==0)exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true).build()
+            else vlc?.setSpuTrack(-1)
+        })
+        if(engine!=0){
+            val p=vlc?:return result
+            p.spuTracks?.filter{it.id>=0}?.forEach{track->
+                result.add(AudioChoice(track.name?:("Subtitle "+track.id)){subtitlesOff=false;p.setSpuTrack(track.id);Unit})
+            }
+        }else for(group in exo.currentTracks.groups){
+            if(group.type!=C.TRACK_TYPE_TEXT)continue
+            for(i in 0 until group.length){
+                if(!group.isTrackSupported(i))continue
+                val format=group.getTrackFormat(i)
+                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{"Subtitle "+result.size}
+                result.add(AudioChoice((if(group.isTrackSelected(i))"✓ " else "")+label){
+                    subtitlesOff=false
+                    exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
+                        .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup,i)).build()
+                })
+            }
+        }
+        return result
+    }
+    fun applySubtitleStyle(){
+        val view=exoView?.subtitleView?:return
+        val p=subtitlePrefs
+        val color=p.getInt("color",Color.WHITE)
+        val background=p.getInt("background",0xB0000000.toInt())
+        val font=p.getString("font","sans-serif")?:"sans-serif"
+        view.setApplyEmbeddedStyles(!p.getBoolean("custom",false))
+        view.setApplyEmbeddedFontSizes(!p.getBoolean("custom",false))
+        view.setStyle(CaptionStyleCompat(color,background,Color.TRANSPARENT,CaptionStyleCompat.EDGE_TYPE_OUTLINE,Color.BLACK,Typeface.create(font,Typeface.NORMAL)))
+        view.setFractionalTextSize(p.getFloat("size",.0533f).coerceIn(.025f,.10f))
+        view.setBottomPaddingFraction(p.getFloat("bottom",.08f).coerceIn(.02f,.45f))
     }
     fun currentAudioDelay():Long=audioDelayMs
     fun setAudioDelay(ms:Long):Boolean{
@@ -346,7 +434,7 @@ class PlaybackService : Service() {
     }
     private fun stopPlayback(){
         save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null
-        releaseEffects();exo.stop();exo.clearMediaItems();releaseVlc()
+        releaseEffects();exo.stop();exo.clearMediaItems();releaseVlc();externalSubtitle?.delete();externalSubtitle=null
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         lastNotification="";cachedUri=null
         if(wake.isHeld)wake.release()
@@ -405,7 +493,7 @@ class PlaybackService : Service() {
         }
     }
     override fun onDestroy(){
-        handler.removeCallbacksAndMessages(null);save();detach();releaseEffects();releaseVlc();exo.release()
+        handler.removeCallbacksAndMessages(null);save();detach();releaseEffects();releaseVlc();exo.release();externalSubtitle?.delete()
         if(hasFocus)audio.abandonAudioFocusRequest(focus)
         if(wake.isHeld)wake.release()
         unregisterReceiver(noisy);session.release();super.onDestroy()
