@@ -454,9 +454,29 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
         onDismissRequest = { mapChoiceOpen = false },
         title = { Text("Harita seç") },
         text = {
-            Column {
-                listOf("internal" to "RaSaSeR / OSM", "com.google.android.apps.maps" to "Google Maps",
-                    "com.waze" to "Waze", "net.osmand" to "OsmAnd", "com.sygic.aura" to "Sygic").forEach { (pkg, name) ->
+            val installed = remember {
+                val pm = act.packageManager
+                val known = listOf("com.google.android.apps.maps", "com.waze", "net.osmand",
+                    "net.osmand.plus", "com.sygic.aura", "ru.yandex.yandexnavi", "ru.yandex.yandexmaps")
+                val geoApps = pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")), 0)
+                    .map { it.activityInfo.packageName }
+                val allApps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                    .map { it.activityInfo.packageName }
+                (known + geoApps + allApps).distinct().filter {
+                    it != act.packageName && pm.getLaunchIntentForPackage(it) != null
+                }.map { pkg ->
+                    pkg to (if (pkg == "ru.yandex.yandexnavi") "Yandex Navigator" else
+                        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg))
+                }.sortedBy { it.second.lowercase() }
+            }
+            var mapSearch by remember { mutableStateOf("") }
+            Column(Modifier.heightIn(max = 320.dp)) {
+                androidx.compose.material3.OutlinedTextField(mapSearch, { mapSearch = it },
+                    label = { Text("Yüklü uygulamalarda ara") }, singleLine = true)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                (listOf("internal" to "RaSaSeR / OSM") + installed).filter {
+                    it.second.contains(mapSearch, true) || it.first.contains(mapSearch, true)
+                }.forEach { (pkg, name) ->
                     TextButton(onClick = {
                         if (pkg == "internal" || act.packageManager.getLaunchIntentForPackage(pkg) != null) {
                             selectedMap = pkg
@@ -465,6 +485,7 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
                             openChosenMap(pkg)
                         } else act.toast("Harita uygulaması yüklü değil")
                     }) { Text((if (selectedMap == pkg) "✓ " else "") + name) }
+                }
                 }
             }
         },
