@@ -44,12 +44,12 @@ class MediaFiles(private val context:Context) {
     fun details(uri:Uri):String{
         checkUri(uri)
         val result=mutableListOf(name(uri))
-        resolver.query(uri,arrayOf(OpenableColumns.SIZE),null,null,null)?.use{if(it.moveToFirst()&&!it.isNull(0))result.add("Size / Boyut: "+android.text.format.Formatter.formatFileSize(context,it.getLong(0)))}
+        resolver.query(uri,arrayOf(OpenableColumns.SIZE),null,null,null)?.use{if(it.moveToFirst()&&!it.isNull(0))result.add(UiLanguage.text(context,"Boyut / Size")+": "+android.text.format.Formatter.formatFileSize(context,it.getLong(0)))}
         resolver.getType(uri)?.let{result.add("MIME: "+it)}
         val metadata=MediaMetadataRetriever()
         try{
             metadata.setDataSource(context,uri)
-            fun add(label:String,key:Int,suffix:String=""){metadata.extractMetadata(key)?.let{result.add(label+": "+it+suffix)}}
+            fun add(label:String,key:Int,suffix:String=""){metadata.extractMetadata(key)?.let{result.add(UiLanguage.text(context,label)+": "+it+suffix)}}
             add("Title",MediaMetadataRetriever.METADATA_KEY_TITLE)
             add("Artist",MediaMetadataRetriever.METADATA_KEY_ARTIST)
             add("Album",MediaMetadataRetriever.METADATA_KEY_ALBUM)
@@ -58,18 +58,18 @@ class MediaFiles(private val context:Context) {
             add("Width",MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH," px")
             add("Height",MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT," px")
             add("Rotation",MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION,"°")
-        }catch(_:Exception){result.add("Some metadata unavailable")}finally{runCatching{metadata.release()}}
+        }catch(_:Exception){result.add(UiLanguage.text(context,"Some metadata unavailable"))}finally{runCatching{metadata.release()}}
         val extractor=MediaExtractor()
         try{
             extractor.setDataSource(context,uri,null)
             for(i in 0 until extractor.trackCount){
                 val format=extractor.getTrackFormat(i)
-                result.add("Track "+(i+1)+": "+format.getString(MediaFormat.KEY_MIME))
+                result.add(UiLanguage.text(context,"Track")+" "+(i+1)+": "+format.getString(MediaFormat.KEY_MIME))
                 for(key in listOf(MediaFormat.KEY_WIDTH,MediaFormat.KEY_HEIGHT,MediaFormat.KEY_FRAME_RATE,MediaFormat.KEY_SAMPLE_RATE,MediaFormat.KEY_CHANNEL_COUNT,MediaFormat.KEY_BIT_RATE)){
                     if(format.containsKey(key))runCatching{result.add("  "+key+": "+format.getInteger(key))}
                 }
             }
-        }catch(_:Exception){result.add("Codec inspection unavailable for this format")}finally{extractor.release()}
+        }catch(_:Exception){result.add(UiLanguage.text(context,"Codec inspection unavailable for this format"))}finally{extractor.release()}
         return result.joinToString("\n")
     }
     fun rename(uri:Uri,newName:String):Uri{
