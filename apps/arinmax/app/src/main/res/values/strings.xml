@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">Code could not be verified.</string>
     <string name="promo_connection" formatted="false">Activation connection failed. Check internet access.</string>
     <string name="promo_checking" formatted="false">Checking code…</string>
+    <string name="clean_review" formatted="false">Cleaning candidates</string>
+    <string name="media_review" formatted="false">Review media files</string>
+    <string name="recycle" formatted="false">Recycle bin</string>
+    <string name="review_only" formatted="false">Review suggestions only. Names and extensions do not prove files are unnecessary. No files are deleted.</string>
+    <string name="temp_files" formatted="false">Temporary-name files</string>
+    <string name="log_files" formatted="false">Log files</string>
+    <string name="apk_files" formatted="false">APK installers</string>
+    <string name="large_files" formatted="false">Large files (100 MiB or more)</string>
+    <string name="other_files" formatted="false">Other files</string>
+    <string name="empty_folders" formatted="false">Folders reported empty</string>
+    <string name="review_limit" formatted="false">Preview list is limited; counts include the scanned scope.</string>
+    <string name="trash_unsupported" formatted="false">System media trash requires Android 11 or later.</string>
+    <string name="trash_limit" formatted="false">Only accessible trashed media is shown. Android may permanently remove expired items; recovery is not guaranteed.</string>
+    <string name="media_review_info" formatted="false">Choose individual files you no longer need. Android asks for confirmation. Trash may still occupy storage.</string>
+    <string name="last_operation" formatted="false">Last system-approved operation</string>
+    <string name="restore" formatted="false">Restore</string>
+    <string name="move_trash" formatted="false">Move to trash</string>
+    <string name="os_approved" formatted="false">System approved the request.</string>
+    <string name="trash_changed" formatted="false">File changed, is protected, or operation is unavailable. Rescan first.</string>
 </resources>

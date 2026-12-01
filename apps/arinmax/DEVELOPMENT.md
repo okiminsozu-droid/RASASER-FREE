@@ -42,3 +42,12 @@ CI and actual phone testing pending. No claimed cache-clearing or physical devic
 - Basic storage/media/device metrics free; duplicate and selected-folder scans plus app usage are gated at entry and during/result delivery. Future advanced modules must use the same entitlement policy; recovery remains accessible.
 - 12 new premium labels in six locales; trial boundary unit tests. INTERNET added solely for promo activation; restricted permission audit retained. No real purchase/billing implementation.
 - Remaining development: safe candidate classifier, recoverable actions and remaining modules. v0.2.0 CI/phone activation tests pending.
+
+## v0.3.0 — safe cleanup review and recoverable media operations
+- v0.2.0 build and security checks passed (46619703749, 46619703798); real activation not tested.
+- Selected local folder scan classifies temporary-name, log, APK, large (100 MiB+) and other files. Reported-empty folders are review hints, not deletion candidates. Categories mutually exclusive; preview bounded. No claims about actual app ownership, private caches or whether a file is unused. No automatic deletion.
+- Premium media review offers individually selected Android 11+ MediaStore trash operation only; rechecks URI, name, size, trash state and favorite flag before the OS request. No permanent-delete fallback, no duplicate-group delete, no unsupported SAF folder delete. Trash may not immediately free storage. Free recovery lists accessible trashed media and requests system restore; OS expiry/provider limits apply. Last system-approved action timestamp/type recorded locally, no file names stored in history.
+- Premium checks preserved before advanced scans and trash requests. Restore available after expiry. Native Back navigates from module screens to dashboard.
+- 19 new UI strings in each of six languages; classification tests. No new permissions or endpoints.
+- Remaining: real device checks (including rotation during system consent, denial, favorite files, restored media), full action history, protected user-selected folders, duplicate re-verification before removal, gallery similarity, file operations and compression. CI pending.
+- Reference: https://developer.android.com/reference/android/provider/MediaStore#createTrashRequest(android.content.ContentResolver,java.util.Collection,boolean) ; https://developer.android.com/training/data-storage/shared/media

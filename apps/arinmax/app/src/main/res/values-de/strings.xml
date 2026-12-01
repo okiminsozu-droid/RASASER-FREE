@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">Code konnte nicht bestätigt werden.</string>
     <string name="promo_connection" formatted="false">Aktivierungsverbindung fehlgeschlagen. Internet prüfen.</string>
     <string name="promo_checking" formatted="false">Code wird geprüft…</string>
+    <string name="clean_review" formatted="false">Bereinigungskandidaten</string>
+    <string name="media_review" formatted="false">Mediendateien prüfen</string>
+    <string name="recycle" formatted="false">Papierkorb</string>
+    <string name="review_only" formatted="false">Nur Prüfhinweise. Namen und Endungen beweisen nicht, dass Dateien unnötig sind. Nichts wird gelöscht.</string>
+    <string name="temp_files" formatted="false">Dateien mit temporären Namen</string>
+    <string name="log_files" formatted="false">Protokolldateien</string>
+    <string name="apk_files" formatted="false">APK-Installationsdateien</string>
+    <string name="large_files" formatted="false">Große Dateien (ab 100 MiB)</string>
+    <string name="other_files" formatted="false">Andere Dateien</string>
+    <string name="empty_folders" formatted="false">Als leer gemeldete Ordner</string>
+    <string name="review_limit" formatted="false">Vorschau begrenzt; Zahlen gelten für den geprüften Bereich.</string>
+    <string name="trash_unsupported" formatted="false">Der Medienpapierkorb benötigt Android 11 oder neuer.</string>
+    <string name="trash_limit" formatted="false">Nur zugängliche Medien im Papierkorb werden angezeigt. Android kann abgelaufene Dateien endgültig löschen.</string>
+    <string name="media_review_info" formatted="false">Wähle nicht mehr benötigte Dateien einzeln. Android fragt nach Bestätigung. Papierkorbdaten können Speicher belegen.</string>
+    <string name="last_operation" formatted="false">Letzter systembestätigter Vorgang</string>
+    <string name="restore" formatted="false">Wiederherstellen</string>
+    <string name="move_trash" formatted="false">In Papierkorb verschieben</string>
+    <string name="os_approved" formatted="false">System hat den Vorgang bestätigt.</string>
+    <string name="trash_changed" formatted="false">Datei geändert, geschützt oder Vorgang nicht verfügbar. Erneut prüfen.</string>
 </resources>

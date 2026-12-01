@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
+    private boolean atHome=false,trashPending=false,restorePending=false;
     private boolean premiumDialogOpen=false,activating=false,advancedScreen=false;
     private final Handler premiumHandler=new Handler(Looper.getMainLooper());
     private final Runnable premiumTick=new Runnable(){public void run(){if(advancedScreen&&!PremiumAccess.allowed(MainActivity.this)){cancelJob();home();toast(R.string.trial_expired);}premiumHandler.postDelayed(this,60000L);}};
@@ -42,10 +43,11 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         PremiumAccess.days(this);
+        if(state!=null){trashPending=state.getBoolean("trashPending");restorePending=state.getBoolean("restorePending");}
         setup=state!=null?state.getBoolean("setup"):!prefs().getBoolean("setup_done",false);
         if(setup)showSetup();else home();
     }
-    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);super.onSaveInstanceState(out);}
+    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashPending);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
     @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();super.onDestroy();}
@@ -64,6 +66,7 @@ public final class MainActivity extends Activity {
         Button v=button(getString(res),f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
     }
     private void screen(){
+        atHome=false;
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(14),dp(18),dp(18));body.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         scroll.addView(body,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);
@@ -117,6 +120,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
+        if(req==30){trashPending=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
         if(req!=11||result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri u=data.getData();
         if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())){toast(R.string.local_only);return;}
@@ -142,13 +146,16 @@ public final class MainActivity extends Activity {
     }
     private void finishSetup(){prefs().edit().putBoolean("setup_done",true).apply();setup=false;home();}
     private void home(){
-        advancedScreen=false;setup=false;screen();label(R.string.slogan);
+        advancedScreen=false;setup=false;screen();atHome=true;label(R.string.slogan);
         StatFs fs=new StatFs(getFilesDir().getAbsolutePath());
         body.addView(text(getString(R.string.storage),18,GREEN));
         body.addView(text(getString(R.string.free)+": "+size(fs.getAvailableBytes())+" / "+getString(R.string.total)+": "+size(fs.getTotalBytes()),15,TEXT));
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(fs.getTotalBytes()>0?(int)(100.0*(fs.getTotalBytes()-fs.getAvailableBytes())/fs.getTotalBytes()):0);body.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
         if(!fullMedia())label(R.string.partial);
         action(R.string.scan,()->startScan(false,null));
+        premiumAction(R.string.clean_review,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);});
+        premiumAction(R.string.media_review,this::scanMediaReview);
+        action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
             else startScan(true,null);
@@ -220,6 +227,90 @@ public final class MainActivity extends Activity {
             }catch(CancellationException ignored){}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
         });
     }
+    private void scanCleaning(Uri u){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;cancelJob();int token=generation;
+        screen();label(R.string.scanning);label(R.string.scope_folder);
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                LocalInventory.Result result=LocalInventory.folder(this,u,()->Thread.currentThread().isInterrupted());
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}cleanResults(result);});
+            }catch(CancellationException ignored){}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
+        });
+    }
+    private int kindLabel(CleanClassifier.Kind k){
+        switch(k){case TEMPORARY:return R.string.temp_files;case LOG:return R.string.log_files;case APK:return R.string.apk_files;case LARGE:return R.string.large_files;default:return R.string.other_files;}
+    }
+    private void cleanResults(LocalInventory.Result r){
+        screen();body.addView(text(getString(R.string.clean_review),22,GREEN));label(R.string.review_only);
+        body.addView(text(getString(R.string.count)+": "+r.items.size(),15,TEXT));
+        body.addView(text(getString(R.string.skipped)+": "+r.skipped,14,MUTED));if(r.truncated)label(R.string.cap);
+        EnumMap<CleanClassifier.Kind,List<LocalInventory.Item>> groups=new EnumMap<>(CleanClassifier.Kind.class);
+        for(CleanClassifier.Kind k:CleanClassifier.Kind.values())groups.put(k,new ArrayList<>());
+        for(LocalInventory.Item i:r.items)groups.get(CleanClassifier.classify(i.name,i.bytes)).add(i);
+        for(CleanClassifier.Kind k:CleanClassifier.Kind.values()){
+            List<LocalInventory.Item> items=groups.get(k);long bytes=0;for(LocalInventory.Item i:items)if(i.bytes>=0&&Long.MAX_VALUE-bytes>=i.bytes)bytes+=i.bytes;
+            body.addView(text(getString(kindLabel(k))+" · "+items.size()+" · "+size(bytes),17,GREEN));
+            if(k!=CleanClassifier.Kind.OTHER){items.sort((a,b)->Long.compare(b.bytes,a.bytes));for(int j=0;j<Math.min(30,items.size());j++)body.addView(text(items.get(j).name+" · "+size(items.get(j).bytes),14,TEXT));}
+        }
+        body.addView(text(getString(R.string.empty_folders)+" · "+r.emptyFolders.size(),17,GREEN));
+        for(int i=0;i<Math.min(30,r.emptyFolders.size());i++)body.addView(text(r.emptyFolders.get(i),13,MUTED));
+        label(R.string.review_limit);action(R.string.back,this::home);footer();
+    }
+    private void scanMediaReview(){scanRecoverable(false);}
+    private void scanTrash(){scanRecoverable(true);}
+    private void scanRecoverable(boolean restore){
+        if(!restore&&!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(Build.VERSION.SDK_INT<30){toast(R.string.trash_unsupported);return;}
+        if(!anyMedia()){toast(R.string.limited);showSetup();return;}
+        advancedScreen=!restore;cancelJob();int token=generation;screen();label(R.string.scanning);
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                java.util.function.BooleanSupplier stop=()->Thread.currentThread().isInterrupted();
+                LocalInventory.Result result=restore?MediaTrash.trashed(this,stop):LocalInventory.media(this,stop);
+                result.items.sort((a,b)->Long.compare(b.bytes,a.bytes));
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!restore&&!PremiumAccess.allowed(this)){home();return;}recoverableResults(result,restore);});
+            }catch(CancellationException ignored){}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
+        });
+    }
+    private void recoverableResults(LocalInventory.Result r,boolean restore){
+        screen();body.addView(text(getString(restore?R.string.recycle:R.string.media_review),22,GREEN));
+        label(restore?R.string.trash_limit:R.string.media_review_info);if(!fullMedia())label(R.string.partial);
+        body.addView(text(getString(R.string.count)+": "+r.items.size(),15,TEXT));body.addView(text(getString(R.string.skipped)+": "+r.skipped,14,MUTED));
+        if(r.truncated)label(R.string.cap);
+        long last=prefs().getLong("last_media_action",0);
+        if(last>0)body.addView(text(getString(R.string.last_operation)+": "+getString(prefs().getBoolean("last_restore",false)?R.string.restore:R.string.move_trash)+" · "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,getResources().getConfiguration().getLocales().get(0)).format(new Date(last)),13,MUTED));
+        for(int i=0;i<Math.min(100,r.items.size());i++){
+            LocalInventory.Item item=r.items.get(i);
+            body.addView(text(item.name+" · "+size(item.bytes),14,TEXT));
+            if(item.bytes>=0)action(restore?R.string.restore:R.string.move_trash,()->confirmMedia(item,restore));
+        }
+        if(r.items.size()>100)label(R.string.review_limit);
+        action(R.string.back,this::home);footer();
+    }
+    private void confirmMedia(LocalInventory.Item item,boolean restore){
+        if(trashPending)return;
+        if(!restore&&!PremiumAccess.allowed(this)){premiumDialog();return;}
+        new AlertDialog.Builder(this).setTitle(restore?R.string.restore:R.string.move_trash)
+          .setMessage(item.name+" · "+size(item.bytes)+"\n\n"+getString(restore?R.string.trash_limit:R.string.media_review_info))
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(restore?R.string.restore:R.string.move_trash,(d,w)->{
+            if(trashPending)return;
+            if(!restore&&!PremiumAccess.allowed(this)){premiumDialog();return;}
+            trashPending=true;restorePending=restore;int token=generation;
+            worker.submit(()->{
+                try{
+                    PendingIntent request=MediaTrash.request(this,item,!restore);
+                    runOnUiThread(()->{
+                        if(isDestroyed()||isFinishing()||token!=generation){trashPending=false;return;}
+                        if(!restore&&!PremiumAccess.allowed(this)){trashPending=false;premiumDialog();return;}
+                        try{startIntentSenderForResult(request.getIntentSender(),30,null,0,0,0);}catch(Exception e){trashPending=false;toast(R.string.trash_changed);}
+                    });
+                }catch(Exception e){runOnUiThread(()->{trashPending=false;if(!isDestroyed())toast(R.string.trash_changed);});}
+            });
+          }).show();
+    }
     private void showResults(LocalInventory.Result r,boolean duplicate,boolean folder){
         screen();body.addView(text(getString(R.string.results),22,GREEN));label(folder?R.string.scope_folder:R.string.scope_media);
         if(!folder&&!fullMedia())label(R.string.partial);
@@ -268,5 +359,5 @@ public final class MainActivity extends Activity {
         }catch(Exception e){label(R.string.error);}
         action(R.string.back,this::home);footer();
     }
-    @Override public void onBackPressed(){cancelJob();if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup){home();}else super.onBackPressed();}
+    @Override public void onBackPressed(){cancelJob();if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
 }

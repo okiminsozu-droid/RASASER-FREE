@@ -20,6 +20,7 @@ final class LocalInventory {
     static class Result {
         final ArrayList<Item> items=new ArrayList<>();
         final ArrayList<List<Item>> duplicates=new ArrayList<>();
+        final ArrayList<String> emptyFolders=new ArrayList<>();
         int skipped;boolean truncated;
         long bytes(){long sum=0;for(Item x:items)if(x.bytes>0&&Long.MAX_VALUE-sum>=x.bytes)sum+=x.bytes;return sum;}
     }
@@ -57,6 +58,7 @@ final class LocalInventory {
             Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,id);
             try(Cursor q=c.getContentResolver().query(children,p,null,null,null)){
                 if(q==null){r.skipped++;continue;}
+                if(q.getCount()==0&&!id.equals(DocumentsContract.getTreeDocumentId(tree)))r.emptyFolders.add(id);
                 while(q.moveToNext()){
                     check(stop);
                     if(r.items.size()>=LIMIT||pending.size()>=LIMIT){r.truncated=true;return r;}

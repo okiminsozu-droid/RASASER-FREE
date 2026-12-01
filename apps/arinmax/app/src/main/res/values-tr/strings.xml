@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">Kod doğrulanamadı.</string>
     <string name="promo_connection" formatted="false">Etkinleştirme bağlantısı başarısız. İnterneti kontrol et.</string>
     <string name="promo_checking" formatted="false">Kod doğrulanıyor…</string>
+    <string name="clean_review" formatted="false">Temizlik adayları</string>
+    <string name="media_review" formatted="false">Medya dosyalarını incele</string>
+    <string name="recycle" formatted="false">Geri dönüşüm kutusu</string>
+    <string name="review_only" formatted="false">Yalnızca inceleme önerileri. Ad ve uzantılar dosyanın gereksiz olduğunu kanıtlamaz. Hiçbir dosya silinmez.</string>
+    <string name="temp_files" formatted="false">Geçici dosya adlı adaylar</string>
+    <string name="log_files" formatted="false">Günlük dosyaları</string>
+    <string name="apk_files" formatted="false">APK kurulum dosyaları</string>
+    <string name="large_files" formatted="false">Büyük dosyalar (100 MiB ve üzeri)</string>
+    <string name="other_files" formatted="false">Diğer dosyalar</string>
+    <string name="empty_folders" formatted="false">Boş görünen klasörler</string>
+    <string name="review_limit" formatted="false">Ön izleme listesi sınırlı; sayılar taranan kapsamı gösterir.</string>
+    <string name="trash_unsupported" formatted="false">Sistem medya çöp kutusu Android 11 veya üzerini gerektirir.</string>
+    <string name="trash_limit" formatted="false">Yalnızca erişilebilir çöp kutusu medyaları gösterilir. Android süresi dolanları kalıcı silebilir; kurtarma garantili değildir.</string>
+    <string name="media_review_info" formatted="false">Artık istemediğin dosyayı tek tek seç. Android onay ister. Çöp kutusu depolama alanı kullanmaya devam edebilir.</string>
+    <string name="last_operation" formatted="false">Son sistem onaylı işlem</string>
+    <string name="restore" formatted="false">Geri yükle</string>
+    <string name="move_trash" formatted="false">Çöp kutusuna taşı</string>
+    <string name="os_approved" formatted="false">Sistem işlemi onayladı.</string>
+    <string name="trash_changed" formatted="false">Dosya değişmiş, korumalı veya işlem desteklenmiyor. Önce yeniden tara.</string>
 </resources>

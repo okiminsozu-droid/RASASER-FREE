@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">تعذر التحقق من الرمز.</string>
     <string name="promo_connection" formatted="false">فشل الاتصال للتفعيل. تحقق من الإنترنت.</string>
     <string name="promo_checking" formatted="false">جارٍ التحقق من الرمز…</string>
+    <string name="clean_review" formatted="false">ملفات مرشحة للتنظيف</string>
+    <string name="media_review" formatted="false">مراجعة ملفات الوسائط</string>
+    <string name="recycle" formatted="false">سلة المحذوفات</string>
+    <string name="review_only" formatted="false">اقتراحات للمراجعة فقط. الاسم والامتداد لا يثبتان عدم الحاجة للملف. لا حذف.</string>
+    <string name="temp_files" formatted="false">ملفات بأسماء مؤقتة</string>
+    <string name="log_files" formatted="false">ملفات السجل</string>
+    <string name="apk_files" formatted="false">ملفات تثبيت APK</string>
+    <string name="large_files" formatted="false">ملفات كبيرة (100 ميبيبايت أو أكثر)</string>
+    <string name="other_files" formatted="false">ملفات أخرى</string>
+    <string name="empty_folders" formatted="false">مجلدات تبدو فارغة</string>
+    <string name="review_limit" formatted="false">المعاينة محدودة؛ الأعداد تشمل نطاق الفحص.</string>
+    <string name="trash_unsupported" formatted="false">تتطلب سلة الوسائط أندرويد 11 أو أحدث.</string>
+    <string name="trash_limit" formatted="false">تظهر الوسائط المتاحة في السلة فقط. قد يحذف أندرويد العناصر المنتهية نهائياً.</string>
+    <string name="media_review_info" formatted="false">اختر الملفات غير المطلوبة فردياً. يطلب أندرويد التأكيد. قد تستمر السلة في شغل المساحة.</string>
+    <string name="last_operation" formatted="false">آخر عملية وافق عليها النظام</string>
+    <string name="restore" formatted="false">استعادة</string>
+    <string name="move_trash" formatted="false">نقل إلى السلة</string>
+    <string name="os_approved" formatted="false">وافق النظام على الطلب.</string>
+    <string name="trash_changed" formatted="false">تغير الملف أو هو محمي أو العملية غير متاحة. أعد الفحص.</string>
 </resources>

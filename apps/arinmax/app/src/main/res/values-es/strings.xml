@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">No se pudo verificar el código.</string>
     <string name="promo_connection" formatted="false">Error de conexión de activación. Comprueba internet.</string>
     <string name="promo_checking" formatted="false">Verificando código…</string>
+    <string name="clean_review" formatted="false">Candidatos de limpieza</string>
+    <string name="media_review" formatted="false">Revisar archivos multimedia</string>
+    <string name="recycle" formatted="false">Papelera</string>
+    <string name="review_only" formatted="false">Solo sugerencias. Los nombres y extensiones no prueban que sobren los archivos. No se borra nada.</string>
+    <string name="temp_files" formatted="false">Archivos con nombre temporal</string>
+    <string name="log_files" formatted="false">Archivos de registro</string>
+    <string name="apk_files" formatted="false">Instaladores APK</string>
+    <string name="large_files" formatted="false">Archivos grandes (100 MiB o más)</string>
+    <string name="other_files" formatted="false">Otros archivos</string>
+    <string name="empty_folders" formatted="false">Carpetas aparentemente vacías</string>
+    <string name="review_limit" formatted="false">Vista previa limitada; los recuentos incluyen el ámbito analizado.</string>
+    <string name="trash_unsupported" formatted="false">La papelera multimedia requiere Android 11 o posterior.</string>
+    <string name="trash_limit" formatted="false">Solo se muestran medios accesibles de la papelera. Android puede borrar los caducados definitivamente.</string>
+    <string name="media_review_info" formatted="false">Elige individualmente archivos innecesarios. Android pide confirmación. La papelera puede seguir ocupando espacio.</string>
+    <string name="last_operation" formatted="false">Última operación aprobada</string>
+    <string name="restore" formatted="false">Restaurar</string>
+    <string name="move_trash" formatted="false">Mover a papelera</string>
+    <string name="os_approved" formatted="false">El sistema aprobó la solicitud.</string>
+    <string name="trash_changed" formatted="false">Archivo cambiado, protegido u operación no disponible. Vuelve a analizar.</string>
 </resources>

@@ -61,4 +61,23 @@
     <string name="promo_failed" formatted="false">コードを確認できませんでした。</string>
     <string name="promo_connection" formatted="false">認証接続に失敗しました。通信環境を確認してください。</string>
     <string name="promo_checking" formatted="false">コード確認中…</string>
+    <string name="clean_review" formatted="false">クリーンアップ候補</string>
+    <string name="media_review" formatted="false">メディアファイル確認</string>
+    <string name="recycle" formatted="false">ごみ箱</string>
+    <string name="review_only" formatted="false">確認用の候補です。名前や拡張子だけで不要とは判断できません。削除しません。</string>
+    <string name="temp_files" formatted="false">一時ファイル名の候補</string>
+    <string name="log_files" formatted="false">ログファイル</string>
+    <string name="apk_files" formatted="false">APKインストーラー</string>
+    <string name="large_files" formatted="false">大容量ファイル（100 MiB以上）</string>
+    <string name="other_files" formatted="false">その他のファイル</string>
+    <string name="empty_folders" formatted="false">空と報告されたフォルダ</string>
+    <string name="review_limit" formatted="false">表示件数には上限があります。件数はスキャン範囲全体です。</string>
+    <string name="trash_unsupported" formatted="false">システムのメディアごみ箱はAndroid 11以降が必要です。</string>
+    <string name="trash_limit" formatted="false">アクセス可能なごみ箱内メディアのみ表示します。期限切れは完全削除される場合があります。</string>
+    <string name="media_review_info" formatted="false">不要なファイルを個別に選択してください。Androidが確認します。ごみ箱は容量を使う場合があります。</string>
+    <string name="last_operation" formatted="false">最後のシステム承認操作</string>
+    <string name="restore" formatted="false">復元</string>
+    <string name="move_trash" formatted="false">ごみ箱に移動</string>
+    <string name="os_approved" formatted="false">システムが操作を承認しました。</string>
+    <string name="trash_changed" formatted="false">ファイル変更・保護・操作不可。再スキャンしてください。</string>
 </resources>
