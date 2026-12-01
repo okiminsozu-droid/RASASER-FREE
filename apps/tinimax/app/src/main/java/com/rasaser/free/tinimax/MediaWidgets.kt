@@ -112,7 +112,7 @@ object WidgetState {
                 view.setOnClickPendingIntent(R.id.widget_title,launch(context))
                 view.setOnClickPendingIntent(R.id.widget_previous,control(context,"previous"))
                 view.setOnClickPendingIntent(R.id.widget_next,control(context,"next"))
-                if(artwork!=null)view.setImageViewBitmap(R.id.widget_art,artwork) else view.setImageViewResource(R.id.widget_art,android.R.drawable.ic_media_play)
+                if(artwork!=null)view.setImageViewBitmap(R.id.widget_art,artwork) else view.setImageViewResource(R.id.widget_art,R.drawable.tinimax_logo)
                 view.setOnClickPendingIntent(R.id.widget_art,launch(context))
             }
             manager.updateAppWidget(id,view)
