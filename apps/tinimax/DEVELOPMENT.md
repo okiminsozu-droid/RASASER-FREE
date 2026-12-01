@@ -97,12 +97,23 @@
 - No scheduled polling or network permissions; state-driven updates. Launcher may cache views after abnormal process death until a refresh.
 - Acceptance: each size on multiple launchers, resize, add/remove while playing, idle launch, both engines, artwork changes, lock/private mode, service stop and process death; test all control targets.
 
+## 0.9.0 CI verification
+- PR run 128 (46578538335) completed successfully: debug APK, automated unit tests, native engine inventory/alignment and offline permission checks. Launcher/device validation remains outstanding.
+
+## 0.10.0 — six-language user interface (source implemented; build and language review pending)
+- Bundled UTF-8 translation catalogue: 238 keys with Turkish, English, German, Spanish, Arabic and Japanese text. System language or explicit application-only choice persisted locally; English fallback for unsupported device languages.
+- Main player, library, sound controls, subtitle controls, vault UI, file operation dialogs, notifications and widget controls wired to the catalogue. Language changes recreate the Activity, refresh the notification and widgets, and preserve the normal playback service. The vault locks during Activity recreation.
+- Arabic RTL layout direction and localized activity context. Physical gesture positions remain unchanged. Launcher/system dialogs may follow device language.
+- Remaining localization: technical diagnostic strings, raw Android/library errors, some explanatory text, metadata labels, resource-level widget descriptions and full accessibility/RTL/long-text device review. No claim of complete translation coverage or professional linguistic review.
+- No external translation service or network permission.
+- Acceptance: all six languages, default fallback, persistence/restart, language switching during playback, widget and notification refresh, Arabic layout, and Japanese/German text lengths.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
 3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
 4. Validate encrypted vault and new scoped file management on devices.
-5. Full localization, adaptive launcher assets, accessibility, tablet and performance tests; verify new widgets on launchers.
+5. Finish localization coverage and language review; integrate approved logo/adaptive launcher assets; accessibility, tablet and performance tests; verify widgets on launchers.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
 
 No paid API or external player. No runtime codec downloads. Online subtitle search/IPTV not included in current offline scope.
