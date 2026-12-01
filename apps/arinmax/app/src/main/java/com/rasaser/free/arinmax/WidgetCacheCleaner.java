@@ -1,0 +1,46 @@
+package com.rasaser.free.arinmax;
+import android.content.Context;
+import android.os.SystemClock;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.*;
+
+/** Bounded user-initiated cleanup of app-owned abandoned export cache only. */
+final class WidgetCacheCleaner {
+ static final long MIN_AGE=24L*60*60*1000;
+ static final int MAX_ENTRIES=512;
+ static final class Result {long bytes;int removed;boolean partial;}
+ static boolean eligible(String name,long modified,long now){
+  return (name.startsWith("arinmax-compress-")||name.startsWith("arinmax-av-")||name.startsWith("arinmax-archive-"))
+    &&modified>0&&now>=modified&&now-modified>=MIN_AGE;
+ }
+ static Result clean(Context c,long deadline){
+  Result result=new Result();Set<Path> seen=new HashSet<>();
+  List<File> roots=new ArrayList<>();roots.add(c.getCacheDir());roots.addAll(Arrays.asList(c.getExternalCacheDirs()));
+  int visited=0;long now=System.currentTimeMillis();
+  for(File root:roots){
+   if(root==null)continue;
+   try{
+    Path dir=root.toPath().toRealPath();
+    if(!seen.add(dir))continue;
+    try(DirectoryStream<Path> files=Files.newDirectoryStream(dir)){
+     for(Path file:files){
+      if(++visited>MAX_ENTRIES||SystemClock.elapsedRealtime()>=deadline||Thread.currentThread().isInterrupted()){result.partial=true;return result;}
+      try{
+       BasicFileAttributes before=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+       if(!before.isRegularFile()||!eligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now))continue;
+       if(!file.toRealPath().getParent().equals(dir))continue;
+       BasicFileAttributes after=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+       if(!after.isRegularFile()||before.size()!=after.size()||!before.lastModifiedTime().equals(after.lastModifiedTime())||!Objects.equals(before.fileKey(),after.fileKey()))continue;
+       if(Files.deleteIfExists(file)){result.bytes+=after.size();result.removed++;}
+      }catch(IOException|SecurityException e){result.partial=true;}
+     }
+    }
+   }catch(IOException|SecurityException|DirectoryIteratorException e){result.partial=true;}
+  }
+  return result;
+ }
+ private WidgetCacheCleaner(){}
+}

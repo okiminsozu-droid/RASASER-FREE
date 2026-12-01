@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">Android harici önbellek temizliğini tamamladığını bildirdi.</string>
     <string name="cache_local_result" formatted="false">ARINMAX geçici dosya temizliği tamamlandı.</string>
     <string name="cache_net_reduction" formatted="false">Ölçülen net önbellek azalması</string>
+    <string name="widget_local_cache">ARINMAX önbelleği</string>
+    <string name="widget_clean_running">Yerel önbellek temizleniyor…</string>
+    <string name="widget_clean_partial">Kısmi temizlik</string>
 </resources>

@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">Android reported external cache cleaning complete.</string>
     <string name="cache_local_result" formatted="false">ARINMAX temporary cleanup completed.</string>
     <string name="cache_net_reduction" formatted="false">Measured net cache reduction</string>
+    <string name="widget_local_cache">ARINMAX cache</string>
+    <string name="widget_clean_running">Cleaning local cache…</string>
+    <string name="widget_clean_partial">Partial cleanup</string>
 </resources>

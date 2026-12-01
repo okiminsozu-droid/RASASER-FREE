@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">Androidが外部キャッシュ消去の完了を報告しました。</string>
     <string name="cache_local_result" formatted="false">ARINMAXの一時ファイル消去が完了しました。</string>
     <string name="cache_net_reduction" formatted="false">測定したキャッシュ純減少量</string>
+    <string name="widget_local_cache">ARINMAXキャッシュ</string>
+    <string name="widget_clean_running">ローカルキャッシュを消去中…</string>
+    <string name="widget_clean_partial">一部消去</string>
 </resources>

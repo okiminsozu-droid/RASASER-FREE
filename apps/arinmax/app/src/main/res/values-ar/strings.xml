@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">أبلغ أندرويد باكتمال التنظيف الخارجي.</string>
     <string name="cache_local_result" formatted="false">اكتمل تنظيف ملفات ARINMAX المؤقتة.</string>
     <string name="cache_net_reduction" formatted="false">صافي انخفاض الذاكرة المقاس</string>
+    <string name="widget_local_cache">ذاكرة ARINMAX المؤقتة</string>
+    <string name="widget_clean_running">جارٍ تنظيف الذاكرة المحلية…</string>
+    <string name="widget_clean_partial">تنظيف جزئي</string>
 </resources>

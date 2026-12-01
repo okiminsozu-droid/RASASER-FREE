@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">Android informó que terminó la limpieza externa.</string>
     <string name="cache_local_result" formatted="false">Limpieza temporal de ARINMAX completada.</string>
     <string name="cache_net_reduction" formatted="false">Reducción neta medida</string>
+    <string name="widget_local_cache">Caché de ARINMAX</string>
+    <string name="widget_clean_running">Limpiando caché local…</string>
+    <string name="widget_clean_partial">Limpieza parcial</string>
 </resources>

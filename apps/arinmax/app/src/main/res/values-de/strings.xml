@@ -261,4 +261,7 @@
     <string name="cache_external_result" formatted="false">Android meldet die externe Cache-Bereinigung als abgeschlossen.</string>
     <string name="cache_local_result" formatted="false">ARINMAX-Temporärbereinigung abgeschlossen.</string>
     <string name="cache_net_reduction" formatted="false">Gemessene Netto-Cache-Abnahme</string>
+    <string name="widget_local_cache">ARINMAX-Cache</string>
+    <string name="widget_clean_running">Lokaler Cache wird bereinigt…</string>
+    <string name="widget_clean_partial">Teilbereinigung</string>
 </resources>
