@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">استعادة إلى المجلد الأصلي القابل للكتابة دون استبدال.</string>
     <string name="doc_purge_note" formatted="false">ستحذف نسخ الاسترداد هذه نهائياً.</string>
     <string name="doc_completed" formatted="false">مكتمل</string>
+    <string name="add_scan_folder" formatted="false">إضافة مجلد للفحص</string>
 </resources>

@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">Restaura en la carpeta original escribible. Sin sobrescribir.</string>
     <string name="doc_purge_note" formatted="false">Estas copias de recuperación se eliminarán definitivamente.</string>
     <string name="doc_completed" formatted="false">Completados</string>
+    <string name="add_scan_folder" formatted="false">Añadir carpeta</string>
 </resources>

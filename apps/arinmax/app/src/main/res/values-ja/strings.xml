@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">元の書き込み可能なフォルダに復元します。上書きしません。</string>
     <string name="doc_purge_note" formatted="false">これらの復元用コピーを完全に削除します。</string>
     <string name="doc_completed" formatted="false">完了</string>
+    <string name="add_scan_folder" formatted="false">スキャンフォルダを追加</string>
 </resources>

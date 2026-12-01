@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">In den ursprünglichen beschreibbaren Ordner wiederherstellen. Kein Überschreiben.</string>
     <string name="doc_purge_note" formatted="false">Diese Sicherungskopien werden endgültig entfernt.</string>
     <string name="doc_completed" formatted="false">Abgeschlossen</string>
+    <string name="add_scan_folder" formatted="false">Scanordner hinzufügen</string>
 </resources>

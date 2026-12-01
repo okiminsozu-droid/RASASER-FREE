@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private volatile int generation=0;
+    private boolean scanAfterFolder=false;
     private int setupStep=-1;private volatile int screenSerial=0;
     private UnifiedScan.Result unified;
     private final LinkedHashMap<Uri,UnifiedScan.Row> selectedRows=new LinkedHashMap<>();
@@ -118,6 +119,9 @@ public final class MainActivity extends Activity {
         for(UriPermission p:getContentResolver().getPersistedUriPermissions())if(p.isReadPermission()&&p.getUri().equals(u)&&LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority()))return u;
         return null;
     }
+    private List<Uri> scanTrees(){
+        List<Uri> trees=new ArrayList<>();for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isReadPermission()&&LocalInventory.LOCAL_DOCUMENTS.equals(grant.getUri().getAuthority())&&android.provider.DocumentsContract.isTreeUri(grant.getUri()))trees.add(grant.getUri());return trees;
+    }
     private void requestMedia(){
         ArrayList<String> p=new ArrayList<>();
         if(Build.VERSION.SDK_INT>=33){
@@ -134,14 +138,16 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
-        if(req==51){bulkPending=false;if(bulkQueue==null){scanUnifiedTrash();return;}if(result==RESULT_OK){bulkApproved+=bulkCurrent;nextBulk();}else finishBulk();return;}
+        if(req==51){bulkPending=false;if(bulkQueue==null){trashCenter();return;}if(result==RESULT_OK){bulkApproved+=bulkCurrent;nextBulk();}else finishBulk();return;}
         if(req==13&&setupStep>=0){continueSetup();return;}
         if(req==11&&setupStep>=0){if(result==RESULT_OK&&data!=null&&data.getData()!=null)saveSetupFolder(data.getData(),data.getFlags());continueSetup();return;}
         if(req==41||req==42){filePickerResult(req,result,data);return;}
         if(req==30){trashPending=false;trashLaunched=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
-        if(req!=11||result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(req!=11)return;
+        boolean rescan=scanAfterFolder;scanAfterFolder=false;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
         saveSetupFolder(data.getData(),data.getFlags());
-        if(setup)showSetup();else home();
+        if(setup)showSetup();else if(rescan)scanUnified();else home();
     }
     private void permissionLine(int name,boolean ok,Runnable action){
         TextView t=text(getString(name)+" · "+getString(ok?R.string.granted:R.string.limited),15,ok?GREEN:TEXT);body.addView(t);
@@ -151,8 +157,7 @@ public final class MainActivity extends Activity {
         if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())||!android.provider.DocumentsContract.isTreeUri(u)){toast(R.string.local_only);return;}
         try{
             getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Uri previous=folderUri();prefs().edit().putString("folder",u.toString()).apply();
-            if(previous!=null&&!previous.equals(u)){for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.getUri().equals(previous)){int bits=(grant.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)|(grant.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);if(bits!=0)getContentResolver().releasePersistableUriPermission(previous,bits);}}
+            prefs().edit().putString("folder",u.toString()).apply();
         }catch(Exception e){error();}
     }
     private void continueSetup(){
@@ -216,18 +221,16 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(120),dp(120));rp.gravity=Gravity.CENTER;body.addView(ring,rp);
         TextView storage=text(getString(R.string.free)+": "+size(free)+" / "+size(total),14,MUTED);storage.setGravity(Gravity.CENTER);body.addView(storage);
         Button scan=button(getString(R.string.scan_all),this::scanUnified);scan.setMinHeight(dp(66));scan.setTypeface(null,Typeface.BOLD);scan.setBackground(rounded(0xff14563f));body.addView(scan,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout top=new LinearLayout(this);
-        top.addView(button("⚙ "+getString(R.string.settings),this::toolsPage),new LinearLayout.LayoutParams(0,-2,1));
-        top.addView(button("♜ "+getString(R.string.premium_settings),this::premiumDialog),new LinearLayout.LayoutParams(0,-2,1));body.addView(top);
+        Button gear=button("⚙",this::toolsPage);gear.setContentDescription(getString(R.string.settings));gear.setMinWidth(0);LinearLayout.LayoutParams gearParams=new LinearLayout.LayoutParams(dp(56),dp(48));gearParams.gravity=Gravity.END;body.addView(gear,gearParams);
         footer();
     }
     private void scanUnified(){
         advancedScreen=false;cancelJob();int token=generation;screen();label(R.string.scanning);
         ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
         action(R.string.cancel,()->{cancelJob();home();});
-        Uri tree=folderUri();boolean usage=usageAllowed();
+        List<Uri> trees=scanTrees();boolean usage=usageAllowed();
         job=worker.submit(()->{try{
-            UnifiedScan.Result result=UnifiedScan.scan(this,tree,usage,()->Thread.currentThread().isInterrupted());
+            UnifiedScan.Result result=UnifiedScan.scan(this,trees,usage,()->Thread.currentThread().isInterrupted());
             runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){unified=result;unifiedSummary();}});
         }catch(CancellationException ignored){}catch(Exception e){compressionError(token,R.string.error);}});
     }
@@ -240,7 +243,8 @@ public final class MainActivity extends Activity {
     private void unifiedSummary(){
         advancedScreen=false;selectedRows.clear();screen();body.addView(text(getString(R.string.scan_results),22,GREEN));
         body.addView(text(unified.rows.size()+" · "+size(unified.bytes(unified.rows)),18,TEXT));
-        if(!fullMedia()||folderUri()==null||unified.partial||unified.skipped>0)label(R.string.scan_scope_short);
+        if(!fullMedia()||scanTrees().isEmpty()||unified.partial||unified.skipped>0)label(R.string.scan_scope_short);
+        action(R.string.add_scan_folder,()->{scanAfterFolder=true;pickFolder();});
         for(UnifiedScan.Kind k:UnifiedScan.Kind.values()){
             List<UnifiedScan.Row> list=new ArrayList<>();for(UnifiedScan.Row row:unified.rows)if(row.kind==k)list.add(row);
             addResultTile(kindTitle(k),kindIcon(k),list.size()+" · "+size(unified.bytes(list)),()->unifiedList(getString(kindTitle(k)),list,0,false,true));
@@ -323,7 +327,7 @@ public final class MainActivity extends Activity {
         }
         body.addView(toolbar);
         TextView count=text(getString(R.string.file_select)+": "+selectedRows.size(),14,GREEN);body.addView(count);
-        List<CheckBox> visible=new ArrayList<>();int from=page*25,to=Math.min(rows.size(),from+25);
+        final boolean[] changingAll={false};List<CheckBox> visible=new ArrayList<>();int from=page*25,to=Math.min(rows.size(),from+25);
         for(int i=from;i<to;i++){
             UnifiedScan.Row entry=rows.get(i);LocalInventory.Item item=entry.item;
             LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
@@ -336,13 +340,14 @@ public final class MainActivity extends Activity {
                 }catch(Exception|OutOfMemoryError ignored){}});
             }
             TextView label=text(item.name+"\n"+size(item.bytes),14,TEXT);line.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            check.setOnCheckedChangeListener((v,on)->{if(on)selectedRows.put(item.uri,entry);else selectedRows.remove(item.uri);count.setText(getString(R.string.file_select)+": "+selectedRows.size());});
+            check.setOnCheckedChangeListener((v,on)->{if(on)selectedRows.put(item.uri,entry);else selectedRows.remove(item.uri);count.setText(getString(R.string.file_select)+": "+selectedRows.size());if(!changingAll[0]){changingAll[0]=true;all.setChecked(!rows.isEmpty()&&selectedRows.size()==rows.size());changingAll[0]=false;}});
             line.setOnClickListener(v->check.setChecked(!check.isChecked()));body.addView(line);
         }
         all.setOnCheckedChangeListener((v,on)->{
+            if(changingAll[0])return;changingAll[0]=true;
             selectedRows.clear();if(on)for(UnifiedScan.Row entry:rows)selectedRows.put(entry.item.uri,entry);
             for(CheckBox check:visible)check.setChecked(on);
-            count.setText(getString(R.string.file_select)+": "+selectedRows.size());
+            count.setText(getString(R.string.file_select)+": "+selectedRows.size());changingAll[0]=false;
         });
         if(page>0)action(R.string.prev_page,()->unifiedList(title,rows,page-1,trash,false));
         if(to<rows.size())action(R.string.next_page,()->unifiedList(title,rows,page+1,trash,false));
@@ -357,7 +362,7 @@ public final class MainActivity extends Activity {
             else items.add(row.item);
         }
         if(op==2&&items.size()>100){toast(R.string.file_limits);return;}
-        if(op==2){boolean writable=false;Uri tree=folderUri();for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isWritePermission()&&grant.getUri().equals(tree))writable=true;if(!writable){toast(R.string.move_folder_only);return;}}
+        if(op==2){for(LocalInventory.Item item:items){boolean writable=false;String id=android.provider.DocumentsContract.getTreeDocumentId(item.uri);for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isWritePermission()&&LocalInventory.LOCAL_DOCUMENTS.equals(grant.getUri().getAuthority())&&android.provider.DocumentsContract.isTreeUri(grant.getUri())&&id.equals(android.provider.DocumentsContract.getTreeDocumentId(grant.getUri())))writable=true;if(!writable){toast(R.string.move_folder_only);return;}}}
         selectTarget(op,items);
     }
     private void trashCenter(){
@@ -466,7 +471,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void finishBulk(){
-        int mode=bulkMode,approved=bulkApproved,skipped=bulkSkipped,documents=bulkDocDone;bulkQueue=null;bulkPending=false;selectedRows.clear();
+        int mode=bulkMode,approved=bulkApproved,documents=bulkDocDone,skipped=bulkQueue==null?bulkSkipped:Math.max(bulkSkipped,bulkQueue.size()-approved-documents);bulkQueue=null;bulkPending=false;selectedRows.clear();
         new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.doc_recovery)+": "+documents+"\n"+getString(R.string.skipped)+": "+skipped)
           .setPositiveButton(android.R.string.ok,(d,w)->{if(mode==BulkMedia.TRASH)scanUnified();else scanUnifiedTrash();}).setCancelable(false).show();
     }

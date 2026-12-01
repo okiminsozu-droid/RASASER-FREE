@@ -29,7 +29,7 @@ final class UnifiedScan {
   int skipped;boolean partial;
   long bytes(Collection<Row> list){long n=0;for(Row r:list)if(r.item.bytes>=0&&Long.MAX_VALUE-n>=r.item.bytes)n+=r.item.bytes;return n;}
  }
- static Result scan(Context c,Uri tree,boolean usage,BooleanSupplier stop){
+ static Result scan(Context c,List<Uri> trees,boolean usage,BooleanSupplier stop){
   Result r=new Result();Map<String,Row> paths=new HashMap<>();Set<Uri> seen=new HashSet<>();
   Set<String> volumes=Build.VERSION.SDK_INT>=29?MediaStore.getExternalVolumeNames(c):Collections.singleton("external");
   for(String volume:volumes){
@@ -53,12 +53,14 @@ final class UnifiedScan {
     }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
    }
   }
-  if(tree!=null&&r.rows.size()<LocalInventory.LIMIT){
+  Set<String> documentIds=new HashSet<>();
+  for(Uri tree:trees){
+   if(r.rows.size()>=LocalInventory.LIMIT){r.partial=true;break;}
    try{
     LocalInventory.Result local=LocalInventory.folder(c,tree,stop);r.skipped+=local.skipped;r.partial|=local.truncated;
     for(LocalInventory.Item item:local.items){
      LocalInventory.check(stop);if(r.rows.size()>=LocalInventory.LIMIT){r.partial=true;break;}
-     String id=DocumentsContract.getDocumentId(item.uri);Kind k=kind(item.mime,item.name);
+     String id=DocumentsContract.getDocumentId(item.uri);if(!documentIds.add(id))continue;Kind k=kind(item.mime,item.name);
      Row matched=paths.get(id);if(matched!=null){if(matched.item.bytes==item.bytes&&matched.item.name.equals(item.name))matched.localAlias=item;continue;}
      // On older Android the same media may lack a reliable cross-provider path; keep the sources disjoint.
      if(Build.VERSION.SDK_INT<29&&(k==Kind.IMAGE||k==Kind.VIDEO||k==Kind.AUDIO))continue;

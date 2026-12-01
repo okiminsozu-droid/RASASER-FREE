@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">Restore to the original writable folder. Existing files are not overwritten.</string>
     <string name="doc_purge_note" formatted="false">These recovery copies will be permanently removed.</string>
     <string name="doc_completed" formatted="false">Completed</string>
+    <string name="add_scan_folder" formatted="false">Add scan folder</string>
 </resources>

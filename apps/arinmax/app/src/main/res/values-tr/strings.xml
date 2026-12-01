@@ -225,4 +225,5 @@
     <string name="doc_restore_note" formatted="false">Orijinal yazılabilir klasöre geri yükle. Üzerine yazılmaz.</string>
     <string name="doc_purge_note" formatted="false">Bu kurtarma kopyaları kalıcı olarak kaldırılacak.</string>
     <string name="doc_completed" formatted="false">Tamamlanan</string>
+    <string name="add_scan_folder" formatted="false">Tarama klasörü ekle</string>
 </resources>
