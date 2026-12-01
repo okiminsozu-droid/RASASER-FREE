@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         val selected=UiLanguage.codes.indexOf(UiLanguage.selected(this))+1
         AlertDialog.Builder(this).setTitle(loc("Language")).setSingleChoiceItems(options.toTypedArray(),selected){dialog,index->
             val code=if(index==0)"" else UiLanguage.codes[index-1]
-            UiLanguage.set(this,code);WidgetState.refresh(this);dialog.dismiss();recreate()
+            UiLanguage.set(this,code);playback?.refreshLanguage();WidgetState.refresh(this);dialog.dismiss();recreate()
         }.setNegativeButton(loc("Kapat / Close"),null).show()
     }
     private lateinit var root: LinearLayout
