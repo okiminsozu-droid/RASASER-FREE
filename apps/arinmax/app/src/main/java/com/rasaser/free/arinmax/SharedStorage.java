@@ -79,5 +79,28 @@ final class SharedStorage {
   }
   return freed;
  }
+ static File checked(Context c,Uri uri,boolean directory)throws IOException{
+  if(!allowed()||uri==null||!"file".equals(uri.getScheme())||uri.getPath()==null)throw new IOException("Access unavailable");
+  File f=new File(uri.getPath());String canonical=f.getCanonicalPath();
+  if(!f.isAbsolute()||!canonical.equals(f.getAbsolutePath()))throw new IOException("Unsafe path");
+  for(File root:roots(c).values()){
+   String base=root.getCanonicalPath(),prefix=base+File.separator;
+   if(directory&&canonical.equals(base)&&f.isDirectory())return f;
+   if(canonical.startsWith(prefix)&&!blocked(canonical.substring(prefix.length()))){
+    if(directory?!f.isDirectory():!f.isFile())throw new IOException("Missing file");
+    return f;
+   }
+  }
+  throw new IOException("Outside shared storage");
+ }
+ static LocalFileManager.Meta directMeta(Context c,LocalInventory.Item item,long max)throws Exception{
+  File f=checked(c,item.uri,false);
+  if(f.length()!=item.bytes||item.bytes<0||item.bytes>max||!f.getName().equals(item.name))throw new LocalFileManager.Changed();
+  return new LocalFileManager.Meta(f.getName(),item.mime,f.length(),f.lastModified(),0);
+ }
+ static boolean directTrashEligible(LocalInventory.Item item){
+  UnifiedScan.Kind k=UnifiedScan.kind(item.mime,item.name);
+  return k==UnifiedScan.Kind.DOCUMENT||k==UnifiedScan.Kind.OTHER;
+ }
  private SharedStorage(){}
 }

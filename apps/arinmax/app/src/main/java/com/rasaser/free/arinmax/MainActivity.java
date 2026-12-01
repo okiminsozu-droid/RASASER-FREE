@@ -476,13 +476,17 @@ public final class MainActivity extends Activity {
         if(selectedRows.isEmpty()){toast(R.string.file_select);return;}
         List<LocalInventory.Item> items=new ArrayList<>();
         for(UnifiedScan.Row row:selectedRows.values()){
-            if(row.direct()){toast(R.string.direct_readonly);return;}
+            if(row.direct()&&op!=3){toast(R.string.direct_readonly);return;}
             if(op==2&&row.media()){if(row.localAlias==null){toast(R.string.move_folder_only);return;}items.add(row.localAlias);}
             else items.add(row.item);
         }
         if(op==2&&items.size()>100){toast(R.string.file_limits);return;}
         if(op==2){for(LocalInventory.Item item:items){boolean writable=false;String id=android.provider.DocumentsContract.getTreeDocumentId(item.uri);for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isWritePermission()&&LocalInventory.LOCAL_DOCUMENTS.equals(grant.getUri().getAuthority())&&android.provider.DocumentsContract.isTreeUri(grant.getUri())&&id.equals(android.provider.DocumentsContract.getTreeDocumentId(grant.getUri())))writable=true;if(!writable){toast(R.string.move_folder_only);return;}}}
-        selectTarget(op,items);
+        if(op==3&&Build.VERSION.SDK_INT>=29){
+            if(items.size()>FilePolicy.MAX_ZIP_FILES){toast(R.string.file_limits);return;}
+            long total=0;for(LocalInventory.Item item:items){if(item.bytes<0||item.bytes>FilePolicy.MAX_ZIP-total){toast(R.string.file_limits);return;}total+=item.bytes;}
+            new AlertDialog.Builder(this).setTitle(R.string.file_zip).setMessage("Download/ARINMAX/").setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->runFileOperation(3,items,null,null)).show();
+        }else selectTarget(op,items);
     }
     private void trashCenter(){
         advancedScreen=false;screen();body.addView(text(getString(R.string.recycle),22,GREEN));
@@ -572,7 +576,7 @@ public final class MainActivity extends Activity {
                 List<UnifiedScan.Row> media=new ArrayList<>();int localDone=0,localSkipped=0;
                 for(UnifiedScan.Row row:chunk){
                     if(row.media()){media.add(row);continue;}
-                    if(row.direct()){localSkipped++;continue;}
+                    if(row.direct()&&!SharedStorage.directTrashEligible(row.item)){localSkipped++;continue;}
                     if(mode!=BulkMedia.TRASH||!PremiumAccess.allowed(this)){localSkipped++;continue;}
                     try{if(DocumentTrash.trash(this,row.item,()->Thread.currentThread().isInterrupted()||token!=generation))localDone++;else localSkipped++;}
                     catch(Exception e){localSkipped++;}

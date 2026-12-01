@@ -76,6 +76,7 @@ final class LocalFileManager {
   }finally{if(!ok&&out!=null)try{DocumentsContract.deleteDocument(c.getContentResolver(),out);}catch(Exception ignored){}}
  }
  static Meta archiveSource(Context c,LocalInventory.Item item)throws Exception{
+  if("file".equals(item.uri.getScheme()))return SharedStorage.directMeta(c,item,FilePolicy.MAX_ZIP);
   if(!"media".equals(item.uri.getAuthority()))return original(c,item,FilePolicy.MAX_ZIP);
   try(Cursor q=c.getContentResolver().query(item.uri,new String[]{"_display_name","mime_type","_size","date_modified"},null,null,null)){
    if(q==null||!q.moveToFirst()||q.isNull(2)||q.getLong(2)!=item.bytes||item.bytes<0||item.bytes>FilePolicy.MAX_ZIP||!Objects.equals(q.getString(0),item.name)||!Objects.equals(q.getString(1),item.mime))throw new Changed();
@@ -93,17 +94,35 @@ final class LocalFileManager {
     for(LocalInventory.Item item:items){
      guard(c,stop);Meta before=archiveSource(c,item);String name=FilePolicy.archiveName(item.name,++index);
      zip.putNextEntry(new ZipEntry(name));
-     String hash;try(InputStream in=c.getContentResolver().openInputStream(item.uri)){hash=transfer(in,zip,before.size,stop);}
+     String hash;try(InputStream in="file".equals(item.uri.getScheme())?new FileInputStream(SharedStorage.checked(c,item.uri,false)):c.getContentResolver().openInputStream(item.uri)){hash=transfer(in,zip,before.size,stop);}
      zip.closeEntry();if(archiveSource(c,item).modified!=before.modified)throw new Changed();hashes.put(name,hash);
     }
    }
    try(ZipFile check=new ZipFile(temp)){if(check.size()!=hashes.size())throw new VerifyFailed();for(Map.Entry<String,String> h:hashes.entrySet()){LocalInventory.check(stop);ZipEntry entry=check.getEntry(h.getKey());if(entry==null)throw new VerifyFailed();try(InputStream in=check.getInputStream(entry)){if(!h.getValue().equals(Hashing.sha256(in,stop)))throw new VerifyFailed();}}}
    guard(c,stop);String name="ARINMAX_"+UUID.randomUUID().toString().substring(0,12)+".zip";
-   out=create(c,directory(target),"application/zip",name);String hash;
+   if(target==null){
+    if(android.os.Build.VERSION.SDK_INT<29)throw new Unsupported();
+    ContentValues values=new ContentValues();values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,name);
+    values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/zip");
+    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,"Download/ARINMAX/");
+    values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
+    out=c.getContentResolver().insert(android.provider.MediaStore.Downloads.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY),values);
+    if(out==null)throw new IOException();
+   }else out=create(c,directory(target),"application/zip",name);
+   String hash;
    try(InputStream in=new FileInputStream(temp);OutputStream os=c.getContentResolver().openOutputStream(out,"w")){hash=transfer(in,os,temp.length(),stop);}
+   if(target==null){
+    try(InputStream in=c.getContentResolver().openInputStream(out)){if(in==null||!hash.equals(Hashing.sha256(in,stop)))throw new VerifyFailed();}
+    guard(c,stop);String actual;
+    try(Cursor q=c.getContentResolver().query(out,new String[]{"_display_name","_size"},null,null,null)){
+     if(q==null||!q.moveToFirst()||q.getLong(1)!=temp.length())throw new VerifyFailed();actual=q.getString(0);
+    }
+    ContentValues ready=new ContentValues();ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);
+    if(c.getContentResolver().update(out,ready,null,null)!=1)throw new IOException();ok=true;return "Download/ARINMAX/"+actual;
+   }
    if(!hash.equals(digest(c,out,stop))||meta(c,out).size!=temp.length())throw new VerifyFailed();
    guard(c,stop);String actual=meta(c,out).name;ok=true;return actual;
-  }finally{if(!ok&&out!=null)try{DocumentsContract.deleteDocument(c.getContentResolver(),out);}catch(Exception ignored){}temp.delete();}
+  }finally{if(!ok&&out!=null)try{if(target==null)c.getContentResolver().delete(out,null,null);else DocumentsContract.deleteDocument(c.getContentResolver(),out);}catch(Exception ignored){}temp.delete();}
  }
  static String rename(Context c,LocalInventory.Item item,String name,BooleanSupplier stop)throws Exception{
   if(!FilePolicy.safeName(name)||name.equalsIgnoreCase(item.name))throw new Unsupported();
