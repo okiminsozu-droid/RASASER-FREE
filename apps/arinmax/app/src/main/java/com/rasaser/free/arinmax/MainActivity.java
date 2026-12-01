@@ -28,6 +28,7 @@ public final class MainActivity extends Activity {
     private boolean scanAfterFolder=false;
     private int setupStep=-1;private volatile int screenSerial=0;
     private UnifiedScan.Result unified;
+    private final LinkedHashMap<String,UnifiedScan.App> selectedApps=new LinkedHashMap<>();
     private final LinkedHashMap<Uri,UnifiedScan.Row> selectedRows=new LinkedHashMap<>();
     private List<UnifiedScan.Row> bulkQueue;
     private int bulkMode,bulkOffset,bulkApproved,bulkSkipped,bulkCurrent,bulkDocDone;
@@ -166,7 +167,7 @@ public final class MainActivity extends Activity {
                 int step=setupStep++;
                 if(step==0&&!fullMedia()){requestMedia();return;}
                 if(step==1&&!usageAllowed()){startActivityForResult(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),13);return;}
-                if(step==2&&folderUri()==null){pickFolder();return;}
+                if(step==2&&folderUri()==null){startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);return;}
                 if(step==3&&Build.VERSION.SDK_INT>=33&&!has(Manifest.permission.POST_NOTIFICATIONS)){requestMaintenanceNotifications();return;}
             }
         }catch(Exception e){error();}
@@ -245,6 +246,7 @@ public final class MainActivity extends Activity {
         body.addView(text(unified.rows.size()+" · "+size(unified.bytes(unified.rows)),18,TEXT));
         if(!fullMedia()||scanTrees().isEmpty()||unified.partial||unified.skipped>0)label(R.string.scan_scope_short);
         action(R.string.add_scan_folder,()->{scanAfterFolder=true;pickFolder();});
+        addResultTile(R.string.all_accessible_files,R.drawable.dash_files,unified.rows.size()+" · "+size(unified.bytes(unified.rows)),()->unifiedList(getString(R.string.all_accessible_files),unified.rows,0,false,true));
         for(UnifiedScan.Kind k:UnifiedScan.Kind.values()){
             List<UnifiedScan.Row> list=new ArrayList<>();for(UnifiedScan.Row row:unified.rows)if(row.kind==k)list.add(row);
             addResultTile(kindTitle(k),kindIcon(k),list.size()+" · "+size(unified.bytes(list)),()->unifiedList(getString(kindTitle(k)),list,0,false,true));
@@ -254,7 +256,7 @@ public final class MainActivity extends Activity {
         addResultTile(R.string.folder_groups,R.drawable.dash_folder,groups.size()+" · "+size(unified.bytes(unified.rows)),()->folderGroups(groups,0));
         long appBytes=0,cacheBytes=0;int known=0;
         for(UnifiedScan.App app:unified.apps){if(app.bytes>=0){appBytes+=app.bytes;known++;}if(app.cache>=0)cacheBytes+=app.cache;}
-        addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->appList(0));
+        addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->{selectedApps.clear();appList(0);});
         action(R.string.quick_clean,this::quickClean);
         action(R.string.recycle,this::trashCenter);action(R.string.back,this::home);footer();
     }
@@ -270,18 +272,41 @@ public final class MainActivity extends Activity {
     }
     private void appList(int page){
         screen();body.addView(text(getString(R.string.apps),22,GREEN));label(R.string.visible_apps);
+        long cache=0;int known=0;for(UnifiedScan.App app:unified.apps)if(app.cache>=0){cache+=app.cache;known++;}
+        body.addView(text(getString(R.string.cache_label)+": "+(known>0?size(cache):getString(R.string.unknown)),15,MUTED));
+        CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size());body.addView(all);
+        TextView count=text(getString(R.string.file_select)+": "+selectedApps.size(),14,GREEN);body.addView(count);
+        action(R.string.app_manage_selected,()->{
+            if(selectedApps.isEmpty()){toast(R.string.file_select);return;}
+            List<UnifiedScan.App> chosen=new ArrayList<>(selectedApps.values());
+            if(chosen.size()==1){openAppDetails(chosen.get(0));return;}
+            String[] names=new String[chosen.size()];for(int i=0;i<names.length;i++)names[i]=chosen.get(i).name;
+            new AlertDialog.Builder(this).setTitle(R.string.app_manage_selected).setItems(names,(d,i)->openAppDetails(chosen.get(i))).setNegativeButton(R.string.cancel,null).show();
+        });
+        final boolean[] changing={false};List<CheckBox> checks=new ArrayList<>();
         int from=page*25,to=Math.min(unified.apps.size(),from+25);
         for(int i=from;i<to;i++){
             UnifiedScan.App app=unified.apps.get(i);
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            CheckBox check=new CheckBox(this);check.setContentDescription(app.name);check.setChecked(selectedApps.containsKey(app.pkg));row.addView(check);checks.add(check);
             ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(app.pkg));}catch(Exception ignored){}
             row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));
-            Button v=button(app.name+" · "+size(app.bytes)+"\n"+getString(R.string.cache_label)+": "+size(app.cache),()->{
-                try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.pkg)));}catch(Exception e){error();}
-            });row.addView(v,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
+            Button v=button(app.name+" · "+size(app.bytes)+"\n"+getString(R.string.cache_label)+": "+size(app.cache),()->openAppDetails(app));row.addView(v,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
+            check.setOnCheckedChangeListener((view,on)->{
+                if(on)selectedApps.put(app.pkg,app);else selectedApps.remove(app.pkg);
+                count.setText(getString(R.string.file_select)+": "+selectedApps.size());
+                if(!changing[0]){changing[0]=true;all.setChecked(!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size());changing[0]=false;}
+            });
         }
+        all.setOnCheckedChangeListener((v,on)->{
+            if(changing[0])return;changing[0]=true;selectedApps.clear();if(on)for(UnifiedScan.App app:unified.apps)selectedApps.put(app.pkg,app);
+            for(CheckBox check:checks)check.setChecked(on);count.setText(getString(R.string.file_select)+": "+selectedApps.size());changing[0]=false;
+        });
         if(page>0)action(R.string.prev_page,()->appList(page-1));if(to<unified.apps.size())action(R.string.next_page,()->appList(page+1));
         action(R.string.system_storage,this::systemStorage);action(R.string.back,this::unifiedSummary);footer();
+    }
+    private void openAppDetails(UnifiedScan.App app){
+        try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.pkg)));}catch(Exception e){error();}
     }
     private void systemStorage(){
         try{startActivity(new Intent(android.os.storage.StorageManager.ACTION_MANAGE_STORAGE));}

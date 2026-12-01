@@ -226,4 +226,6 @@
     <string name="doc_purge_note" formatted="false">Estas copias de recuperación se eliminarán definitivamente.</string>
     <string name="doc_completed" formatted="false">Completados</string>
     <string name="add_scan_folder" formatted="false">Añadir carpeta</string>
+    <string name="all_accessible_files" formatted="false">Todos los archivos accesibles</string>
+    <string name="app_manage_selected" formatted="false">Gestionar apps seleccionadas</string>
 </resources>

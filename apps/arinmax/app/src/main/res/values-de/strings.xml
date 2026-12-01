@@ -226,4 +226,6 @@
     <string name="doc_purge_note" formatted="false">Diese Sicherungskopien werden endgültig entfernt.</string>
     <string name="doc_completed" formatted="false">Abgeschlossen</string>
     <string name="add_scan_folder" formatted="false">Scanordner hinzufügen</string>
+    <string name="all_accessible_files" formatted="false">Alle zugänglichen Dateien</string>
+    <string name="app_manage_selected" formatted="false">Ausgewählte Apps verwalten</string>
 </resources>

@@ -45,32 +45,40 @@ try:
     find("Initial permissions")
     shot("01-permissions")
     tap("Continue with limited access",True)
-    tap("Start")
-    find("Device storage")
-    find("Trial days remaining: 15",True)
+    find("Scan")
     shot("02-home")
-    tap("Device and battery",True)
-    find("Device and battery")
-    shot("03-device")
+    tap("Scan")
+    find("Scan results")
+    shot("03-categories")
+    # Empty emulator inventory is acceptable; category and selection controls must still exist.
+    for _ in range(4):
+        try:
+            for n in tree().iter("node"):
+                if (n.get("text") or "").startswith("All accessible files"):
+                    bounds=[int(x) for x in re.findall(r"\\d+",n.get("bounds",""))]
+                    if len(bounds)==4:
+                        adb("shell","input","tap",str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+                        time.sleep(.7);break
+            else:
+                time.sleep(1);continue
+            break
+        except (ET.ParseError,subprocess.SubprocessError):time.sleep(1)
+    find("Select all")
+    shot("04-selection")
     back()
+    find("Scan")
+    tap("Settings",True)
     find("Device storage")
-    tap("Trial days remaining: 15",True)
-    find("Premium settings")
-    shot("04-premium")
+    shot("05-settings")
     back()
-    find("Device storage")
-    tap("Automatic maintenance",True)
-    find("Maintenance history",True)
-    shot("05-maintenance")
-    back()
-    find("Device storage")
+    find("Scan")
     tap("Language");tap("Türkçe")
-    find("Cihaz depolaması")
+    find("Tara")
     shot("06-turkish")
     adb("shell","am","force-stop",PKG);launch()
-    find("Cihaz depolaması")
+    find("Tara")
     shot("07-relaunch")
-    print("PASS: install, setup, limited access, trial, device, premium dialog, maintenance, Turkish locale and relaunch")
+    print("PASS: install, limited access, simplified scan, category list, selection controls, settings, Turkish and relaunch")
 finally:
     logs=adb("logcat","-d","-s","AndroidRuntime:E")
     (OUT/"android-runtime.txt").write_text(logs)

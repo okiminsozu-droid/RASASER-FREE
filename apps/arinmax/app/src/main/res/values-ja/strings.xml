@@ -226,4 +226,6 @@
     <string name="doc_purge_note" formatted="false">これらの復元用コピーを完全に削除します。</string>
     <string name="doc_completed" formatted="false">完了</string>
     <string name="add_scan_folder" formatted="false">スキャンフォルダを追加</string>
+    <string name="all_accessible_files" formatted="false">アクセス可能な全ファイル</string>
+    <string name="app_manage_selected" formatted="false">選択アプリを管理</string>
 </resources>

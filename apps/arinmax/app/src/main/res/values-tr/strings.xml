@@ -226,4 +226,6 @@
     <string name="doc_purge_note" formatted="false">Bu kurtarma kopyaları kalıcı olarak kaldırılacak.</string>
     <string name="doc_completed" formatted="false">Tamamlanan</string>
     <string name="add_scan_folder" formatted="false">Tarama klasörü ekle</string>
+    <string name="all_accessible_files" formatted="false">Tüm erişilebilir dosyalar</string>
+    <string name="app_manage_selected" formatted="false">Seçili uygulamaları yönet</string>
 </resources>

@@ -226,4 +226,6 @@
     <string name="doc_purge_note" formatted="false">ستحذف نسخ الاسترداد هذه نهائياً.</string>
     <string name="doc_completed" formatted="false">مكتمل</string>
     <string name="add_scan_folder" formatted="false">إضافة مجلد للفحص</string>
+    <string name="all_accessible_files" formatted="false">كل الملفات المتاحة</string>
+    <string name="app_manage_selected" formatted="false">إدارة التطبيقات المحددة</string>
 </resources>
