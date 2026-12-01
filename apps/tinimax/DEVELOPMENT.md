@@ -146,6 +146,14 @@
 - Android instrumentation tests added: landscape video occupies >75% of root with overlay controls, portrait restores separate control row; audio animation visible then hidden for video; settings checkbox accessible and persists preference. These are configured tests, not yet passing evidence.
 - No playback engine, decoder, vault, file manager or widget implementation changes in this repair. v0.12 runtime failures remain open. New debug build and instrumentation results pending.
 
+## 0.13.0 verification and 0.14.0 device feedback
+- Run 205 (46584145661) debug build, package signature and native checks succeeded. Runtime test failed on the accessibility checkbox lookup and VLC software MP4 resume. Other runtime cases must be assessed from test reports; no claim of full pass.
+- v0.14.0: top-right persistent language selector; selected locale used by menus, widgets, notifications, additional metadata and subtitle labels. Original media filenames, metadata values, dialogue and subtitle text are not machine-translated. Raw platform/codec errors may retain original language.
+- Launcher uses the approved existing logo drawable directly (96px derivative), not an extra inset adaptive mask. Launcher-specific masking remains possible; high-resolution master not committed. Existing splash art retained.
+- Subtitle menu checks active video and available tracks; no-track case offers file import and authorized folder search instead of an off-only list. Existing SRT/VTT/ASS/SSA engine behavior retained. No automatic speech transcription or translation added.
+- Checkbox changes persist immediately without rebuilding controls or dismissing settings; defer toolbar refresh until dialog closes. Regression test asserts actual dialog stays open through repeated toggles; additional language-selector and launcher resource checks.
+- New debug and device verification pending. Existing package ID and all native engine dependencies retained.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
