@@ -20,7 +20,7 @@
     <string name="device" formatted="false">الجهاز والبطارية</string>
     <string name="apps" formatted="false">استخدام التطبيقات مؤخراً</string>
     <string name="permissions" formatted="false">الأذونات</string>
-    <string name="offline" formatted="false">دون اتصال · لا إذن للإنترنت</string>
+    <string name="offline" formatted="false">فحص دون اتصال · الإنترنت لتفعيل الرمز فقط</string>
     <string name="scanning" formatted="false">جارٍ فحص الملفات المتاحة…</string>
     <string name="cancel" formatted="false">إلغاء</string>
     <string name="back" formatted="false">رجوع</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">المصدر: المجلد المحلي المختار</string>
     <string name="partial" formatted="false">وصول محدود؛ النتائج لا تشمل الجهاز كله.</string>
     <string name="cancelled" formatted="false">أُلغي الفحص</string>
+    <string name="premium_settings" formatted="false">إعدادات بريميوم</string>
+    <string name="premium_active" formatted="false">بريميوم مفعل</string>
+    <string name="trial_remaining" formatted="false">أيام التجربة المتبقية</string>
+    <string name="trial_expired" formatted="false">انتهت الفترة التجريبية</string>
+    <string name="trial_explanation" formatted="false">جرّب جميع الميزات المتاحة لمدة 15 يوماً. يبقى الفحص الأساسي ومعلومات الجهاز والتخزين متاحة.</string>
+    <string name="promo_code" formatted="false">رمز المالك الترويجي</string>
+    <string name="promo_notice" formatted="false">التفعيل الاختياري فقط يستخدم HTTPS. لا تُرسل بيانات الملفات. يعمل بريميوم بعد التفعيل دون اتصال.</string>
+    <string name="activate" formatted="false">تفعيل</string>
+    <string name="promo_invalid" formatted="false">أدخل رمزاً صالحاً.</string>
+    <string name="promo_failed" formatted="false">تعذر التحقق من الرمز.</string>
+    <string name="promo_connection" formatted="false">فشل الاتصال للتفعيل. تحقق من الإنترنت.</string>
+    <string name="promo_checking" formatted="false">جارٍ التحقق من الرمز…</string>
 </resources>

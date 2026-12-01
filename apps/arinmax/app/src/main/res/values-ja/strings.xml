@@ -20,7 +20,7 @@
     <string name="device" formatted="false">端末とバッテリー</string>
     <string name="apps" formatted="false">最近のアプリ使用状況</string>
     <string name="permissions" formatted="false">権限</string>
-    <string name="offline" formatted="false">オフライン・通信権限なし</string>
+    <string name="offline" formatted="false">オフラインスキャン・通信はコード認証のみ</string>
     <string name="scanning" formatted="false">アクセス可能なファイルをスキャン中…</string>
     <string name="cancel" formatted="false">キャンセル</string>
     <string name="back" formatted="false">戻る</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">対象：選択したローカルフォルダ</string>
     <string name="partial" formatted="false">制限付きアクセス：端末全体の結果ではありません。</string>
     <string name="cancelled" formatted="false">スキャンを中止しました</string>
+    <string name="premium_settings" formatted="false">プレミアム設定</string>
+    <string name="premium_active" formatted="false">プレミアム有効</string>
+    <string name="trial_remaining" formatted="false">試用期間の残り日数</string>
+    <string name="trial_expired" formatted="false">試用期間終了</string>
+    <string name="trial_explanation" formatted="false">全機能を15日間試せます。その後も基本スキャン、ストレージ、端末情報は利用できます。</string>
+    <string name="promo_code" formatted="false">管理者プロモコード</string>
+    <string name="promo_notice" formatted="false">任意のコード認証のみHTTPSを使用します。ファイル情報は送信せず、認証後はオフラインで利用できます。</string>
+    <string name="activate" formatted="false">有効化</string>
+    <string name="promo_invalid" formatted="false">有効なコードを入力してください。</string>
+    <string name="promo_failed" formatted="false">コードを確認できませんでした。</string>
+    <string name="promo_connection" formatted="false">認証接続に失敗しました。通信環境を確認してください。</string>
+    <string name="promo_checking" formatted="false">コード確認中…</string>
 </resources>

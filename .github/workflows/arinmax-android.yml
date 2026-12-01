@@ -48,12 +48,13 @@ jobs:
           PY
       - name: Build and test
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
-      - name: Verify offline permission boundary
+      - name: Verify restricted permission boundary
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee app/build/outputs/apk/debug/permissions.txt
-          if grep -E 'android.permission.(INTERNET|MANAGE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES|RECORD_AUDIO|ACCESS_FINE_LOCATION)' app/build/outputs/apk/debug/permissions.txt; then exit 1; fi
+          if grep -E 'android.permission.(MANAGE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES|RECORD_AUDIO|ACCESS_FINE_LOCATION)' app/build/outputs/apk/debug/permissions.txt; then exit 1; fi
+          grep -q android.permission.INTERNET app/build/outputs/apk/debug/permissions.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > app/build/outputs/apk/debug/badging.txt
       - uses: actions/upload-artifact@v4

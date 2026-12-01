@@ -33,3 +33,12 @@ https://developer.android.com/build/releases/agp-8-13-0-release-notes
 6. Full device tests, permissions and license review, final artwork, signed packaging.
 
 CI and actual phone testing pending. No claimed cache-clearing or physical device repair.
+
+## v0.2.0 — owner premium and trial
+- v0.1.0 CI build and security workflow passed (ARINMAX run 46618682605). Phone behavior not verified.
+- Latest user instruction supersedes the earlier no-premium decision: 15 days from first opening v0.2.0, advanced features disabled on expiry, basic use stays available. Owner promotion lifetime entitlement follows existing RaSaSeR protocol.
+- Existing Cloudflare D1 owner_allowed_packages entry for com.rasaser.free.arinmax inserted and verified enabled; other packages unchanged. No actual secret code used in tests.
+- Android Keystore HMAC seals trial time and installation-bound receipt. Clock rollback check, no plain code persisted, HTTPS connection explicit user action, no redirect, bounded response, no media/usage data sent. No absolute protection against app-data reset/reinstall/root.
+- Basic storage/media/device metrics free; duplicate and selected-folder scans plus app usage are gated at entry and during/result delivery. Future advanced modules must use the same entitlement policy; recovery remains accessible.
+- 12 new premium labels in six locales; trial boundary unit tests. INTERNET added solely for promo activation; restricted permission audit retained. No real purchase/billing implementation.
+- Remaining development: safe candidate classifier, recoverable actions and remaining modules. v0.2.0 CI/phone activation tests pending.

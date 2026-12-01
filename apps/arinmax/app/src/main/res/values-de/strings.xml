@@ -20,7 +20,7 @@
     <string name="device" formatted="false">Gerät und Akku</string>
     <string name="apps" formatted="false">Letzte App-Nutzung</string>
     <string name="permissions" formatted="false">Berechtigungen</string>
-    <string name="offline" formatted="false">Offline · Keine Internetberechtigung</string>
+    <string name="offline" formatted="false">Offline-Prüfung · Internet nur zur Codeaktivierung</string>
     <string name="scanning" formatted="false">Zugängliche Dateien werden geprüft…</string>
     <string name="cancel" formatted="false">Abbrechen</string>
     <string name="back" formatted="false">Zurück</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">Quelle: gewählter lokaler Ordner</string>
     <string name="partial" formatted="false">Begrenzter Zugriff — nicht das ganze Gerät erfasst.</string>
     <string name="cancelled" formatted="false">Prüfung abgebrochen</string>
+    <string name="premium_settings" formatted="false">Premium-Einstellungen</string>
+    <string name="premium_active" formatted="false">Premium aktiv</string>
+    <string name="trial_remaining" formatted="false">Verbleibende Testtage</string>
+    <string name="trial_expired" formatted="false">Testzeit abgelaufen</string>
+    <string name="trial_explanation" formatted="false">Teste alle verfügbaren Funktionen 15 Tage. Medien-Basisscan, Speicher und Geräteinfos bleiben verfügbar.</string>
+    <string name="promo_code" formatted="false">Inhaber-Aktionscode</string>
+    <string name="promo_notice" formatted="false">Nur freiwillige Codeaktivierung nutzt HTTPS. Keine Medien- oder Dateidaten werden gesendet. Aktiviertes Premium funktioniert offline.</string>
+    <string name="activate" formatted="false">Aktivieren</string>
+    <string name="promo_invalid" formatted="false">Gültigen Aktionscode eingeben.</string>
+    <string name="promo_failed" formatted="false">Code konnte nicht bestätigt werden.</string>
+    <string name="promo_connection" formatted="false">Aktivierungsverbindung fehlgeschlagen. Internet prüfen.</string>
+    <string name="promo_checking" formatted="false">Code wird geprüft…</string>
 </resources>

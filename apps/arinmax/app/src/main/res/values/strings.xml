@@ -20,7 +20,7 @@
     <string name="device" formatted="false">Device and battery</string>
     <string name="apps" formatted="false">Recent app usage</string>
     <string name="permissions" formatted="false">Permissions</string>
-    <string name="offline" formatted="false">Offline · No internet permission</string>
+    <string name="offline" formatted="false">Offline scanning · Internet only for promo activation</string>
     <string name="scanning" formatted="false">Scanning accessible files…</string>
     <string name="cancel" formatted="false">Cancel</string>
     <string name="back" formatted="false">Back</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">Source: chosen local folder</string>
     <string name="partial" formatted="false">Limited access — results do not cover the whole device.</string>
     <string name="cancelled" formatted="false">Scan cancelled</string>
+    <string name="premium_settings" formatted="false">Premium settings</string>
+    <string name="premium_active" formatted="false">Premium active</string>
+    <string name="trial_remaining" formatted="false">Trial days remaining</string>
+    <string name="trial_expired" formatted="false">Trial expired</string>
+    <string name="trial_explanation" formatted="false">Try all available features for 15 days. Basic media scans, storage and device information remain available afterward.</string>
+    <string name="promo_code" formatted="false">Owner promo code</string>
+    <string name="promo_notice" formatted="false">Only voluntary code activation uses HTTPS. No media or file information is sent. Activated premium works offline.</string>
+    <string name="activate" formatted="false">Activate</string>
+    <string name="promo_invalid" formatted="false">Enter a valid promo code.</string>
+    <string name="promo_failed" formatted="false">Code could not be verified.</string>
+    <string name="promo_connection" formatted="false">Activation connection failed. Check internet access.</string>
+    <string name="promo_checking" formatted="false">Checking code…</string>
 </resources>

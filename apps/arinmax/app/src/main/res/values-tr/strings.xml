@@ -20,7 +20,7 @@
     <string name="device" formatted="false">Cihaz ve batarya</string>
     <string name="apps" formatted="false">Son uygulama kullanımı</string>
     <string name="permissions" formatted="false">İzinler</string>
-    <string name="offline" formatted="false">Çevrimdışı · İnternet izni yok</string>
+    <string name="offline" formatted="false">Çevrimdışı tarama · İnternet yalnızca promosyon etkinleştirmesi için</string>
     <string name="scanning" formatted="false">Erişilebilir dosyalar taranıyor…</string>
     <string name="cancel" formatted="false">İptal</string>
     <string name="back" formatted="false">Geri</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">Kaynak: seçilen yerel klasör</string>
     <string name="partial" formatted="false">Sınırlı erişim — sonuçlar tüm cihazı kapsamaz.</string>
     <string name="cancelled" formatted="false">Tarama iptal edildi</string>
+    <string name="premium_settings" formatted="false">Premium ayarları</string>
+    <string name="premium_active" formatted="false">Premium etkin</string>
+    <string name="trial_remaining" formatted="false">Kalan deneme günü</string>
+    <string name="trial_expired" formatted="false">Deneme süresi doldu</string>
+    <string name="trial_explanation" formatted="false">Mevcut tüm özellikleri 15 gün dene. Süre sonunda temel medya taraması, depolama ve cihaz bilgileri açık kalır.</string>
+    <string name="promo_code" formatted="false">Yönetici promosyon kodu</string>
+    <string name="promo_notice" formatted="false">Yalnızca isteğe bağlı kod etkinleştirme HTTPS kullanır. Medya ve dosya bilgileri gönderilmez. Etkin premium çevrimdışı çalışır.</string>
+    <string name="activate" formatted="false">Etkinleştir</string>
+    <string name="promo_invalid" formatted="false">Geçerli promosyon kodunu gir.</string>
+    <string name="promo_failed" formatted="false">Kod doğrulanamadı.</string>
+    <string name="promo_connection" formatted="false">Etkinleştirme bağlantısı başarısız. İnterneti kontrol et.</string>
+    <string name="promo_checking" formatted="false">Kod doğrulanıyor…</string>
 </resources>

@@ -25,6 +25,9 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
+    private boolean premiumDialogOpen=false,activating=false,advancedScreen=false;
+    private final Handler premiumHandler=new Handler(Looper.getMainLooper());
+    private final Runnable premiumTick=new Runnable(){public void run(){if(advancedScreen&&!PremiumAccess.allowed(MainActivity.this)){cancelJob();home();toast(R.string.trial_expired);}premiumHandler.postDelayed(this,60000L);}};
     private android.content.SharedPreferences prefs(){return getSharedPreferences("local_setup",MODE_PRIVATE);}
     @Override protected void attachBaseContext(Context base){
         if(Build.VERSION.SDK_INT<33){
@@ -38,12 +41,14 @@ public final class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        PremiumAccess.days(this);
         setup=state!=null?state.getBoolean("setup"):!prefs().getBoolean("setup_done",false);
         if(setup)showSetup();else home();
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);super.onSaveInstanceState(out);}
-    @Override protected void onResume(){super.onResume();if(setup&&!requesting)showSetup();}
-    @Override protected void onDestroy(){cancelJob();worker.shutdownNow();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
+    @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
+    @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();super.onDestroy();}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable rounded(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(16));return d;}
     private TextView text(String s,int sp,int color){
@@ -126,7 +131,7 @@ public final class MainActivity extends Activity {
         if(!ok)action(R.string.grant,action);
     }
     private void showSetup(){
-        setup=true;screen();body.addView(text(getString(R.string.setup),23,GREEN));label(R.string.setup_info);
+        advancedScreen=false;setup=true;screen();body.addView(text(getString(R.string.setup),23,GREEN));label(R.string.setup_info);
         permissionLine(R.string.media,fullMedia(),this::requestMedia);
         permissionLine(R.string.usage,usageAllowed(),this::usageSettings);
         permissionLine(R.string.folder,folderUri()!=null,this::pickFolder);
@@ -137,26 +142,70 @@ public final class MainActivity extends Activity {
     }
     private void finishSetup(){prefs().edit().putBoolean("setup_done",true).apply();setup=false;home();}
     private void home(){
-        setup=false;screen();label(R.string.slogan);
+        advancedScreen=false;setup=false;screen();label(R.string.slogan);
         StatFs fs=new StatFs(getFilesDir().getAbsolutePath());
         body.addView(text(getString(R.string.storage),18,GREEN));
         body.addView(text(getString(R.string.free)+": "+size(fs.getAvailableBytes())+" / "+getString(R.string.total)+": "+size(fs.getTotalBytes()),15,TEXT));
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(fs.getTotalBytes()>0?(int)(100.0*(fs.getTotalBytes()-fs.getAvailableBytes())/fs.getTotalBytes()):0);body.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
         if(!fullMedia())label(R.string.partial);
         action(R.string.scan,()->startScan(false,null));
-        action(R.string.duplicates,()->{
+        premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
             else startScan(true,null);
         });
-        action(R.string.folder_scan,()->{Uri u=folderUri();if(u==null)pickFolder();else startScan(false,u);});
+        premiumAction(R.string.folder_scan,()->{Uri u=folderUri();if(u==null)pickFolder();else startScan(false,u);});
         action(R.string.folder,this::pickFolder);action(R.string.device,this::device);
-        action(R.string.apps,this::apps);action(R.string.permissions,this::showSetup);label(R.string.offline);footer();
+        premiumAction(R.string.apps,this::apps);action(R.string.permissions,this::showSetup);
+        boolean owner=PremiumAccess.owner(this);int days=PremiumAccess.days(this);
+        body.addView(text(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),15,GREEN));
+        action(R.string.premium_settings,this::premiumDialog);label(R.string.offline);footer();
+    }
+    private void premiumAction(int res,Runnable f){
+        boolean unlocked=PremiumAccess.allowed(this);
+        Button v=button(getString(res)+(unlocked?"":"  🔒"),()->{if(PremiumAccess.allowed(this))f.run();else premiumDialog();});
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
+    }
+    private void premiumDialog(){
+        if(premiumDialogOpen||isFinishing()||isDestroyed())return;
+        premiumDialogOpen=true;
+        boolean owner=PremiumAccess.owner(this);int days=PremiumAccess.days(this);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(12),dp(20),dp(12));
+        TextView state=text(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),20,GREEN);
+        panel.addView(state);panel.addView(text(getString(R.string.trial_explanation),14,TEXT));
+        EditText code=new EditText(this);code.setSingleLine(true);code.setHint(R.string.promo_code);
+        code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
+        code.setSaveEnabled(false);
+        if(!owner)panel.addView(code);
+        TextView notice=text(getString(R.string.promo_notice),13,MUTED);panel.addView(notice);
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(R.string.premium_settings).setView(panel).setNegativeButton(R.string.back,null);
+        if(!owner)builder.setPositiveButton(R.string.activate,null);
+        AlertDialog dialog=builder.create();dialog.setOnDismissListener(d->{premiumDialogOpen=false;code.getText().clear();});
+        dialog.show();
+        if(!owner)dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(activating)return;
+            String value=code.getText().toString();code.getText().clear();
+            if(value.trim().isEmpty()){notice.setText(R.string.promo_invalid);return;}
+            activating=true;v.setEnabled(false);code.setEnabled(false);notice.setText(R.string.promo_checking);
+            Context app=getApplicationContext();
+            new Thread(()->{
+                int result=PremiumAccess.redeem(app,value);
+                runOnUiThread(()->{
+                    activating=false;if(isDestroyed()||isFinishing())return;
+                    if(result==R.string.premium_active){if(dialog.isShowing())dialog.dismiss();home();toast(R.string.premium_active);}
+                    else if(dialog.isShowing()){notice.setText(result);v.setEnabled(true);code.setEnabled(true);}
+                });
+            },"arinmax-owner-activation").start();
+        });
     }
     private String size(long n){return n<0?getString(R.string.unknown):Formatter.formatFileSize(this,n);}
     private void toast(int r){Toast.makeText(this,r,Toast.LENGTH_SHORT).show();}
     private void error(){toast(R.string.error);}
     private void cancelJob(){generation++;if(job!=null){job.cancel(true);job=null;}}
     private void startScan(boolean duplicate,Uri u){
+        final boolean advanced=duplicate||u!=null;
+        if(advanced&&!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=advanced;
         if(u==null&&!anyMedia()){toast(R.string.limited);showSetup();return;}
         cancelJob();int token=generation;screen();label(R.string.scanning);label(u==null?R.string.scope_media:R.string.scope_folder);
         ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -165,8 +214,9 @@ public final class MainActivity extends Activity {
             try{
                 java.util.function.BooleanSupplier stop=()->Thread.currentThread().isInterrupted();
                 LocalInventory.Result result=u==null?LocalInventory.media(this,stop):LocalInventory.folder(this,u,stop);
+                if(advanced&&!PremiumAccess.allowed(this)){runOnUiThread(()->{if(token==generation&&!isDestroyed()){home();toast(R.string.trial_expired);}});return;}
                 if(duplicate)LocalInventory.duplicates(this,result,stop);
-                runOnUiThread(()->{if(token==generation&&!isFinishing()&&!isDestroyed())showResults(result,duplicate,u!=null);});
+                runOnUiThread(()->{if(token==generation&&!isFinishing()&&!isDestroyed()){if(advanced&&!PremiumAccess.allowed(this)){home();toast(R.string.trial_expired);}else showResults(result,duplicate,u!=null);}});
             }catch(CancellationException ignored){}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
         });
     }
@@ -192,7 +242,7 @@ public final class MainActivity extends Activity {
         action(R.string.back,this::home);footer();
     }
     private void device(){
-        screen();body.addView(text(getString(R.string.device),22,GREEN));
+        advancedScreen=false;screen();body.addView(text(getString(R.string.device),22,GREEN));
         Intent battery=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if(battery!=null){
             int level=battery.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=battery.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
@@ -206,6 +256,8 @@ public final class MainActivity extends Activity {
         action(R.string.back,this::home);footer();
     }
     private void apps(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;
         if(!usageAllowed()){toast(R.string.limited);showSetup();return;}
         screen();body.addView(text(getString(R.string.apps),22,GREEN));label(R.string.seven_days);
         try{

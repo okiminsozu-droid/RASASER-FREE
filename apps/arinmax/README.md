@@ -7,9 +7,9 @@ EN: Clean your device, renew its power.
 - Independent Android project: apps/arinmax/
 - Branch: feature/arinmax-device-care-v1
 - Package: com.rasaser.free.arinmax
-- Version 0.1.0 / code 1; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
+- Version 0.2.0 / code 2; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
 - First implementation: local permission setup, six resource locales, real filesystem statistics, MediaStore and local SAF folder inventory, read-only SHA-256 duplicate groups, battery/device details and last seven days of reported app usage.
-- No INTERNET permission, network SDK, telemetry, external API, payment, trial or premium lock. All implemented features available to the installer.
+- 15-day trial from first launch of v0.2.0; basic media inventory, storage and device/battery data remain available. Duplicate detection, folder scans and usage reports require trial or owner premium. Existing shared RaSaSeR owner promotion uses explicit HTTPS activation only; no code/hash in source, no media transfer, no ads, no payment SDK. Activated premium works offline.
 - Logo currently a temporary vector; generated final artwork remains to be packaged. No assertion of production readiness.
 - Build: gradle --project-dir apps/arinmax --no-daemon :app:assembleDebug :app:testDebugUnitTest
 

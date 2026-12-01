@@ -20,7 +20,7 @@
     <string name="device" formatted="false">Dispositivo y batería</string>
     <string name="apps" formatted="false">Uso reciente de apps</string>
     <string name="permissions" formatted="false">Permisos</string>
-    <string name="offline" formatted="false">Sin conexión · Sin permiso de Internet</string>
+    <string name="offline" formatted="false">Análisis sin conexión · Internet solo para activar código</string>
     <string name="scanning" formatted="false">Analizando archivos accesibles…</string>
     <string name="cancel" formatted="false">Cancelar</string>
     <string name="back" formatted="false">Atrás</string>
@@ -49,4 +49,16 @@
     <string name="scope_folder" formatted="false">Origen: carpeta local elegida</string>
     <string name="partial" formatted="false">Acceso limitado: los resultados no cubren todo el dispositivo.</string>
     <string name="cancelled" formatted="false">Análisis cancelado</string>
+    <string name="premium_settings" formatted="false">Ajustes Premium</string>
+    <string name="premium_active" formatted="false">Premium activo</string>
+    <string name="trial_remaining" formatted="false">Días de prueba restantes</string>
+    <string name="trial_expired" formatted="false">Prueba finalizada</string>
+    <string name="trial_explanation" formatted="false">Prueba todas las funciones durante 15 días. El análisis básico, almacenamiento y datos del dispositivo siguen disponibles.</string>
+    <string name="promo_code" formatted="false">Código del propietario</string>
+    <string name="promo_notice" formatted="false">Solo la activación voluntaria usa HTTPS. No se envían datos de archivos. Premium activado funciona sin conexión.</string>
+    <string name="activate" formatted="false">Activar</string>
+    <string name="promo_invalid" formatted="false">Introduce un código válido.</string>
+    <string name="promo_failed" formatted="false">No se pudo verificar el código.</string>
+    <string name="promo_connection" formatted="false">Error de conexión de activación. Comprueba internet.</string>
+    <string name="promo_checking" formatted="false">Verificando código…</string>
 </resources>
