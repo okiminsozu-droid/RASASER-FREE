@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">Anbieter, Berechtigung oder Datei unterstützt den Vorgang nicht.</string>
     <string name="file_check_locations" formatted="false">Vorgang oder Prüfung fehlgeschlagen. Vor erneutem Versuch beide Orte prüfen.</string>
     <string name="file_failed" formatted="false">Kopie oder Archiv nicht verifizierbar. Originale nicht gelöscht; Ziel auf Teildateien prüfen.</string>
+    <string name="maintenance" formatted="false">Automatische Wartung</string>
+    <string name="maint_notification" formatted="false">Wartungsbenachrichtigungen</string>
+    <string name="maint_notification_optional" formatted="false">Benachrichtigungen sind optional; Scans funktionieren auch ohne sie.</string>
+    <string name="maint_scope" formatted="false">Nur Leseprüfung von Speicher und zugänglichen Medien. Keine automatische Löschung. Die letzten 30 Berichte bleiben auf dem Gerät.</string>
+    <string name="maint_daily" formatted="false">Täglich</string>
+    <string name="maint_weekly" formatted="false">Alle 7 Tage</string>
+    <string name="maint_monthly" formatted="false">Alle 30 Tage</string>
+    <string name="maint_off" formatted="false">Aus</string>
+    <string name="maint_on" formatted="false">Ein</string>
+    <string name="maint_schedule" formatted="false">Scanintervall</string>
+    <string name="maint_threshold" formatted="false">Speicherwarnschwelle</string>
+    <string name="maint_schedule_missing" formatted="false">Kein geplanter Auftrag vorhanden. Einstellungen erneut speichern.</string>
+    <string name="maint_settings" formatted="false">Wartungseinstellungen</string>
+    <string name="maint_now" formatted="false">Jetzt scannen</string>
+    <string name="maint_disable" formatted="false">Automatische Scans ausschalten</string>
+    <string name="maint_history" formatted="false">Wartungsverlauf</string>
+    <string name="maint_empty" formatted="false">Noch keine Wartungsberichte.</string>
+    <string name="maint_auto" formatted="false">Automatisch</string>
+    <string name="maint_manual" formatted="false">Manuell</string>
+    <string name="maint_used" formatted="false">Belegter Speicher</string>
+    <string name="maint_unknown" formatted="false">Dateien unbekannter Größe</string>
+    <string name="maint_storage_only" formatted="false">Nur Speicher: keine Medienberechtigung.</string>
+    <string name="maint_clear" formatted="false">Wartungsverlauf löschen</string>
+    <string name="maint_clear_info" formatted="false">Nur Wartungsberichte werden entfernt, keine Dateien.</string>
+    <string name="maint_notify_results" formatted="false">Nach geplanten Scans benachrichtigen</string>
+    <string name="maint_timing" formatted="false">Android bestimmt Zeiten anhand von Akku und Systemgrenzen. Intervalle sind ungefähr. Bei Premium-Ablauf stoppen automatische Scans.</string>
+    <string name="maint_save" formatted="false">Einstellungen speichern</string>
+    <string name="maint_saved" formatted="false">Wartungseinstellungen gespeichert.</string>
+    <string name="maint_schedule_error" formatted="false">Das System konnte keine Wartung planen.</string>
+    <string name="maint_warning" formatted="false">Speicher fast voll</string>
+    <string name="maint_done" formatted="false">Wartungsprüfung abgeschlossen</string>
 </resources>

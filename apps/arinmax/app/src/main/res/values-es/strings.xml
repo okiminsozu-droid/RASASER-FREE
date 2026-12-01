@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">El proveedor, permiso o archivo no admite la operación.</string>
     <string name="file_check_locations" formatted="false">Falló la operación o la verificación. Revisa origen y destino antes de repetir.</string>
     <string name="file_failed" formatted="false">No se verificó la copia o el ZIP. No se borraron los originales; comprueba archivos incompletos.</string>
+    <string name="maintenance" formatted="false">Mantenimiento automático</string>
+    <string name="maint_notification" formatted="false">Notificaciones de mantenimiento</string>
+    <string name="maint_notification_optional" formatted="false">Las notificaciones son opcionales; se puede analizar sin ellas.</string>
+    <string name="maint_scope" formatted="false">Revisión de solo lectura del almacenamiento y medios accesibles. Sin borrado automático. Se guardan los últimos 30 resúmenes en el dispositivo.</string>
+    <string name="maint_daily" formatted="false">Cada día</string>
+    <string name="maint_weekly" formatted="false">Cada 7 días</string>
+    <string name="maint_monthly" formatted="false">Cada 30 días</string>
+    <string name="maint_off" formatted="false">Desactivado</string>
+    <string name="maint_on" formatted="false">Activado</string>
+    <string name="maint_schedule" formatted="false">Intervalo de análisis</string>
+    <string name="maint_threshold" formatted="false">Umbral de alerta de almacenamiento</string>
+    <string name="maint_schedule_missing" formatted="false">No hay una tarea programada. Guarda de nuevo los ajustes.</string>
+    <string name="maint_settings" formatted="false">Ajustes de mantenimiento</string>
+    <string name="maint_now" formatted="false">Analizar ahora</string>
+    <string name="maint_disable" formatted="false">Desactivar análisis automáticos</string>
+    <string name="maint_history" formatted="false">Historial de mantenimiento</string>
+    <string name="maint_empty" formatted="false">Aún no hay registros.</string>
+    <string name="maint_auto" formatted="false">Automático</string>
+    <string name="maint_manual" formatted="false">Manual</string>
+    <string name="maint_used" formatted="false">Almacenamiento usado</string>
+    <string name="maint_unknown" formatted="false">Archivos de tamaño desconocido</string>
+    <string name="maint_storage_only" formatted="false">Solo almacenamiento: sin permiso multimedia.</string>
+    <string name="maint_clear" formatted="false">Borrar historial de mantenimiento</string>
+    <string name="maint_clear_info" formatted="false">Solo se borran los resúmenes, no tus archivos.</string>
+    <string name="maint_notify_results" formatted="false">Avisar después de análisis programados</string>
+    <string name="maint_timing" formatted="false">Android elige los horarios según la batería y límites del sistema. Los intervalos son aproximados. El análisis automático se detiene al vencer Premium.</string>
+    <string name="maint_save" formatted="false">Guardar ajustes</string>
+    <string name="maint_saved" formatted="false">Ajustes guardados.</string>
+    <string name="maint_schedule_error" formatted="false">El sistema no pudo programar el mantenimiento.</string>
+    <string name="maint_warning" formatted="false">Almacenamiento casi lleno</string>
+    <string name="maint_done" formatted="false">Revisión de mantenimiento completada</string>
 </resources>

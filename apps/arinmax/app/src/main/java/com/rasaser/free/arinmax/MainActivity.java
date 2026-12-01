@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
+    private boolean maintenanceScreen=false;
     private Uri fileTree;private boolean fileWritable;
     private LocalInventory.Result fileInventory;
     private final LinkedHashMap<Uri,LocalInventory.Item> archiveSelection=new LinkedHashMap<>();
@@ -32,7 +33,7 @@ public final class MainActivity extends Activity {
     private boolean atHome=false,trashPending=false,restorePending=false,trashLaunched=false;
     private boolean premiumDialogOpen=false,activating=false,advancedScreen=false;
     private final Handler premiumHandler=new Handler(Looper.getMainLooper());
-    private final Runnable premiumTick=new Runnable(){public void run(){if(advancedScreen&&!PremiumAccess.allowed(MainActivity.this)){cancelJob();home();toast(R.string.trial_expired);}premiumHandler.postDelayed(this,60000L);}};
+    private final Runnable premiumTick=new Runnable(){public void run(){Maintenance.stopIfExpired(MainActivity.this);if(advancedScreen&&!PremiumAccess.allowed(MainActivity.this)){cancelJob();home();toast(R.string.trial_expired);}premiumHandler.postDelayed(this,60000L);}};
     private android.content.SharedPreferences prefs(){return getSharedPreferences("local_setup",MODE_PRIVATE);}
     @Override protected void attachBaseContext(Context base){
         if(Build.VERSION.SDK_INT<33){
@@ -52,7 +53,7 @@ public final class MainActivity extends Activity {
         if(setup)showSetup();else home();
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashLaunched);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
-    @Override protected void onResume(){super.onResume();if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
+    @Override protected void onResume(){super.onResume();Maintenance.stopIfExpired(this);if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
     @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();super.onDestroy();}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -70,6 +71,7 @@ public final class MainActivity extends Activity {
         Button v=button(getString(res),f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
     }
     private void screen(){
+        maintenanceScreen=false;
         atHome=false;
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(14),dp(18),dp(18));body.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
@@ -116,7 +118,7 @@ public final class MainActivity extends Activity {
         }else p.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         requesting=true;requestPermissions(p.toArray(new String[0]),10);
     }
-    @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){super.onRequestPermissionsResult(request,p,g);requesting=false;if(setup)showSetup();}
+    @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){super.onRequestPermissionsResult(request,p,g);requesting=false;if(setup)showSetup();else if(request==12&&maintenanceScreen)maintenancePage();}
     private void usageSettings(){try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){error();}}
     private void appSettings(){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
     private void pickFolder(){
@@ -144,6 +146,8 @@ public final class MainActivity extends Activity {
         permissionLine(R.string.media,fullMedia(),this::requestMedia);
         permissionLine(R.string.usage,usageAllowed(),this::usageSettings);
         permissionLine(R.string.folder,folderUri()!=null,this::pickFolder);
+        permissionLine(R.string.maint_notification,Maintenance.notifications(this),this::requestMaintenanceNotifications);
+        label(R.string.maint_notification_optional);
         label(R.string.scope);action(R.string.settings,this::appSettings);
         if(fullMedia()&&usageAllowed()&&folderUri()!=null)action(R.string.begin,this::finishSetup);
         else action(R.string.limited_start,()->new AlertDialog.Builder(this).setMessage(R.string.partial).setPositiveButton(R.string.begin,(d,i)->finishSetup()).setNegativeButton(R.string.cancel,null).show());
@@ -166,6 +170,7 @@ public final class MainActivity extends Activity {
         premiumAction(R.string.compress_audio,()->chooseAv(false));
         premiumAction(R.string.social_review,this::chooseSocialSource);
         premiumAction(R.string.file_manager,this::chooseFileTree);
+        action(R.string.maintenance,this::maintenancePage);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
@@ -342,6 +347,87 @@ public final class MainActivity extends Activity {
                     dialog.show();
                 });
             }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
+        });
+    }
+    private void requestMaintenanceNotifications(){
+        if(Build.VERSION.SDK_INT>=33&&!has(Manifest.permission.POST_NOTIFICATIONS)){
+            requesting=true;requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},12);
+        }else{
+            try{startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
+            catch(Exception e){error();}
+        }
+    }
+    private void maintenancePage(){
+        Maintenance.stopIfExpired(this);advancedScreen=false;setup=false;screen();maintenanceScreen=true;
+        body.addView(text(getString(R.string.maintenance),22,GREEN));label(R.string.maint_scope);
+        boolean premium=PremiumAccess.allowed(this);
+        int days=Maintenance.days(this);
+        String schedule=days==1?getString(R.string.maint_daily):days==7?getString(R.string.maint_weekly):days==30?getString(R.string.maint_monthly):getString(R.string.maint_off);
+        body.addView(text(getString(R.string.maint_schedule)+": "+schedule,16,TEXT));
+        if(days!=0&&!Maintenance.scheduled(this))label(R.string.maint_schedule_missing);
+        body.addView(text(getString(R.string.maint_threshold)+": "+Maintenance.threshold(this)+"%",15,TEXT));
+        body.addView(text(getString(R.string.maint_notification)+": "+getString(Maintenance.notifications(this)&&Maintenance.alerts(this)?R.string.maint_on:R.string.maint_off),15,TEXT));
+        if(!Maintenance.notifications(this))action(R.string.maint_notification,this::requestMaintenanceNotifications);
+        if(premium){
+            action(R.string.maint_settings,this::maintenanceSettings);
+            action(R.string.maint_now,this::manualMaintenance);
+        }else{
+            label(R.string.trial_expired);action(R.string.premium_settings,this::premiumDialog);
+        }
+        if(days!=0)action(R.string.maint_disable,()->{if(Maintenance.configure(this,0,Maintenance.threshold(this),Maintenance.alerts(this)))maintenancePage();else error();});
+        body.addView(text(getString(R.string.maint_history),19,GREEN));
+        org.json.JSONArray history=Maintenance.history(this);
+        if(history.length()==0)label(R.string.maint_empty);
+        for(int i=0;i<history.length();i++){
+            org.json.JSONObject row=history.optJSONObject(i);if(row==null)continue;
+            String date=java.text.DateFormat.getDateTimeInstance().format(new Date(row.optLong("time",0)));
+            body.addView(text(date+" · "+getString(row.optBoolean("automatic")?R.string.maint_auto:R.string.maint_manual),14,GREEN));
+            body.addView(text(getString(R.string.maint_used)+": "+row.optInt("used")+"% · "+getString(R.string.free)+": "+size(row.optLong("free")),15,TEXT));
+            if(row.optBoolean("media")){
+                body.addView(text(getString(R.string.count)+": "+row.optInt("count")+" · "+size(row.optLong("bytes")),14,TEXT));
+                if(row.optInt("unknown")>0)body.addView(text(getString(R.string.maint_unknown)+": "+row.optInt("unknown"),12,MUTED));
+                if(row.optInt("skipped")>0)body.addView(text(getString(R.string.skipped)+": "+row.optInt("skipped"),12,MUTED));
+                if(row.optBoolean("partial"))label(R.string.partial);
+            }else label(R.string.maint_storage_only);
+        }
+        if(history.length()>0)action(R.string.maint_clear,()->new AlertDialog.Builder(this).setTitle(R.string.maint_clear).setMessage(R.string.maint_clear_info).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.maint_clear,(d,w)->{Maintenance.clear(this);maintenancePage();}).show());
+        action(R.string.back,this::home);footer();
+    }
+    private void maintenanceSettings(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(8),dp(20),dp(8));
+        panel.addView(text(getString(R.string.maint_schedule),16,GREEN));
+        Spinner interval=new Spinner(this);ArrayAdapter<String> options=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{getString(R.string.maint_off),getString(R.string.maint_daily),getString(R.string.maint_weekly),getString(R.string.maint_monthly)});
+        options.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);interval.setAdapter(options);
+        int current=Maintenance.days(this);interval.setSelection(current==1?1:current==7?2:current==30?3:0);panel.addView(interval);
+        panel.addView(text(getString(R.string.maint_threshold),16,GREEN));
+        Spinner threshold=new Spinner(this);ArrayAdapter<String> limits=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"80%","90%","95%"});
+        limits.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);threshold.setAdapter(limits);
+        threshold.setSelection(Maintenance.threshold(this)==80?0:Maintenance.threshold(this)==95?2:1);panel.addView(threshold);
+        CheckBox notify=new CheckBox(this);notify.setText(R.string.maint_notify_results);notify.setChecked(Maintenance.alerts(this));panel.addView(notify);
+        panel.addView(text(getString(R.string.maint_timing),13,MUTED));
+        new AlertDialog.Builder(this).setTitle(R.string.maint_settings).setView(panel).setNegativeButton(R.string.cancel,null)
+          .setPositiveButton(R.string.maint_save,(d,w)->{
+            int days=new int[]{0,1,7,30}[interval.getSelectedItemPosition()];
+            int percent=new int[]{80,90,95}[threshold.getSelectedItemPosition()];
+            if(Maintenance.configure(this,days,percent,notify.isChecked())){toast(R.string.maint_saved);maintenancePage();}
+            else{toast(R.string.maint_schedule_error);maintenancePage();}
+          }).show();
+    }
+    private void manualMaintenance(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(R.string.maintenance),22,GREEN));label(R.string.scanning);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();maintenancePage();});
+        job=worker.submit(()->{
+            try{
+                java.util.function.BooleanSupplier stop=()->Thread.currentThread().isInterrupted();
+                org.json.JSONObject row=Maintenance.scan(this,false,stop);
+                if(!Maintenance.record(this,row,false,0,stop))throw new java.io.IOException();
+                runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){maintenancePage();toast(R.string.maint_done);}});
+            }catch(CancellationException e){compressionError(token,R.string.cancelled);}
+            catch(Exception e){compressionError(token,R.string.error);}
         });
     }
     private void chooseFileTree(){

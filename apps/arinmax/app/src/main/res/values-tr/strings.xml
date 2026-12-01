@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">Bu sağlayıcı, izin veya dosya istenen işlemi desteklemiyor.</string>
     <string name="file_check_locations" formatted="false">İşlem veya doğrulama başarısız. Tekrarlamadan önce orijinal ve hedef konumları kontrol et.</string>
     <string name="file_failed" formatted="false">Kopya veya arşiv doğrulanamadı. Orijinaller silinmedi; hedefte yarım çıktı olup olmadığını kontrol et.</string>
+    <string name="maintenance" formatted="false">Otomatik bakım</string>
+    <string name="maint_notification" formatted="false">Bakım bildirimleri</string>
+    <string name="maint_notification_optional" formatted="false">Bildirim izni isteğe bağlıdır; taramalar bu izin olmadan da çalışabilir.</string>
+    <string name="maint_scope" formatted="false">Salt okunur depolama ve erişilebilir medya kontrolü. Otomatik dosya silinmez. Son 30 özet bu cihazda tutulur.</string>
+    <string name="maint_daily" formatted="false">Her gün</string>
+    <string name="maint_weekly" formatted="false">Her 7 günde</string>
+    <string name="maint_monthly" formatted="false">Her 30 günde</string>
+    <string name="maint_off" formatted="false">Kapalı</string>
+    <string name="maint_on" formatted="false">Açık</string>
+    <string name="maint_schedule" formatted="false">Tarama aralığı</string>
+    <string name="maint_threshold" formatted="false">Depolama uyarı eşiği</string>
+    <string name="maint_schedule_missing" formatted="false">Sistemde bekleyen zamanlama yok. Etkinleştirmek için ayarları yeniden kaydet.</string>
+    <string name="maint_settings" formatted="false">Bakım ayarları</string>
+    <string name="maint_now" formatted="false">Şimdi tara</string>
+    <string name="maint_disable" formatted="false">Otomatik taramayı kapat</string>
+    <string name="maint_history" formatted="false">Bakım geçmişi</string>
+    <string name="maint_empty" formatted="false">Henüz bakım kaydı yok.</string>
+    <string name="maint_auto" formatted="false">Otomatik</string>
+    <string name="maint_manual" formatted="false">Manuel</string>
+    <string name="maint_used" formatted="false">Kullanılan depolama</string>
+    <string name="maint_unknown" formatted="false">Boyutu bilinmeyen dosyalar</string>
+    <string name="maint_storage_only" formatted="false">Yalnızca depolama: medya izni yok.</string>
+    <string name="maint_clear" formatted="false">Bakım geçmişini temizle</string>
+    <string name="maint_clear_info" formatted="false">Yalnızca kayıtlı bakım özetleri kaldırılır, dosyaların silinmez.</string>
+    <string name="maint_notify_results" formatted="false">Planlı tarama sonrasında bildir</string>
+    <string name="maint_timing" formatted="false">Android çalışma zamanını pil ve sistem sınırlarına göre belirler. Aralıklar yaklaşık değerlerdir. Premium bittiğinde otomatik tarama durur.</string>
+    <string name="maint_save" formatted="false">Ayarları kaydet</string>
+    <string name="maint_saved" formatted="false">Bakım ayarları kaydedildi.</string>
+    <string name="maint_schedule_error" formatted="false">Sistem bakım zamanlamasını oluşturamadı.</string>
+    <string name="maint_warning" formatted="false">Depolama dolmak üzere</string>
+    <string name="maint_done" formatted="false">Bakım kontrolü tamamlandı</string>
 </resources>

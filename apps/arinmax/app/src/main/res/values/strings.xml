@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">This provider, permission or file does not support the requested operation.</string>
     <string name="file_check_locations" formatted="false">Operation or verification failed. Check the original and destination before retrying.</string>
     <string name="file_failed" formatted="false">Copy or archive could not be verified. Originals were not deleted; check the destination for incomplete output.</string>
+    <string name="maintenance" formatted="false">Automatic maintenance</string>
+    <string name="maint_notification" formatted="false">Maintenance notifications</string>
+    <string name="maint_notification_optional" formatted="false">Notification permission is optional; scans can work without it.</string>
+    <string name="maint_scope" formatted="false">Read-only storage and accessible media check. No automatic file deletion. The latest 30 summaries are stored on this device.</string>
+    <string name="maint_daily" formatted="false">Every day</string>
+    <string name="maint_weekly" formatted="false">Every 7 days</string>
+    <string name="maint_monthly" formatted="false">Every 30 days</string>
+    <string name="maint_off" formatted="false">Off</string>
+    <string name="maint_on" formatted="false">On</string>
+    <string name="maint_schedule" formatted="false">Scan interval</string>
+    <string name="maint_threshold" formatted="false">Storage warning threshold</string>
+    <string name="maint_schedule_missing" formatted="false">The system has no pending schedule. Save the settings again to enable it.</string>
+    <string name="maint_settings" formatted="false">Maintenance settings</string>
+    <string name="maint_now" formatted="false">Scan now</string>
+    <string name="maint_disable" formatted="false">Turn off automatic scans</string>
+    <string name="maint_history" formatted="false">Maintenance history</string>
+    <string name="maint_empty" formatted="false">No maintenance records yet.</string>
+    <string name="maint_auto" formatted="false">Automatic</string>
+    <string name="maint_manual" formatted="false">Manual</string>
+    <string name="maint_used" formatted="false">Storage used</string>
+    <string name="maint_unknown" formatted="false">Files with unknown size</string>
+    <string name="maint_storage_only" formatted="false">Storage only: no media permission.</string>
+    <string name="maint_clear" formatted="false">Clear maintenance history</string>
+    <string name="maint_clear_info" formatted="false">This removes only the stored maintenance summaries, not your files.</string>
+    <string name="maint_notify_results" formatted="false">Notify after scheduled scans</string>
+    <string name="maint_timing" formatted="false">Android chooses execution times based on battery and system limits. Intervals are approximate. Automatic scans stop when premium expires.</string>
+    <string name="maint_save" formatted="false">Save settings</string>
+    <string name="maint_saved" formatted="false">Maintenance settings saved.</string>
+    <string name="maint_schedule_error" formatted="false">The system could not schedule maintenance.</string>
+    <string name="maint_warning" formatted="false">Storage is nearly full</string>
+    <string name="maint_done" formatted="false">Maintenance check completed</string>
 </resources>

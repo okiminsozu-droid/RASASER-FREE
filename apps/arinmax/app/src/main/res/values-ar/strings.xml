@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">المزود أو الإذن أو الملف لا يدعم العملية المطلوبة.</string>
     <string name="file_check_locations" formatted="false">فشلت العملية أو التحقق. افحص الأصل والوجهة قبل إعادة المحاولة.</string>
     <string name="file_failed" formatted="false">تعذر التحقق من النسخ أو الأرشيف. لم تحذف الأصول؛ افحص المخرجات الناقصة.</string>
+    <string name="maintenance" formatted="false">الصيانة التلقائية</string>
+    <string name="maint_notification" formatted="false">إشعارات الصيانة</string>
+    <string name="maint_notification_optional" formatted="false">إذن الإشعارات اختياري؛ يمكن الفحص بدونه.</string>
+    <string name="maint_scope" formatted="false">فحص للقراءة فقط للتخزين والوسائط المتاحة. لا حذف تلقائي. تحفظ آخر 30 نتيجة على الجهاز.</string>
+    <string name="maint_daily" formatted="false">كل يوم</string>
+    <string name="maint_weekly" formatted="false">كل 7 أيام</string>
+    <string name="maint_monthly" formatted="false">كل 30 يوماً</string>
+    <string name="maint_off" formatted="false">متوقف</string>
+    <string name="maint_on" formatted="false">مفعّل</string>
+    <string name="maint_schedule" formatted="false">فاصل الفحص</string>
+    <string name="maint_threshold" formatted="false">حد تنبيه التخزين</string>
+    <string name="maint_schedule_missing" formatted="false">لا توجد مهمة مجدولة. احفظ الإعدادات مرة أخرى.</string>
+    <string name="maint_settings" formatted="false">إعدادات الصيانة</string>
+    <string name="maint_now" formatted="false">افحص الآن</string>
+    <string name="maint_disable" formatted="false">إيقاف الفحص التلقائي</string>
+    <string name="maint_history" formatted="false">سجل الصيانة</string>
+    <string name="maint_empty" formatted="false">لا توجد سجلات بعد.</string>
+    <string name="maint_auto" formatted="false">تلقائي</string>
+    <string name="maint_manual" formatted="false">يدوي</string>
+    <string name="maint_used" formatted="false">التخزين المستخدم</string>
+    <string name="maint_unknown" formatted="false">ملفات مجهولة الحجم</string>
+    <string name="maint_storage_only" formatted="false">التخزين فقط: لا يوجد إذن للوسائط.</string>
+    <string name="maint_clear" formatted="false">مسح سجل الصيانة</string>
+    <string name="maint_clear_info" formatted="false">تحذف ملخصات الصيانة فقط، وليس ملفاتك.</string>
+    <string name="maint_notify_results" formatted="false">إشعار بعد الفحص المجدول</string>
+    <string name="maint_timing" formatted="false">يحدد أندرويد أوقات التنفيذ حسب البطارية وقيود النظام. الفواصل تقريبية. يتوقف الفحص التلقائي بانتهاء بريميوم.</string>
+    <string name="maint_save" formatted="false">حفظ الإعدادات</string>
+    <string name="maint_saved" formatted="false">تم حفظ إعدادات الصيانة.</string>
+    <string name="maint_schedule_error" formatted="false">تعذر جدولة الصيانة.</string>
+    <string name="maint_warning" formatted="false">التخزين شبه ممتلئ</string>
+    <string name="maint_done" formatted="false">اكتمل فحص الصيانة</string>
 </resources>

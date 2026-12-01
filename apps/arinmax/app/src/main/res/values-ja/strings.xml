@@ -159,4 +159,35 @@
     <string name="file_unavailable" formatted="false">このプロバイダ・権限・ファイルでは操作できません。</string>
     <string name="file_check_locations" formatted="false">操作または検証に失敗しました。再試行前に元と保存先を確認してください。</string>
     <string name="file_failed" formatted="false">コピーまたはZIPを検証できませんでした。元ファイルは削除していません。保存先の不完全な出力を確認してください。</string>
+    <string name="maintenance" formatted="false">自動メンテナンス</string>
+    <string name="maint_notification" formatted="false">メンテナンス通知</string>
+    <string name="maint_notification_optional" formatted="false">通知権限は任意です。権限なしでもスキャンできます。</string>
+    <string name="maint_scope" formatted="false">ストレージとアクセス可能なメディアを読み取り専用で確認します。自動削除せず、最新30件を端末に保存します。</string>
+    <string name="maint_daily" formatted="false">毎日</string>
+    <string name="maint_weekly" formatted="false">7日ごと</string>
+    <string name="maint_monthly" formatted="false">30日ごと</string>
+    <string name="maint_off" formatted="false">オフ</string>
+    <string name="maint_on" formatted="false">オン</string>
+    <string name="maint_schedule" formatted="false">スキャン間隔</string>
+    <string name="maint_threshold" formatted="false">容量警告のしきい値</string>
+    <string name="maint_schedule_missing" formatted="false">予約済みの処理がありません。設定を再保存してください。</string>
+    <string name="maint_settings" formatted="false">メンテナンス設定</string>
+    <string name="maint_now" formatted="false">今すぐスキャン</string>
+    <string name="maint_disable" formatted="false">自動スキャンを停止</string>
+    <string name="maint_history" formatted="false">メンテナンス履歴</string>
+    <string name="maint_empty" formatted="false">履歴はまだありません。</string>
+    <string name="maint_auto" formatted="false">自動</string>
+    <string name="maint_manual" formatted="false">手動</string>
+    <string name="maint_used" formatted="false">使用済み容量</string>
+    <string name="maint_unknown" formatted="false">サイズ不明のファイル</string>
+    <string name="maint_storage_only" formatted="false">ストレージのみ：メディア権限なし。</string>
+    <string name="maint_clear" formatted="false">履歴を消去</string>
+    <string name="maint_clear_info" formatted="false">保存済みの概要のみ削除します。ファイルは削除しません。</string>
+    <string name="maint_notify_results" formatted="false">予約スキャン後に通知</string>
+    <string name="maint_timing" formatted="false">Androidがバッテリーやシステム制限に応じて実行時刻を決めます。間隔は目安です。プレミアム終了で自動スキャンは停止します。</string>
+    <string name="maint_save" formatted="false">設定を保存</string>
+    <string name="maint_saved" formatted="false">メンテナンス設定を保存しました。</string>
+    <string name="maint_schedule_error" formatted="false">メンテナンスを予約できませんでした。</string>
+    <string name="maint_warning" formatted="false">空き容量が少なくなっています</string>
+    <string name="maint_done" formatted="false">メンテナンス確認が完了しました</string>
 </resources>
