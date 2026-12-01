@@ -8,7 +8,7 @@ import android.provider.MediaStore
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class LocalMedia(val uri: Uri, val name: String, val folder: String, val duration: Long, val bytes: Long)
+data class LocalMedia(val uri: Uri, val name: String, val folder: String, val duration: Long, val bytes: Long, val modified: Long=0)
 
 class LocalLibrary(private val context: Context) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
@@ -17,10 +17,10 @@ class LocalLibrary(private val context: Context) {
         val base = if (video) MediaStore.Video.Media.getContentUri(volume) else MediaStore.Audio.Media.getContentUri(volume)
         val folderColumn = if (Build.VERSION.SDK_INT >= 29) "relative_path" else "_data"
         val result = mutableListOf<LocalMedia>()
-        context.contentResolver.query(base, arrayOf("_id","_display_name",folderColumn,"duration","_size"), null,null,"_display_name ASC")?.use { c ->
+        context.contentResolver.query(base, arrayOf("_id","_display_name",folderColumn,"duration","_size","date_modified"), null,null,"_display_name ASC")?.use { c ->
             while (c.moveToNext()) {
                 val folder = c.getString(2).orEmpty().let { if (Build.VERSION.SDK_INT >= 29) it.trimEnd('/') else it.substringBeforeLast('/', "") }
-                result.add(LocalMedia(ContentUris.withAppendedId(base,c.getLong(0)),c.getString(1) ?: "Media",folder,c.getLong(3),c.getLong(4)))
+                result.add(LocalMedia(ContentUris.withAppendedId(base,c.getLong(0)),c.getString(1) ?: "Media",folder,c.getLong(3),c.getLong(4),c.getLong(5)))
             }
         }
         return result.sortedBy { it.name.lowercase() }
@@ -42,6 +42,11 @@ class LocalLibrary(private val context: Context) {
         val lists = playlists().toMutableMap()
         lists[normalized] = (lists[normalized].orEmpty() + uri).distinct()
         saveLists(lists)
+    }
+    fun replaceUri(old:Uri,new:Uri?){
+        fun replace(list:List<Uri>)=list.mapNotNull{if(it==old)new else it}.distinct()
+        prefs.edit().putString("favorites",encode(replace(favorites()))).apply()
+        saveLists(playlists().mapValues{replace(it.value)})
     }
     fun deletePlaylist(name: String) { saveLists(playlists().filterKeys { it != name }) }
     private fun saveLists(lists: Map<String,List<Uri>>) {
