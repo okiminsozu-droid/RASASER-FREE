@@ -108,12 +108,22 @@
 - No external translation service or network permission.
 - Acceptance: all six languages, default fallback, persistence/restart, language switching during playback, widget and notification refresh, Arabic layout, and Japanese/German text lengths.
 
+## 0.10.0 CI verification
+- Run 148 (46579192640) completed successfully: debug APK, unit tests, native engine inventory and offline manifest checks. Full linguistic/device review remains pending.
+
+## 0.11.0 — branding and responsive player UI (source implemented; build and device verification pending)
+- Approved original logo hash reverified; 96px WebP derivative embedded as reproducible base64 source with build-time SHA-256 check. Full-resolution 1254px PNG not yet transferred to repository.
+- Dark cyan/indigo theme, adaptive launcher icon, Android 12+ splash and legacy launch background; brand header, idle logo, footer and widget fallback artwork.
+- Primary library and transport buttons use larger touch targets; sound/subtitle/video buttons and consolidated tools menu retain existing controls. In compact-height screens, header, second library row and footer collapse; their actions remain in the tools menu. Fullscreen/PiP use existing video container. RTL preserved.
+- Acceptance: small phones, tall phones, landscape, tablets, Arabic RTL, focus/accessibility, widget and adaptive icon clipping, all tool actions. Actual rendered device screens not verified.
+- Full original art, store-ready icon and high-density master integration pending. Prior app features unchanged in intent; regression tests required.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
 3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
 4. Validate encrypted vault and new scoped file management on devices.
-5. Finish localization coverage and language review; integrate approved logo/adaptive launcher assets; accessibility, tablet and performance tests; verify widgets on launchers.
+5. Finish localization and language review; transfer master logo; validate new UI, launcher assets, accessibility, tablets and widgets.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
 
 No paid API or external player. No runtime codec downloads. Online subtitle search/IPTV not included in current offline scope.
