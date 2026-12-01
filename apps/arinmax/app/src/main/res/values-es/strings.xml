@@ -244,11 +244,21 @@
     <string name="shared_legacy" formatted="false">Esta versión de Android no admite este permiso.</string>
     <string name="shared_scope" formatted="false">Solo archivos compartidos accesibles; se excluyen áreas protegidas o ilegibles.</string>
     <string name="direct_readonly" formatted="false">Este archivo detectado automáticamente es de solo lectura. Se mantienen las operaciones de carpetas autorizadas.</string>
-    <string name="cache_all_system" formatted="false">Limpiar todas las cachés</string>
+    <string name="cache_all_system" formatted="false">Limpiar cachés externas</string>
     <string name="cache_all_note" formatted="false">Android pedirá confirmación para limpiar cachés de todo el dispositivo, no solo las seleccionadas. Puede aumentar el consumo de batería y datos.</string>
     <string name="cache_grant_needed" formatted="false">La limpieza global requiere Android 11+ y acceso a todos los archivos.</string>
     <string name="cache_selected_unavailable" formatted="false">Android no permite borrar directamente cachés privadas de otras apps seleccionadas. Usa la acción global si lo deseas.</string>
     <string name="cache_os_unavailable" formatted="false">Este dispositivo no ofrece la acción de limpieza del sistema.</string>
     <string name="cache_system_done" formatted="false">Android informó que terminó la limpieza.</string>
     <string name="cache_system_cancel" formatted="false">Limpieza del sistema cancelada o fallida.</string>
+    <string name="widget_quick_clean" formatted="false">Limpieza rápida</string>
+    <string name="widget_add" formatted="false">Añadir widget de limpieza</string>
+    <string name="widget_manual" formatted="false">Añade ARINMAX desde el menú de widgets.</string>
+    <string name="cache_external" formatted="false">Caché externa</string>
+    <string name="cache_explain" formatted="false">La caché total incluye caché interna protegida. Android puede regenerarla; la limpieza externa no elimina toda la interna.</string>
+    <string name="cache_explain_confirm" formatted="false">Android solicitará confirmar la limpieza de cachés externas. Después ARINMAX limpiará sus exportaciones temporales antiguas. La caché interna protegida sigue restringida.</string>
+    <string name="cache_measuring" formatted="false">Midiendo caché…</string>
+    <string name="cache_external_result" formatted="false">Android informó que terminó la limpieza externa.</string>
+    <string name="cache_local_result" formatted="false">Limpieza temporal de ARINMAX completada.</string>
+    <string name="cache_net_reduction" formatted="false">Reducción neta medida</string>
 </resources>

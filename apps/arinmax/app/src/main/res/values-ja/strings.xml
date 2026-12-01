@@ -244,11 +244,21 @@
     <string name="shared_legacy" formatted="false">このAndroidではすべてのファイルへのアクセス設定が非対応です。</string>
     <string name="shared_scope" formatted="false">アクセス可能な共有ファイルのみ。保護領域・読み取り不可領域は除外します。</string>
     <string name="direct_readonly" formatted="false">自動検出したファイルはこのバージョンでは読み取り専用です。許可済みフォルダ操作は利用できます。</string>
-    <string name="cache_all_system" formatted="false">すべてのアプリキャッシュを消去</string>
+    <string name="cache_all_system" formatted="false">アプリの外部キャッシュを消去</string>
     <string name="cache_all_note" formatted="false">Androidが端末全体のキャッシュ消去を確認します。選択分だけではありません。電池・データ使用量が増える場合があります。</string>
     <string name="cache_grant_needed" formatted="false">端末全体のキャッシュ消去にはAndroid 11以降と全ファイルアクセスが必要です。</string>
     <string name="cache_selected_unavailable" formatted="false">他アプリの個別の非公開キャッシュは直接削除できません。必要に応じて全体消去を利用してください。</string>
     <string name="cache_os_unavailable" formatted="false">この端末はシステムキャッシュ消去機能を提供していません。</string>
     <string name="cache_system_done" formatted="false">Androidがキャッシュ消去完了を報告しました。</string>
     <string name="cache_system_cancel" formatted="false">システムキャッシュ消去が中止されたか失敗しました。</string>
+    <string name="widget_quick_clean" formatted="false">クイッククリーン</string>
+    <string name="widget_add" formatted="false">クイッククリーンウィジェットを追加</string>
+    <string name="widget_manual" formatted="false">ホーム画面のウィジェット一覧からARINMAXを追加してください。</string>
+    <string name="cache_external" formatted="false">外部キャッシュ</string>
+    <string name="cache_explain" formatted="false">合計には保護された内部キャッシュが含まれます。Androidはキャッシュを再作成する場合があり、外部の消去では内部全体は消せません。</string>
+    <string name="cache_explain_confirm" formatted="false">Androidが端末全体の外部キャッシュ消去を確認します。承認後にARINMAXの古い一時出力も消去します。保護された内部キャッシュには制限があります。</string>
+    <string name="cache_measuring" formatted="false">キャッシュを測定中…</string>
+    <string name="cache_external_result" formatted="false">Androidが外部キャッシュ消去の完了を報告しました。</string>
+    <string name="cache_local_result" formatted="false">ARINMAXの一時ファイル消去が完了しました。</string>
+    <string name="cache_net_reduction" formatted="false">測定したキャッシュ純減少量</string>
 </resources>

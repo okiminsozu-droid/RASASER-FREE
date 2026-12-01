@@ -22,8 +22,8 @@ final class UnifiedScan {
   switch(SocialClassifier.kind(mime,name)){case IMAGE:return Kind.IMAGE;case VIDEO:return Kind.VIDEO;case AUDIO:return Kind.AUDIO;case DOCUMENT:return Kind.DOCUMENT;default:return Kind.OTHER;}
  }
  static final class App {
-  final String pkg,name;final long bytes,cache;
-  App(String p,String n,long b,long c){pkg=p;name=n;bytes=b;cache=c;}
+  final String pkg,name,key;final long bytes,cache,external;
+  App(String p,String n,long b,long c,long e,String k){pkg=p;name=n;bytes=b;cache=c;external=e;key=k;}
  }
  static final class Result {
   final List<Row> rows=new ArrayList<>();final List<App> apps=new ArrayList<>();
@@ -75,7 +75,11 @@ final class UnifiedScan {
   }
   SharedStorage.append(c,sources,paths,r,stop);
   if(!sources.contains("primary")){r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;}
-  PackageManager pm=c.getPackageManager();
+  r.apps.addAll(readApps(c,usage,stop));
+  r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;
+ }
+ static List<App> readApps(Context c,boolean usage,BooleanSupplier stop){
+  List<App> apps=new ArrayList<>();PackageManager pm=c.getPackageManager();
   Map<String,ApplicationInfo> visible=new LinkedHashMap<>();
   try{
    for(ResolveInfo info:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
@@ -83,16 +87,15 @@ final class UnifiedScan {
    }
    StorageStatsManager stats=c.getSystemService(StorageStatsManager.class);
    for(ApplicationInfo app:visible.values()){
-    LocalInventory.check(stop);long bytes=-1,cache=-1;
+    LocalInventory.check(stop);long bytes=-1,cache=-1,external=-1;
     if(usage&&stats!=null)try{
      StorageStats s=stats.queryStatsForPackage(app.storageUuid,app.packageName,android.os.Process.myUserHandle());
-     bytes=s.getAppBytes()+s.getDataBytes();cache=s.getCacheBytes();
+     bytes=s.getAppBytes()+s.getDataBytes();cache=s.getCacheBytes();if(Build.VERSION.SDK_INT>=31)external=s.getExternalCacheBytes();
     }catch(Exception ignored){}
-    r.apps.add(new App(app.packageName,pm.getApplicationLabel(app).toString(),bytes,cache));
+    apps.add(new App(app.packageName,pm.getApplicationLabel(app).toString(),bytes,cache,external,app.uid+":"+app.storageUuid));
    }
-  }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
-  r.apps.sort((a,b)->a.name.compareToIgnoreCase(b.name));
-  r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;
+  }catch(CancellationException e){throw e;}catch(Exception e){}
+  apps.sort((a,b)->a.name.compareToIgnoreCase(b.name));return apps;
  }
  static String volumeId(String id){int colon=id.indexOf(':');return colon<=0?"":id.substring(0,colon).toLowerCase(Locale.ROOT);}
  private UnifiedScan(){}

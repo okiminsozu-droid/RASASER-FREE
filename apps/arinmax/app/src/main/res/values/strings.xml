@@ -244,11 +244,21 @@
     <string name="shared_legacy" formatted="false">This Android version does not support the all-files access setting.</string>
     <string name="shared_scope" formatted="false">Accessible shared files only; protected areas and unreadable files are excluded.</string>
     <string name="direct_readonly" formatted="false">This automatically discovered file is read-only in this version. Existing authorized folder operations remain available.</string>
-    <string name="cache_all_system" formatted="false">Clear all system caches</string>
+    <string name="cache_all_system" formatted="false">Clear external app caches</string>
     <string name="cache_all_note" formatted="false">Android will ask for confirmation to clear caches across the device, not just the visible selection. This can remove cached content and increase battery and data use.</string>
     <string name="cache_grant_needed" formatted="false">System-wide cache cleaning needs Android 11+ and all-files access.</string>
     <string name="cache_selected_unavailable" formatted="false">Android does not allow direct clearing of selected other apps\' private caches. Use the separate all-system action if desired.</string>
     <string name="cache_os_unavailable" formatted="false">This device does not provide the system cache-cleaning action.</string>
     <string name="cache_system_done" formatted="false">Android reported cache cleaning complete.</string>
     <string name="cache_system_cancel" formatted="false">System cache cleaning cancelled or unsuccessful.</string>
+    <string name="widget_quick_clean" formatted="false">Quick clean</string>
+    <string name="widget_add" formatted="false">Add quick clean widget</string>
+    <string name="widget_manual" formatted="false">Add ARINMAX from your home screen widget menu.</string>
+    <string name="cache_external" formatted="false">External cache</string>
+    <string name="cache_explain" formatted="false">Total cache includes protected internal cache. Android may recreate cache; external cleaning cannot clear all internal caches.</string>
+    <string name="cache_explain_confirm" formatted="false">Android will ask to clear external app caches across the device. ARINMAX will also clean its own stale temporary exports after approval. Protected internal caches remain subject to Android restrictions.</string>
+    <string name="cache_measuring" formatted="false">Measuring cache…</string>
+    <string name="cache_external_result" formatted="false">Android reported external cache cleaning complete.</string>
+    <string name="cache_local_result" formatted="false">ARINMAX temporary cleanup completed.</string>
+    <string name="cache_net_reduction" formatted="false">Measured net cache reduction</string>
 </resources>

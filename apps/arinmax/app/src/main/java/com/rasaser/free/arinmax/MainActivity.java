@@ -21,6 +21,8 @@ import java.util.concurrent.*;
 public final class MainActivity extends Activity {
     private static final String[] LANGS={"tr","en","de","es","ar","ja"};
     private static final String[] NAMES={"Türkçe","English","Deutsch","Español","العربية","日本語"};
+    private static final String[] FLAGS={"🇹🇷","🇬🇧","🇩🇪","🇪🇸","🇸🇦","🇯🇵"};
+    private List<UnifiedScan.App> beforeCache=Collections.emptyList();private boolean cacheBusy=false;
     private static final int BG=0xff071914, PANEL=0xff102b24, GREEN=0xff34d399, TEXT=0xffe7f5ee, MUTED=0xffa8c7bd;
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -67,6 +69,21 @@ public final class MainActivity extends Activity {
         if(state!=null){trashPending=state.getBoolean("trashPending");trashLaunched=trashPending;restorePending=state.getBoolean("restorePending");}
         setup=state!=null?state.getBoolean("setup"):!prefs().getBoolean("setup_done",false);
         if(setup)showSetup();else home();
+        QuickCleanWidget.refresh(this);if(state==null)handleWidget(getIntent());
+    }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleWidget(intent);}
+    private void handleWidget(Intent intent){
+        if(intent==null||!QuickCleanWidget.ACTION.equals(intent.getAction()))return;
+        intent.setAction(null);if(setup){showSetup();return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating){toast(R.string.bulk_busy);return;}
+        if(job!=null&&!job.isDone()){toast(R.string.bulk_busy);return;}
+        confirmSystemCaches();
+    }
+    private void pinQuickWidget(){
+        android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);
+        if(manager.isRequestPinAppWidgetSupported()){
+            if(!manager.requestPinAppWidget(new ComponentName(this,QuickCleanWidget.class),null,null))toast(R.string.widget_manual);
+        }else toast(R.string.widget_manual);
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashLaunched);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();Maintenance.stopIfExpired(this);if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
@@ -102,16 +119,28 @@ public final class MainActivity extends Activity {
         });scroll.requestApplyInsets();
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.arinmax_wordmark);mark.setScaleType(ImageView.ScaleType.FIT_START);mark.setContentDescription("ARINMAX");header.addView(mark,new LinearLayout.LayoutParams(0,dp(66),1));
-        Button lang=button(getResources().getConfiguration().getLocales().get(0).getLanguage().toUpperCase(Locale.ROOT)+" ▾",this::chooseLanguage);lang.setContentDescription(getString(R.string.language));header.addView(lang,new LinearLayout.LayoutParams(-2,-2));body.addView(header);
+        String code=getResources().getConfiguration().getLocales().get(0).getLanguage();int flagIndex=Arrays.asList(LANGS).indexOf(code);if(flagIndex<0)flagIndex=1;
+        Button lang=button(FLAGS[flagIndex]+" "+code.toUpperCase(Locale.ROOT)+" ▾",this::chooseLanguage);lang.setContentDescription(getString(R.string.language));header.addView(lang,new LinearLayout.LayoutParams(-2,-2));body.addView(header);
     }
     private void footer(){TextView t=text("RaSaSeR APPS & TECHNOLOGY",12,MUTED);t.setGravity(Gravity.CENTER);body.addView(t);}
     private void chooseLanguage(){
-        new AlertDialog.Builder(this).setTitle(R.string.language).setItems(NAMES,(d,i)->{
-            cancelJob();prefs().edit().putString("language",LANGS[i]).apply();
-            if(Build.VERSION.SDK_INT>=33){getSystemService(LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(LANGS[i]));}
-            else recreate();
-        }).show();
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(12),dp(6),dp(12),dp(10));panel.setBackgroundColor(BG);
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.language).setView(scroll).setNegativeButton(R.string.cancel,null).create();
+        String current=getResources().getConfiguration().getLocales().get(0).getLanguage();
+        for(int i=0;i<LANGS.length;i++){
+            final int index=i;
+            Button choice=button(FLAGS[i]+"   "+NAMES[i]+(LANGS[i].equals(current)?"  ✓":""),()->{
+                dialog.dismiss();if(LANGS[index].equals(current))return;
+                cancelJob();prefs().edit().putString("language",LANGS[index]).apply();
+                if(Build.VERSION.SDK_INT>=33)getSystemService(LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(LANGS[index]));else recreate();
+            });
+            choice.setTextSize(19);choice.setMinHeight(dp(62));choice.setBackground(raised(LANGS[i].equals(current)));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(4),dp(4),dp(4),dp(6));panel.addView(choice,p);
+        }
+        dialog.show();
     }
+
     private boolean has(String p){return checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
     private boolean fullMedia(){return Build.VERSION.SDK_INT>=33?has(Manifest.permission.READ_MEDIA_IMAGES)&&has(Manifest.permission.READ_MEDIA_VIDEO)&&has(Manifest.permission.READ_MEDIA_AUDIO):has(Manifest.permission.READ_EXTERNAL_STORAGE);}
     private boolean anyMedia(){
@@ -161,7 +190,7 @@ public final class MainActivity extends Activity {
         super.onActivityResult(req,result,data);
         if(req==51){bulkPending=false;if(bulkQueue==null){trashCenter();return;}if(result==RESULT_OK){bulkApproved+=bulkCurrent;nextBulk();}else finishBulk();return;}
         if(req==14){if(setupStep>=0)continueSetup();else home();return;}
-        if(req==15){if(result==RESULT_OK)toast(R.string.cache_system_done);else toast(R.string.cache_system_cancel);scanUnified();return;}
+        if(req==15){cacheBusy=false;refreshCacheResult(result==RESULT_OK,true);return;}
         if(req==13&&setupStep>=0){continueSetup();return;}
         if(req==11&&setupStep>=0){if(result==RESULT_OK&&data!=null&&data.getData()!=null)saveSetupFolder(data.getData(),data.getFlags());continueSetup();return;}
         if(req==41||req==42){filePickerResult(req,result,data);return;}
@@ -350,8 +379,9 @@ public final class MainActivity extends Activity {
     }
     private void appList(int page){
         screen();backRoute=this::home;body.addView(text(getString(cacheOnly?R.string.cache_label:R.string.apps),22,GREEN));
-        long cache=0;int known=0;for(UnifiedScan.App app:unified.apps)if(app.cache>=0){cache+=app.cache;known++;}
-        body.addView(text(getString(R.string.cache_label)+": "+(known>0?size(cache):getString(R.string.unknown)),15,MUTED));
+        CacheReport.Totals totals=CacheReport.totals(unified.apps);
+        body.addView(text(getString(R.string.cache_label)+": "+(totals.known>0?size(totals.total):getString(R.string.unknown)),15,MUTED));
+        if(cacheOnly){body.addView(text(getString(R.string.cache_external)+": "+(totals.externalKnown>0?size(totals.external):getString(R.string.unknown)),14,GREEN));label(R.string.cache_explain);}
         CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size());body.addView(all);
         TextView count=text(getString(R.string.file_select)+": "+selectedApps.size(),14,GREEN);body.addView(count);
         action(cacheOnly?R.string.cache_clean_selected:R.string.app_manage_selected,()->{
@@ -370,7 +400,7 @@ public final class MainActivity extends Activity {
             CheckBox check=new CheckBox(this);check.setContentDescription(app.name);check.setChecked(selectedApps.containsKey(app.pkg));row.addView(check);checks.add(check);
             ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(app.pkg));}catch(Exception ignored){}
             row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));
-            Button v=button(app.name+" · "+size(app.bytes)+"\n"+getString(R.string.cache_label)+": "+size(app.cache),()->{if(cacheOnly)check.setChecked(!check.isChecked());else openAppDetails(app);});row.addView(v,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
+            Button v=button(app.name+" · "+size(app.bytes)+"\n"+getString(R.string.cache_label)+": "+size(app.cache)+(cacheOnly&&app.external>=0?"\n"+getString(R.string.cache_external)+": "+size(app.external):""),()->{if(cacheOnly)check.setChecked(!check.isChecked());else openAppDetails(app);});row.addView(v,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
             check.setOnCheckedChangeListener((view,on)->{
                 if(on)selectedApps.put(app.pkg,app);else selectedApps.remove(app.pkg);
                 count.setText(getString(R.string.file_select)+": "+selectedApps.size());
@@ -397,17 +427,52 @@ public final class MainActivity extends Activity {
     }
     private void confirmSystemCaches(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(cacheBusy){toast(R.string.bulk_busy);return;}
         if(Build.VERSION.SDK_INT<30||!SharedStorage.allowed()){
             new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_grant_needed)
-              .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.shared_access,(d,w)->requestSharedAccess()).show();return;
+              .setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.own_cache_clean,(d,w)->confirmOwnCache())
+              .setPositiveButton(R.string.shared_access,(d,w)->requestSharedAccess()).show();return;
         }
-        new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_all_note)
+        new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_explain_confirm)
           .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
-              if(!PremiumAccess.allowed(this)||!SharedStorage.allowed())return;
-              try{startActivityForResult(new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE),15);}
-              catch(Exception e){toast(R.string.cache_os_unavailable);}
+              if(!PremiumAccess.allowed(this)||!SharedStorage.allowed()||cacheBusy)return;
+              cacheBusy=true;cancelJob();int token=generation;screen();label(R.string.cache_measuring);
+              job=worker.submit(()->{
+                  try{
+                      List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                      runOnUiThread(()->{
+                          if(token!=generation||isDestroyed()||isFinishing()||!PremiumAccess.allowed(this)||!SharedStorage.allowed()){cacheBusy=false;return;}
+                          beforeCache=before;
+                          try{startActivityForResult(new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE),15);}
+                          catch(Exception e){cacheBusy=false;toast(R.string.cache_os_unavailable);home();}
+                      });
+                  }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
+              });
           }).show();
     }
+    private void refreshCacheResult(boolean approved,boolean system){
+        final List<UnifiedScan.App> before=new ArrayList<>(beforeCache);beforeCache=Collections.emptyList();
+        cancelJob();int token=generation;screen();label(R.string.cache_measuring);cacheBusy=true;
+        job=worker.submit(()->{
+            try{
+                if(approved&&system&&PremiumAccess.allowed(this))SharedStorage.cleanOwn(this,()->Thread.currentThread().isInterrupted());
+                List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                CacheReport.Totals totals=CacheReport.totals(after);long reduction=CacheReport.reduction(before,after);
+                runOnUiThread(()->{
+                    cacheBusy=false;if(token!=generation||isDestroyed()||isFinishing())return;
+                    if(unified!=null&&unified.sources.contains("primary")){unified.apps.clear();unified.apps.addAll(after);}
+                    home();
+                    String report=getString(system?(approved?R.string.cache_external_result:R.string.cache_system_cancel):R.string.cache_local_result)
+                        +"\n\n"+getString(R.string.cache_label)+": "+(totals.known>0?size(totals.total):getString(R.string.unknown))
+                        +"\n"+getString(R.string.cache_external)+": "+(totals.externalKnown>0?size(totals.external):getString(R.string.unknown))
+                        +"\n"+getString(R.string.cache_net_reduction)+": "+(reduction>=0?size(reduction):getString(R.string.unknown))
+                        +"\n\n"+getString(R.string.cache_explain);
+                    new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(report).setPositiveButton(android.R.string.ok,null).show();
+                });
+            }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
+        });
+    }
+
     private void systemStorage(){
         try{startActivity(new Intent(android.os.storage.StorageManager.ACTION_MANAGE_STORAGE));}
         catch(Exception e){try{startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));}catch(Exception ignored){error();}}
@@ -426,8 +491,9 @@ public final class MainActivity extends Activity {
           .setPositiveButton(android.R.string.ok,(d,w)->{
             if(!PremiumAccess.allowed(this))return;
             int token=generation;worker.submit(()->{
+                List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
                 long freed=SharedStorage.cleanOwn(this,()->Thread.currentThread().isInterrupted()||!PremiumAccess.allowed(this));
-                final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed())Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();});
+                final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed()){beforeCache=before;Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();refreshCacheResult(true,false);}});
             });
           }).show();
     }
@@ -605,7 +671,7 @@ public final class MainActivity extends Activity {
         boolean owner=PremiumAccess.owner(this);int days=PremiumAccess.days(this);
         Button status=button(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),this::premiumDialog);
         status.setTextColor(GREEN);status.setMinHeight(dp(48));
-        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);statusParams.topMargin=dp(10);body.addView(status,statusParams);action(R.string.promo_code,this::premiumDialog);
+        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);statusParams.topMargin=dp(10);body.addView(status,statusParams);action(R.string.promo_code,this::premiumDialog);action(R.string.widget_add,this::pinQuickWidget);
         dashSection(R.string.dash_clean,
             tile(R.string.clean_review,R.drawable.dash_clean,true,()->{if(unified!=null)quickClean();else scanUnified();}),
             tile(R.string.media_review,R.drawable.dash_media,true,this::scanMediaReview),
@@ -1392,5 +1458,5 @@ public final class MainActivity extends Activity {
         }catch(Exception e){label(R.string.error);}
         action(R.string.back,this::home);footer();
     }
-    @Override public void onBackPressed(){if(bulkPending||bulkQueue!=null){toast(R.string.bulk_busy);return;}Runnable route=backRoute;cancelJob();if(route!=null){route.run();return;}if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(cacheBusy||bulkPending||bulkQueue!=null){toast(R.string.bulk_busy);return;}Runnable route=backRoute;cancelJob();if(route!=null){route.run();return;}if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
 }

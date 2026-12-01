@@ -244,11 +244,21 @@
     <string name="shared_legacy" formatted="false">Diese Android-Version unterstützt den Zugriff auf alle Dateien nicht.</string>
     <string name="shared_scope" formatted="false">Nur zugängliche gemeinsame Dateien; geschützte und unlesbare Bereiche ausgeschlossen.</string>
     <string name="direct_readonly" formatted="false">Diese automatisch gefundene Datei ist in dieser Version nur lesbar. Autorisierte Ordnervorgänge bleiben verfügbar.</string>
-    <string name="cache_all_system" formatted="false">Alle App-Caches leeren</string>
+    <string name="cache_all_system" formatted="false">Externe App-Caches leeren</string>
     <string name="cache_all_note" formatted="false">Android fragt nach Bestätigung zum Leeren der Caches des gesamten Geräts. Zwischenspeicher können entfernt werden; Akku- und Datenverbrauch können steigen.</string>
     <string name="cache_grant_needed" formatted="false">Geräteweite Cache-Bereinigung benötigt Android 11+ und Zugriff auf alle Dateien.</string>
     <string name="cache_selected_unavailable" formatted="false">Android erlaubt kein direktes Löschen ausgewählter fremder privater Caches. Bei Bedarf die systemweite Aktion verwenden.</string>
     <string name="cache_os_unavailable" formatted="false">Dieses Gerät bietet die System-Cache-Aktion nicht an.</string>
     <string name="cache_system_done" formatted="false">Android meldet abgeschlossene Cache-Bereinigung.</string>
     <string name="cache_system_cancel" formatted="false">System-Cache-Bereinigung abgebrochen oder fehlgeschlagen.</string>
+    <string name="widget_quick_clean" formatted="false">Schnellreinigung</string>
+    <string name="widget_add" formatted="false">Schnellreinigungs-Widget hinzufügen</string>
+    <string name="widget_manual" formatted="false">ARINMAX im Widget-Menü des Startbildschirms hinzufügen.</string>
+    <string name="cache_external" formatted="false">Externer Cache</string>
+    <string name="cache_explain" formatted="false">Der Gesamtcache enthält geschützten internen Cache. Android kann Cache neu erstellen; externe Reinigung löscht nicht den gesamten internen Cache.</string>
+    <string name="cache_explain_confirm" formatted="false">Android bestätigt das Leeren externer App-Caches. Danach bereinigt ARINMAX eigene alte temporäre Exporte. Geschützte interne Caches bleiben eingeschränkt.</string>
+    <string name="cache_measuring" formatted="false">Cache wird gemessen…</string>
+    <string name="cache_external_result" formatted="false">Android meldet die externe Cache-Bereinigung als abgeschlossen.</string>
+    <string name="cache_local_result" formatted="false">ARINMAX-Temporärbereinigung abgeschlossen.</string>
+    <string name="cache_net_reduction" formatted="false">Gemessene Netto-Cache-Abnahme</string>
 </resources>
