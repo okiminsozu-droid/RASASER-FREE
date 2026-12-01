@@ -75,13 +75,14 @@ class MainActivity : Activity() {
     private var classifiedUri:Uri?=null
     private var lastToolAudio:Boolean?=null
     private val uiPrefs by lazy {getSharedPreferences("player_ui",MODE_PRIVATE)}
+    private var landscapeHideArmed=false
     private val hideLandscapeControls=Runnable {
+        landscapeHideArmed=false
         if(landscapeLayout&&!audioOnly&&!dragging&&playback?.playing()==true&&!locked&&!fullscreen&&!isInPictureInPictureMode){
             landscapeControls=false;applyChrome()
         }
     }
     private lateinit var brandHeader:LinearLayout
-    private lateinit var quickLibrary:LinearLayout
     private lateinit var brandFooter:TextView
     private lateinit var idleLogo:ImageView
     private lateinit var root: LinearLayout
@@ -154,6 +155,7 @@ class MainActivity : Activity() {
                 electric.visibility=if(uri!=null&&audioOnly&&uiPrefs.getBoolean("electric",true)&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
                 electric.setPlaying(electric.visibility==View.VISIBLE&&service.playing())
                 if(lastToolAudio!=audioOnly){lastToolAudio=audioOnly;rebuildTools()}
+                if(landscapeLayout&&!audioOnly&&uri!=null&&landscapeControls&&service.playing()&&!landscapeHideArmed&&!dragging)armLandscapeHide()
                 trackClock.text=formatTime(position())+" / "+formatTime(duration())
                 val engine=when(service.engine){0->"Media3";1->"VLC HW";else->"VLC SW"}
                 val remaining=service.sleepRemaining()
@@ -187,13 +189,6 @@ class MainActivity : Activity() {
         button(source,loc("Video")) { library(true) }
         button(source,"SD / USB"){fileManager.browse()}
         root.addView(source)
-        val libraryRow = LinearLayout(this)
-        button(libraryRow,loc("♥ Favoriler")) { showSaved(local.favorites(),loc("Favoriler")) }
-        button(libraryRow,loc("Listeler / Lists")) { showPlaylists() }
-        button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) loc("Favoriye eklendi") else loc("Favoriden çıkarıldı")) } }
-        button(libraryRow,loc("🔒 Kasa")){vault.open()}
-        quickLibrary=libraryRow
-        // Library actions are now in the single settings panel, not a second permanent row.
         status = TextView(this).apply { setTextColor(0xFF67E8F9.toInt()); text = loc("TINIMAX • Offline"); gravity = 17; textSize=12f;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;setPadding(dp(8),dp(3),dp(8),dp(3)) }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -233,7 +228,7 @@ class MainActivity : Activity() {
         root.addView(video, LinearLayout.LayoutParams(-1,0,1f))
         controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         seek = SeekBar(this).apply { max = 1000; setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
-            override fun onStartTrackingTouch(s: SeekBar) { dragging = true;handler.removeCallbacks(hideLandscapeControls) }
+            override fun onStartTrackingTouch(s: SeekBar) { dragging = true;handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false }
             override fun onStopTrackingTouch(s: SeekBar) { if(duration()>0) seekTo(duration()*s.progress/1000); dragging=false;armLandscapeHide() }
             override fun onProgressChanged(s: SeekBar,p:Int,user:Boolean) {}
         }) }
@@ -383,14 +378,16 @@ class MainActivity : Activity() {
             }
         }
         val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
-        dialog=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
-        dialog.setOnDismissListener{armLandscapeHide()}
-        dialog.show()
-        dialog.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
+        val popup=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
+        dialog=popup
+        popup.setOnDismissListener{armLandscapeHide()}
+        popup.show()
+        popup.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
     }
     private fun armLandscapeHide(){
         handler.removeCallbacks(hideLandscapeControls)
-        if(landscapeLayout&&!audioOnly&&active!=null&&landscapeControls)handler.postDelayed(hideLandscapeControls,4000)
+        landscapeHideArmed=landscapeLayout&&!audioOnly&&active!=null&&landscapeControls
+        if(landscapeHideArmed)handler.postDelayed(hideLandscapeControls,4000)
     }
     private fun updateResponsiveLayout(){
         if(!::brandFooter.isInitialized||root.width<=0||root.height<=0)return
@@ -632,6 +629,7 @@ class MainActivity : Activity() {
     override fun onBackPressed(){
         if(locked)setLocked(false)
         else if(fullscreen)toggleFullscreen()
+        else if(landscapeLayout&&!landscapeControls){landscapeControls=true;applyChrome();armLandscapeHide()}
         else super.onBackPressed()
     }
     private fun videoOptions(){
@@ -879,7 +877,7 @@ class MainActivity : Activity() {
     override fun onStop(){
         vault.lock()
         electric.setPlaying(false)
-        handler.removeCallbacks(hideLandscapeControls)
+        handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false
         handler.removeCallbacks(tick)
         if(bound){playback?.detach();unbindService(connection);bound=false;playback=null}
         super.onStop()
