@@ -25,7 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
-    private boolean atHome=false,trashPending=false,restorePending=false;
+    private boolean atHome=false,trashPending=false,restorePending=false,trashLaunched=false;
     private boolean premiumDialogOpen=false,activating=false,advancedScreen=false;
     private final Handler premiumHandler=new Handler(Looper.getMainLooper());
     private final Runnable premiumTick=new Runnable(){public void run(){if(advancedScreen&&!PremiumAccess.allowed(MainActivity.this)){cancelJob();home();toast(R.string.trial_expired);}premiumHandler.postDelayed(this,60000L);}};
@@ -43,11 +43,11 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         PremiumAccess.days(this);
-        if(state!=null){trashPending=state.getBoolean("trashPending");restorePending=state.getBoolean("restorePending");}
+        if(state!=null){trashPending=state.getBoolean("trashPending");trashLaunched=trashPending;restorePending=state.getBoolean("restorePending");}
         setup=state!=null?state.getBoolean("setup"):!prefs().getBoolean("setup_done",false);
         if(setup)showSetup();else home();
     }
-    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashPending);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
+    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashLaunched);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
     @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();super.onDestroy();}
@@ -120,7 +120,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
-        if(req==30){trashPending=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
+        if(req==30){trashPending=false;trashLaunched=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
         if(req!=11||result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri u=data.getData();
         if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())){toast(R.string.local_only);return;}
@@ -305,7 +305,7 @@ public final class MainActivity extends Activity {
                     runOnUiThread(()->{
                         if(isDestroyed()||isFinishing()||token!=generation){trashPending=false;return;}
                         if(!restore&&!PremiumAccess.allowed(this)){trashPending=false;premiumDialog();return;}
-                        try{startIntentSenderForResult(request.getIntentSender(),30,null,0,0,0);}catch(Exception e){trashPending=false;toast(R.string.trash_changed);}
+                        try{startIntentSenderForResult(request.getIntentSender(),30,null,0,0,0);trashLaunched=true;}catch(Exception e){trashPending=false;trashLaunched=false;toast(R.string.trash_changed);}
                     });
                 }catch(Exception e){runOnUiThread(()->{trashPending=false;if(!isDestroyed())toast(R.string.trash_changed);});}
             });
