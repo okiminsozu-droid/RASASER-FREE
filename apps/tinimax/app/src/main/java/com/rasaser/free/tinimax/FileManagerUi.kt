@@ -119,17 +119,17 @@ class FileManagerUi(private val activity:Activity,
         AlertDialog.Builder(activity).setTitle("Sil / Delete").setMessage("Bu dosya kalıcı olarak silinsin mi? / Permanently delete this file?")
             .setNegativeButton("İptal / Cancel",null).setPositiveButton("Sil / Delete"){_,_->stop(uri);performDelete(uri,back,true)}.show()
     }
-    private fun performDelete(uri:Uri,back:(()->Unit)?,ask:Boolean){
-        task({files.delete(uri)},{changed(uri,null);toast("Silindi / Deleted");back?.invoke()},{error->
+    private fun performDelete(uri:Uri,back:(()->Unit)?,ask:Boolean,replacement:Uri?=null){
+        task({files.delete(uri)},{changed(uri,replacement);toast("Silindi / Deleted");back?.invoke()},{error->
             if(ask&&error is SecurityException&&uri.authority=="media"){
                 if(Build.VERSION.SDK_INT>=30){
                     val action=runCatching{MediaStore.createDeleteRequest(activity.contentResolver,listOf(uri))}.getOrNull()
                     if(action!=null){
-                        approvedDelete={changed(uri,null);toast("Silindi / Deleted");back?.invoke()}
+                        approvedDelete={changed(uri,replacement);toast("Silindi / Deleted");back?.invoke()}
                         request(action,44)
                     }else toast("Delete permission unavailable")
                 }else if(Build.VERSION.SDK_INT==29&&error is RecoverableSecurityException){
-                    retry={performDelete(uri,back,false)};request(error.userAction.actionIntent,43)
+                    retry={performDelete(uri,back,false,replacement)};request(error.userAction.actionIntent,43)
                 }else toast("Delete permission unavailable")
             }else toast(error.message?:"Delete failed")
         })
@@ -157,7 +157,7 @@ class FileManagerUi(private val activity:Activity,
                 AlertDialog.Builder(activity).setTitle("Taşıma / Move")
                     .setMessage("Kopya SHA-256 ile doğrulandı. Taşımayı tamamlamak için kaynak dosyayı silmek ister misiniz? / Verified copy exists. Delete original to finish move?")
                     .setNegativeButton("İki kopyayı koru / Keep both",null)
-                    .setPositiveButton("Kaynağı sil / Delete source"){_,_->stop(source);performDelete(source,{changed(source,destination)},true)}.show()
+                    .setPositiveButton("Kaynağı sil / Delete source"){_,_->stop(source);performDelete(source,null,true,destination)}.show()
             })
         }
     }
