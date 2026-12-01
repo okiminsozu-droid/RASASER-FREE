@@ -284,6 +284,7 @@ class MainActivity : Activity() {
     }
     override fun onStart(){
         super.onStart()
+        refreshPremium()
         if(!bound)bound=bindService(Intent(this,PlaybackService::class.java),connection,Context.BIND_AUTO_CREATE)
         handler.removeCallbacks(tick);handler.post(tick)
     }
@@ -343,7 +344,7 @@ class MainActivity : Activity() {
         Tool("widget","▦",loc("Widget tema / Theme")){widgetTheme()},
         Tool("language","◎",loc("Language")){selectLanguage()}
     )
-    private fun isPremium(tool:Tool)=tool.id in setOf("eq","shuffle","repeat","sleep","audio_sync","music_speed","electric","speed","ab","pip","mirror","night","frame","brightness","video_audio","playlist_add","file_actions","widget")
+    private fun isPremium(tool:Tool)=tool.id in setOf("eq","shuffle","repeat","sleep","audio_sync","music_speed","electric","speed","ab","pip","mirror","night","frame","video_audio","playlist_add","file_actions","widget")
     private fun selected(tool:Tool):Boolean=when(tool.id){
         "eq"->playback?.sound?.enabled==true
         "shuffle"->playback?.queue?.shuffled==true
@@ -373,6 +374,7 @@ class MainActivity : Activity() {
         refreshPremium()
         if(isPremium(tool)&&!premiumAllowed){premiumDialog();return}
         tool.action()
+        handler.post{if(!isDestroyed&&!settingsOpen)rebuildTools()}
     }
     private fun rebuildTools(){
         if(!::toolsRow.isInitialized)return
@@ -441,7 +443,7 @@ class MainActivity : Activity() {
                 val result=OwnerPremium.redeem(app,code)
                 runOnUiThread{
                     if(!isDestroyed&&!isFinishing){
-                        refreshPremium()
+                        refreshPremium();playback?.refreshPremiumAccess()
                         if(dialog.isShowing){
                             input.text.clear();input.isEnabled=true;button.isEnabled=true
                             notice.text=loc(if(result.granted)"Premium active" else result.message)
@@ -755,8 +757,8 @@ class MainActivity : Activity() {
                         if(saved!=null&&n==0)subtitleResult(14,Uri.parse(saved))
                         else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),14)
                     }.show()}
-                3->subtitleSync()
-                4->subtitleAppearance()
+                3->{refreshPremium();if(premiumAllowed)subtitleSync()else premiumDialog()}
+                4->{refreshPremium();if(premiumAllowed)subtitleAppearance()else premiumDialog()}
             }
         }.show()
     }
