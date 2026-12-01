@@ -154,6 +154,11 @@ class PlaybackService : Service() {
         }
         publish(true)
     }
+    fun refreshLanguage(){
+        val manager=getSystemService(NotificationManager::class.java)
+        manager?.createNotificationChannel(NotificationChannel(CHANNEL,loc("TINIMAX playback"),NotificationManager.IMPORTANCE_LOW))
+        publish(true)
+    }
     fun isPrivate(uri:Uri?=active)=uri?.authority==packageName+".vault"
     fun stopPrivate(){if(isPrivate())stopPlayback()}
     fun stopIfActive(uri:Uri){if(active==uri)stopPlayback()}
