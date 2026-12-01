@@ -50,6 +50,16 @@ import org.videolan.libvlc.util.VLCVideoLayout
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class MainActivity : Activity() {
+    private fun loc(key:String)=UiLanguage.text(this,key)
+    override fun attachBaseContext(base:Context){super.attachBaseContext(UiLanguage.localized(base))}
+    private fun selectLanguage(){
+        val options=listOf(loc("System language"))+UiLanguage.names
+        val selected=UiLanguage.codes.indexOf(UiLanguage.selected(this))+1
+        AlertDialog.Builder(this).setTitle(loc("Language")).setSingleChoiceItems(options.toTypedArray(),selected){dialog,index->
+            val code=if(index==0)"" else UiLanguage.codes[index-1]
+            UiLanguage.set(this,code);WidgetState.refresh(this);dialog.dismiss();recreate()
+        }.setNegativeButton(loc("Kapat / Close"),null).show()
+    }
     private lateinit var root: LinearLayout
     private lateinit var video: FrameLayout
     private lateinit var exoView: PlayerView
@@ -108,7 +118,7 @@ class MainActivity : Activity() {
                 val uri=service.active
                 val engine=when(service.engine){0->"Media3";1->"VLC HW";else->"VLC SW"}
                 val remaining=service.sleepRemaining()
-                val label=if(uri==null)"TINIMAX • Offline" else engine+" • "+service.title(uri)+"  "+formatTime(position())+" / "+formatTime(duration())
+                val label=if(uri==null)loc("TINIMAX • Offline") else engine+" • "+service.title(uri)+"  "+formatTime(position())+" / "+formatTime(duration())
                 status.text=label+(if(remaining>0)"  ⏱ "+formatTime(remaining) else "")+(if(service.message.isNotBlank())"\n"+service.message else "")
             }
             if(service!=null && lastVisualEngine!=service.engine){lastVisualEngine=service.engine;applyTransform();applyFit()}
@@ -122,22 +132,22 @@ class MainActivity : Activity() {
         val title = TextView(this).apply { text = "TINIMAX"; textSize = 28f; gravity = 17; setTextColor(Color.CYAN) }
         root.addView(title)
         root.addView(TextView(this).apply {
-            text = if (resources.configuration.locales[0].language == "tr") "Gördüklerin ve duydukların ruhunu etkiler." else "What you see and hear affects your soul."
+            text = loc("Gördüklerin ve duydukların ruhunu etkiler.")
             gravity = 17; setTextColor(Color.WHITE)
         })
         val source = LinearLayout(this)
-        button(source,"Dosya / File") { openFile() }
-        button(source,"Müzik / Music") { library(false) }
-        button(source,"Video") { library(true) }
+        button(source,loc("Dosya / File")) { openFile() }
+        button(source,loc("Müzik / Music")) { library(false) }
+        button(source,loc("Video")) { library(true) }
         button(source,"SD / USB"){fileManager.browse()}
         root.addView(source)
         val libraryRow = LinearLayout(this)
-        button(libraryRow,"♥ Favoriler") { showSaved(local.favorites(),"Favoriler") }
-        button(libraryRow,"Listeler / Lists") { showPlaylists() }
-        button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) "Favoriye eklendi" else "Favoriden çıkarıldı") } }
-        button(libraryRow,"🔒 Kasa"){vault.open()}
+        button(libraryRow,loc("♥ Favoriler")) { showSaved(local.favorites(),loc("Favoriler")) }
+        button(libraryRow,loc("Listeler / Lists")) { showPlaylists() }
+        button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) loc("Favoriye eklendi") else loc("Favoriden çıkarıldı")) } }
+        button(libraryRow,loc("🔒 Kasa")){vault.open()}
         root.addView(libraryRow)
-        status = TextView(this).apply { setTextColor(Color.CYAN); text = "TINIMAX • Offline"; gravity = 17 }
+        status = TextView(this).apply { setTextColor(Color.CYAN); text = loc("TINIMAX • Offline"); gravity = 17 }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         pictureLayer=FrameLayout(this).apply{clipChildren=true;clipToPadding=true}
@@ -148,7 +158,7 @@ class MainActivity : Activity() {
         video.addView(pictureLayer,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
         shade=View(this).apply{setBackgroundColor(0x55000000);visibility=View.GONE}
         video.addView(shade,FrameLayout.LayoutParams(-1,-1))
-        val touch=View(this).apply{contentDescription="Video gestures"}
+        val touch=View(this).apply{contentDescription=loc("Video gestures")}
         video.addView(touch,FrameLayout.LayoutParams(-1,-1))
         touch.setOnTouchListener(VideoGestures(this,object:VideoGestures.Actions{
             override fun position()=this@MainActivity.position()
@@ -166,7 +176,7 @@ class MainActivity : Activity() {
         }))
         feedbackLabel=TextView(this).apply{setTextColor(Color.WHITE);setBackgroundColor(0xCC161B2B.toInt());textSize=20f;gravity=Gravity.CENTER;setPadding(24,14,24,14);visibility=View.GONE}
         video.addView(feedbackLabel,FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
-        unlock=Button(this).apply{text="🔒 Kilidi aç / Unlock";visibility=View.GONE;setOnClickListener{setLocked(false)}}
+        unlock=Button(this).apply{text=loc("🔒 Kilidi aç / Unlock");visibility=View.GONE;setOnClickListener{setLocked(false)}}
         video.addView(unlock,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END))
         video.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol||b-t!=ob-ot)applyFit()}
         root.addView(video, LinearLayout.LayoutParams(-1,0,1f))
@@ -184,30 +194,32 @@ class MainActivity : Activity() {
         button(row,"PiP"){ if(active!=null && playback?.isPrivate()!=true) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build()) } }
         controls.addView(row)
         val row2 = LinearLayout(this)
-        button(row2,"Motor"){ selectEngine() }
-        button(row2,"Hız / Speed"){ selectSpeed() }
+        button(row2,loc("Motor")){ selectEngine() }
+        button(row2,loc("Hız / Speed")){ selectSpeed() }
         button(row2,"A-B"){ loopPoint() }
-        button(row2,"Fit"){ selectFit() }
+        button(row2,loc("Fit")){ selectFit() }
         controls.addView(row2)
         val queueRow = LinearLayout(this)
         button(queueRow,"|◀"){ playback?.previous() }
         button(queueRow,"▶|"){ playback?.next() }
-        button(queueRow,"Karıştır"){ playback?.queue?.let{it.toggleShuffle();toast(if(it.shuffled) "Shuffle ON" else "Shuffle OFF")} }
-        button(queueRow,"Tekrar"){ playback?.queue?.let{it.cycleRepeat();toast("Repeat: "+it.repeat.name)} }
-        button(queueRow,"Liste +"){ addPlaylist() }
+        button(queueRow,loc("Karıştır")){ playback?.queue?.let{it.toggleShuffle();toast(if(it.shuffled) loc("Shuffle ON") else loc("Shuffle OFF"))} }
+        button(queueRow,loc("Tekrar")){ playback?.queue?.let{it.cycleRepeat();toast(loc("Repeat: ")+loc(it.repeat.name))} }
+        button(queueRow,loc("Liste +")){ addPlaylist() }
         controls.addView(queueRow)
         val sleepRow=LinearLayout(this)
-        button(sleepRow,"⏱ Uyku / Sleep"){selectSleep()}
-        button(sleepRow,"Video ayarları"){videoOptions()}
-        button(sleepRow,"♪ Ses / Sound"){soundOptions()}
+        button(sleepRow,loc("⏱ Uyku / Sleep")){selectSleep()}
+        button(sleepRow,loc("Video ayarları")){videoOptions()}
+        button(sleepRow,loc("♪ Ses / Sound")){soundOptions()}
         button(sleepRow,"CC"){subtitleOptions()}
         controls.addView(sleepRow)
         val fileRow=LinearLayout(this)
-        button(fileRow,"Dosya işlemleri / File actions"){active?.let{fileManager.menu(it)}?:toast("Önce medya seç / Select media")}
-        button(fileRow,"Widget"){widgetTheme()}
+        button(fileRow,loc("Dosya işlemleri / File actions")){active?.let{fileManager.menu(it)}?:toast(loc("Önce medya seç / Select media"))}
+        button(fileRow,loc("Widget")){widgetTheme()}
+        button(fileRow,"🌐 "+loc("Language")){selectLanguage()}
         controls.addView(fileRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
+        root.layoutDirection=if(UiLanguage.code(this)=="ar")View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         setContentView(root)
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
@@ -256,7 +268,7 @@ class MainActivity : Activity() {
                     scanner.execute{
                         val saved=runCatching{contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}==true}.getOrDefault(false)
                         bitmap.recycle()
-                        runOnUiThread{if(!isDestroyed)toast(if(saved)"Kare kaydedildi / Saved" else "Kayıt başarısız / Save failed")}
+                        runOnUiThread{if(!isDestroyed)toast(if(saved)loc("Kare kaydedildi / Saved") else loc("Kayıt başarısız / Save failed"))}
                     }
                 }else bitmap.recycle()
             }
@@ -274,13 +286,13 @@ class MainActivity : Activity() {
             requestedVideo=isVideo; requestPermissions(arrayOf(permission),11); return
         }
         val generation=++scanGeneration
-        status.text="Medya taranıyor / Scanning"
+        status.text=loc("Medya taranıyor / Scanning")
         scanner.execute {
             val result=runCatching { local.scan(isVideo) }
             runOnUiThread {
                 if (!isFinishing && !isDestroyed && generation==scanGeneration) {
-                    status.text=active?.let { name(it) } ?: "TINIMAX • Offline"
-                    result.onSuccess { items -> showLibrary(items,if(isVideo) "Video" else "Müzik / Music") }
+                    status.text=active?.let { name(it) } ?: loc("TINIMAX • Offline")
+                    result.onSuccess { items -> showLibrary(items,if(isVideo) loc("Video") else loc("Müzik / Music")) }
                         .onFailure { toast("Media access: "+it.message) }
                 }
             }
@@ -288,15 +300,15 @@ class MainActivity : Activity() {
     }
     private fun toast(text: String) = Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
     private fun showLibrary(items: List<LocalMedia>, title: String) {
-        if(items.isEmpty()) { toast("Medya yok / No media"); return }
+        if(items.isEmpty()) { toast(loc("Medya yok / No media")); return }
         val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(16,8,16,8) }
-        val search=EditText(this).apply { hint="Ara / Search"; setSingleLine() }
+        val search=EditText(this).apply { hint=loc("Ara / Search"); setSingleLine() }
         val folders=Spinner(this)
-        val folderNames=listOf("Tümü / All")+items.map { it.folder }.distinct().sorted()
+        val folderNames=listOf(loc("Tümü / All"))+items.map { it.folder }.distinct().sorted()
         folders.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,folderNames)
         val list=ListView(this)
         val sort=Spinner(this)
-        sort.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,arrayOf("Ad A–Z / Name","Ad Z–A","En yeni / Newest","En eski / Oldest","En büyük / Largest","En uzun / Longest"))
+        sort.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,arrayOf(loc("Ad A–Z / Name"),loc("Ad Z–A"),loc("En yeni / Newest"),loc("En eski / Oldest"),loc("En büyük / Largest"),loc("En uzun / Longest")))
         panel.addView(search);panel.addView(folders);panel.addView(sort);panel.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         var filtered=items
         fun filter() {
@@ -313,7 +325,7 @@ class MainActivity : Activity() {
             }
             list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,filtered.map { it.name+"  ·  "+formatTime(it.duration)+"  ·  "+android.text.format.Formatter.formatFileSize(this,it.bytes) })
         }
-        val dialog=AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton("Kapat / Close",null).create()
+        val dialog=AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton(loc("Kapat / Close"),null).create()
         search.addTextChangedListener(object:TextWatcher {
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){filter()}
@@ -334,25 +346,25 @@ class MainActivity : Activity() {
         dialog.window?.setLayout(-1,(resources.displayMetrics.heightPixels*.75f).toInt())
     }
     private fun showSaved(uris:List<Uri>,title:String) {
-        if(uris.isEmpty()){toast("Liste boş / Empty");return}
-        AlertDialog.Builder(this).setTitle(title).setItems(uris.map { name(it) }.toTypedArray()){_,i->playback?.queue?.replace(uris,uris[i]);start(uris[i],false)}.setNegativeButton("Kapat / Close",null).show()
+        if(uris.isEmpty()){toast(loc("Liste boş / Empty"));return}
+        AlertDialog.Builder(this).setTitle(title).setItems(uris.map { name(it) }.toTypedArray()){_,i->playback?.queue?.replace(uris,uris[i]);start(uris[i],false)}.setNegativeButton(loc("Kapat / Close"),null).show()
     }
     private fun showPlaylists(){
         val names=local.playlists().keys.sorted()
-        if(names.isEmpty()){toast("Liste yok / No playlists");return}
-        AlertDialog.Builder(this).setTitle("Listeler / Playlists").setItems(names.toTypedArray()){_,i->
+        if(names.isEmpty()){toast(loc("Liste yok / No playlists"));return}
+        AlertDialog.Builder(this).setTitle(loc("Listeler / Playlists")).setItems(names.toTypedArray()){_,i->
             val n=names[i]
-            AlertDialog.Builder(this).setTitle(n).setItems(arrayOf("Oynat / Play","Sil / Delete")){_,action->
+            AlertDialog.Builder(this).setTitle(n).setItems(arrayOf(loc("Oynat / Play"),loc("Sil / Delete"))){_,action->
                 if(action==0)showSaved(local.playlists()[n].orEmpty(),n)
-                else AlertDialog.Builder(this).setMessage("Liste silinsin mi? / Delete playlist?").setPositiveButton("Sil / Delete"){_,_->local.deletePlaylist(n)}.setNegativeButton("İptal / Cancel",null).show()
+                else AlertDialog.Builder(this).setMessage(loc("Liste silinsin mi? / Delete playlist?")).setPositiveButton(loc("Sil / Delete")){_,_->local.deletePlaylist(n)}.setNegativeButton(loc("İptal / Cancel"),null).show()
             }.show()
         }.show()
     }
     private fun addPlaylist(){
         val uri=active?:return
-        if(uri.authority==packageName+".vault"){toast("Özel dosya / Private media");return}
-        val input=EditText(this).apply{hint="Liste adı / Playlist name";setSingleLine()}
-        AlertDialog.Builder(this).setTitle("Listeye ekle / Add to playlist").setView(input).setPositiveButton("Kaydet / Save"){_,_->if(input.text.isNotBlank()){local.addToPlaylist(input.text.toString(),uri);toast("Kaydedildi / Saved")}}.setNegativeButton("İptal / Cancel",null).show()
+        if(uri.authority==packageName+".vault"){toast(loc("Özel dosya / Private media"));return}
+        val input=EditText(this).apply{hint=loc("Liste adı / Playlist name");setSingleLine()}
+        AlertDialog.Builder(this).setTitle(loc("Listeye ekle / Add to playlist")).setView(input).setPositiveButton(loc("Kaydet / Save")){_,_->if(input.text.isNotBlank()){local.addToPlaylist(input.text.toString(),uri);toast(loc("Kaydedildi / Saved"))}}.setNegativeButton(loc("İptal / Cancel"),null).show()
     }
     private fun formatTime(ms:Long):String {val sec=ms.coerceAtLeast(0)/1000;return "%d:%02d".format(sec/60,sec%60)}
     override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray) {
@@ -361,7 +373,7 @@ class MainActivity : Activity() {
     }
     private fun name(uri:Uri):String = runCatching {
         contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull() ?: uri.lastPathSegment ?: "Media"
+    }.getOrNull() ?: uri.lastPathSegment ?: loc("Media")
     private fun start(uri:Uri,resetQueue:Boolean=true){
         val service=playback
         if(service==null){pendingUri=uri;return}
@@ -374,11 +386,11 @@ class MainActivity : Activity() {
     private fun seekTo(ms:Long){playback?.seekTo(ms)}
     private fun selectEngine(){
         if(active==null)return
-        AlertDialog.Builder(this).setTitle("Motor / Engine").setItems(arrayOf("Auto / Media3","LibVLC HW","LibVLC SW")){_,i->playback?.chooseEngine(i)}.show()
+        AlertDialog.Builder(this).setTitle(loc("Motor / Engine")).setItems(arrayOf(loc("Auto / Media3"),"LibVLC HW","LibVLC SW")){_,i->playback?.chooseEngine(i)}.show()
     }
     private fun selectSpeed(){
         val rates=floatArrayOf(.25f,.5f,.75f,1f,1.25f,1.5f,2f,3f,4f)
-        AlertDialog.Builder(this).setTitle("Speed").setItems(rates.map{it.toString()+"x"}.toTypedArray()){_,i->runCatching{playback?.changeSpeed(rates[i])}}.show()
+        AlertDialog.Builder(this).setTitle(loc("Speed")).setItems(rates.map{it.toString()+"x"}.toTypedArray()){_,i->runCatching{playback?.changeSpeed(rates[i])}}.show()
     }
     private fun loopPoint(){playback?.let{toast(it.loopPoint())}}
     private fun showFeedback(value:String){
@@ -386,9 +398,9 @@ class MainActivity : Activity() {
         handler.removeCallbacks(hideFeedback);handler.postDelayed(hideFeedback,1100)
     }
     private fun selectFit(){
-        AlertDialog.Builder(this).setTitle("Ekran oranı / Aspect ratio").setSingleChoiceItems(arrayOf("Sığdır / Fit","Kırp / Crop","Doldur / Fill","16:9","4:3"),fitMode){dialog,index->
+        AlertDialog.Builder(this).setTitle(loc("Ekran oranı / Aspect ratio")).setSingleChoiceItems(arrayOf(loc("Sığdır / Fit"),loc("Kırp / Crop"),loc("Doldur / Fill"),"16:9","4:3"),fitMode){dialog,index->
             fitMode=index;zoom=1f;applyFit();applyTransform();dialog.dismiss()
-        }.setNegativeButton("Kapat / Close",null).show()
+        }.setNegativeButton(loc("Kapat / Close"),null).show()
     }
     private fun applyFit(){
         if(!::pictureLayer.isInitialized)return
@@ -443,14 +455,14 @@ class MainActivity : Activity() {
         else super.onBackPressed()
     }
     private fun videoOptions(){
-        val labels=arrayOf("Tam ekran / Fullscreen","Aynala / Mirror","Yakınlaştırmayı sıfırla / Reset zoom","Ekranı kilitle / Lock","Gece modu / Night","Sessiz / Mute","Video karesi kaydet / Save frame","Ekran yönü / Orientation","Parlaklığı sıfırla / Reset brightness")
-        AlertDialog.Builder(this).setTitle("Video").setItems(labels){_,i->when(i){
+        val labels=arrayOf(loc("Tam ekran / Fullscreen"),loc("Aynala / Mirror"),loc("Yakınlaştırmayı sıfırla / Reset zoom"),loc("Ekranı kilitle / Lock"),loc("Gece modu / Night"),loc("Sessiz / Mute"),loc("Video karesi kaydet / Save frame"),loc("Ekran yönü / Orientation"),loc("Parlaklığı sıfırla / Reset brightness"))
+        AlertDialog.Builder(this).setTitle(loc("Video")).setItems(labels){_,i->when(i){
             0->toggleFullscreen()
-            1->{mirrored=!mirrored;applyTransform();showFeedback(if(mirrored)"Mirror ON" else "Mirror OFF")}
+            1->{mirrored=!mirrored;applyTransform();showFeedback(if(mirrored)loc("Mirror ON") else loc("Mirror OFF"))}
             2->{zoom=1f;applyTransform()}
             3->setLocked(true)
             4->{night=!night;shade.visibility=if(night)View.VISIBLE else View.GONE}
-            5->playback?.let{showFeedback(if(it.toggleMute())"Mute ON" else "Mute OFF")}
+            5->playback?.let{showFeedback(if(it.toggleMute())loc("Mute ON") else loc("Mute OFF"))}
             6->captureFrame()
             7->selectOrientation()
             8->{window.attributes=window.attributes.apply{screenBrightness=-1f}}
@@ -458,15 +470,15 @@ class MainActivity : Activity() {
     }
     private fun selectOrientation(){
         val values=intArrayOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
-        AlertDialog.Builder(this).setTitle("Ekran yönü / Orientation").setItems(arrayOf("Otomatik / Auto","Yatay / Landscape","Dikey / Portrait")){_,i->requestedOrientation=values[i]}.show()
+        AlertDialog.Builder(this).setTitle(loc("Ekran yönü / Orientation")).setItems(arrayOf(loc("Otomatik / Auto"),loc("Yatay / Landscape"),loc("Dikey / Portrait"))){_,i->requestedOrientation=values[i]}.show()
     }
     private fun captureFrame(){
-        if(playback?.isPrivate()==true){toast("Özel medya korunuyor / Private media protected");return}
-        if(active==null){toast("Video yok / No video");return}
+        if(playback?.isPrivate()==true){toast(loc("Özel medya korunuyor / Private media protected"));return}
+        if(active==null){toast(loc("Video yok / No video"));return}
         val surface=if(playback?.engine==0)exoView.videoSurfaceView else findSurface(vlcView)
-        if(surface==null||surface.width<=0||surface.height<=0){toast("Video karesi yok / No frame");return}
+        if(surface==null||surface.width<=0||surface.height<=0){toast(loc("Video karesi yok / No frame"));return}
         fun ready(bitmap:Bitmap?){
-            if(bitmap==null||isFinishing||isDestroyed){bitmap?.recycle();if(!isFinishing&&!isDestroyed)toast("Kare alınamadı / Capture failed");return}
+            if(bitmap==null||isFinishing||isDestroyed){bitmap?.recycle();if(!isFinishing&&!isDestroyed)toast(loc("Kare alınamadı / Capture failed"));return}
             pendingSnapshot?.recycle();pendingSnapshot=bitmap
             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{type="image/png";addCategory(Intent.CATEGORY_OPENABLE);putExtra(Intent.EXTRA_TITLE,"TINIMAX-"+System.currentTimeMillis()+".png")},12)
         }
@@ -483,15 +495,15 @@ class MainActivity : Activity() {
     }
     private fun subtitleOptions(){
         val service=playback?:return
-        if(service.isPrivate()){toast("Özel medya / Private media");return}
-        AlertDialog.Builder(this).setTitle("Altyazı / Subtitles").setItems(arrayOf("Altyazı dili / Track","Dosya aç / Open file","Klasörde eşleştir / Find in folder","Zaman kaydırma / Sync","Görünüm / Appearance")){_,i->
+        if(service.isPrivate()){toast(loc("Özel medya / Private media"));return}
+        AlertDialog.Builder(this).setTitle(loc("Altyazı / Subtitles")).setItems(arrayOf(loc("Altyazı dili / Track"),loc("Dosya aç / Open file"),loc("Klasörde eşleştir / Find in folder"),loc("Zaman kaydırma / Sync"),loc("Görünüm / Appearance"))){_,i->
             when(i){
-                0->{val choices=service.subtitleChoices();AlertDialog.Builder(this).setTitle("Subtitles").setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()}
-                1->{subtitleTarget=service.active;if(subtitleTarget==null){toast("Önce video seç / Select video");return@setItems}
+                0->{val choices=service.subtitleChoices();AlertDialog.Builder(this).setTitle(loc("Subtitles")).setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()}
+                1->{subtitleTarget=service.active;if(subtitleTarget==null){toast(loc("Önce video seç / Select video"));return@setItems}
                     startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="*/*";addCategory(Intent.CATEGORY_OPENABLE);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)},13)}
-                2->{subtitleTarget=service.active;if(subtitleTarget==null){toast("Önce video seç / Select video");return@setItems}
+                2->{subtitleTarget=service.active;if(subtitleTarget==null){toast(loc("Önce video seç / Select video"));return@setItems}
                     val saved=subtitleFolder.getString("tree",null)
-                    AlertDialog.Builder(this).setItems(if(saved!=null)arrayOf("Kayıtlı klasör / Saved folder","Klasör seç / Choose folder") else arrayOf("Klasör seç / Choose folder")){_,n->
+                    AlertDialog.Builder(this).setItems(if(saved!=null)arrayOf(loc("Kayıtlı klasör / Saved folder"),loc("Klasör seç / Choose folder")) else arrayOf(loc("Klasör seç / Choose folder"))){_,n->
                         if(saved!=null&&n==0)subtitleResult(14,Uri.parse(saved))
                         else startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),14)
                     }.show()}
@@ -502,7 +514,7 @@ class MainActivity : Activity() {
     }
     private fun subtitleResult(code:Int,uri:Uri){
         val target=subtitleTarget?:playback?.active?:return
-        if(playback?.active!=target){toast("Medya değişti / Media changed");return}
+        if(playback?.active!=target){toast(loc("Medya değişti / Media changed"));return}
         if(code==14){
             subtitleFolder.edit().putString("tree",uri.toString()).apply()
             val filename=playback?.title(target)?:return
@@ -512,11 +524,11 @@ class MainActivity : Activity() {
                     if(isDestroyed||playback?.active!=target)return@runOnUiThread
                     result.onSuccess{entries->
                         when(entries.size){
-                            0->toast("Eşleşen altyazı yok / No matching subtitle")
+                            0->toast(loc("Eşleşen altyazı yok / No matching subtitle"))
                             1->importSubtitle(entries[0].uri,target)
-                            else->AlertDialog.Builder(this).setTitle("Altyazılar / Subtitles").setItems(entries.map{it.name}.toTypedArray()){_,i->importSubtitle(entries[i].uri,target)}.show()
+                            else->AlertDialog.Builder(this).setTitle(loc("Altyazılar / Subtitles")).setItems(entries.map{it.name}.toTypedArray()){_,i->importSubtitle(entries[i].uri,target)}.show()
                         }
-                    }.onFailure{toast("Klasör okunamadı / Folder unavailable")}
+                    }.onFailure{toast(loc("Klasör okunamadı / Folder unavailable"))}
                 }
             }
         }else importSubtitle(uri,target)
@@ -527,9 +539,9 @@ class MainActivity : Activity() {
             runOnUiThread{
                 result.onSuccess{file->
                     val service=playback
-                    if(isDestroyed||service?.active!=target||!service.attachSubtitle(file)){file.delete();if(!isDestroyed)toast("Medya değişti / Media changed")}
-                    else toast("Altyazı eklendi / Subtitle attached")
-                }.onFailure{if(!isDestroyed)toast(it.message?:"Subtitle import failed")}
+                    if(isDestroyed||service?.active!=target||!service.attachSubtitle(file)){file.delete();if(!isDestroyed)toast(loc("Medya değişti / Media changed"))}
+                    else toast(loc("Altyazı eklendi / Subtitle attached"))
+                }.onFailure{if(!isDestroyed)toast(it.message?:loc("Subtitle import failed"))}
             }
         }
     }
@@ -547,10 +559,10 @@ class MainActivity : Activity() {
         })
         refresh();panel.addView(label);panel.addView(seek)
         panel.addView(TextView(this).apply{text="±10 s · 50 ms. LibVLC required for nonzero delay."})
-        AlertDialog.Builder(this).setTitle("Altyazı senkronu / Subtitle sync").setView(panel)
-            .setPositiveButton("Uygula / Apply"){_,_->if(!service.setSubtitleDelay((seek.progress-200)*50L))toast("Sync unavailable")}
-            .setNeutralButton("Sıfırla / Reset"){_,_->service.setSubtitleDelay(0)}
-            .setNegativeButton("İptal / Cancel",null).show()
+        AlertDialog.Builder(this).setTitle(loc("Altyazı senkronu / Subtitle sync")).setView(panel)
+            .setPositiveButton(loc("Uygula / Apply")){_,_->if(!service.setSubtitleDelay((seek.progress-200)*50L))toast(loc("Sync unavailable"))}
+            .setNeutralButton(loc("Sıfırla / Reset")){_,_->service.setSubtitleDelay(0)}
+            .setNegativeButton(loc("İptal / Cancel"),null).show()
     }
     private fun subtitleAppearance(){
         val service=playback?:return
@@ -567,36 +579,36 @@ class MainActivity : Activity() {
         val colors=intArrayOf(Color.WHITE,Color.YELLOW,Color.CYAN,Color.GREEN)
         val backgrounds=intArrayOf(0xB0000000.toInt(),Color.BLACK,Color.TRANSPARENT)
         val fonts=arrayOf("sans-serif","serif","monospace")
-        val color=choice("Renk / Color",arrayOf("White","Yellow","Cyan","Green"),colors.indexOf(prefs.getInt("color",Color.WHITE)))
-        val background=choice("Arka plan / Background",arrayOf("Translucent","Black","Transparent"),backgrounds.indexOf(prefs.getInt("background",backgrounds[0])))
-        val font=choice("Yazı tipi / Font",fonts,fonts.indexOf(prefs.getString("font","sans-serif")))
-        val size=slider("Boyut / Size",75,((prefs.getFloat("size",.0533f)-.025f)*1000).toInt())
-        val bottom=slider("Alt boşluk / Bottom position",43,((prefs.getFloat("bottom",.08f)-.02f)*100).toInt())
-        val custom=CheckBox(this).apply{text="Dosya biçimini geçersiz kıl / Override embedded style";isChecked=prefs.getBoolean("custom",false)}
+        val color=choice(loc("Renk / Color"),arrayOf(loc("White"),loc("Yellow"),loc("Cyan"),loc("Green")),colors.indexOf(prefs.getInt("color",Color.WHITE)))
+        val background=choice(loc("Arka plan / Background"),arrayOf(loc("Translucent"),loc("Black"),loc("Transparent")),backgrounds.indexOf(prefs.getInt("background",backgrounds[0])))
+        val font=choice(loc("Yazı tipi / Font"),fonts,fonts.indexOf(prefs.getString("font","sans-serif")))
+        val size=slider(loc("Boyut / Size"),75,((prefs.getFloat("size",.0533f)-.025f)*1000).toInt())
+        val bottom=slider(loc("Alt boşluk / Bottom position"),43,((prefs.getFloat("bottom",.08f)-.02f)*100).toInt())
+        val custom=CheckBox(this).apply{text=loc("Dosya biçimini geçersiz kıl / Override embedded style");isChecked=prefs.getBoolean("custom",false)}
         panel.addView(custom)
         panel.addView(TextView(this).apply{text="Media3 text subtitles; VLC preserves native ASS/SSA styling."})
-        AlertDialog.Builder(this).setTitle("Altyazı görünümü / Subtitle appearance").setView(ScrollView(this).apply{addView(panel)})
-            .setPositiveButton("Kaydet / Save"){_,_->
+        AlertDialog.Builder(this).setTitle(loc("Altyazı görünümü / Subtitle appearance")).setView(ScrollView(this).apply{addView(panel)})
+            .setPositiveButton(loc("Kaydet / Save")){_,_->
                 prefs.edit().putInt("color",colors[color.selectedItemPosition]).putInt("background",backgrounds[background.selectedItemPosition])
                     .putString("font",fonts[font.selectedItemPosition]).putFloat("size",.025f+size.progress/1000f)
                     .putFloat("bottom",.02f+bottom.progress/100f).putBoolean("custom",custom.isChecked).apply()
                 service.applySubtitleStyle()
-                if(service.engine!=0)toast("Görünüm Media3 için kaydedildi / Style saved for Media3")
-            }.setNegativeButton("İptal / Cancel",null).show()
+                if(service.engine!=0)toast(loc("Görünüm Media3 için kaydedildi / Style saved for Media3"))
+            }.setNegativeButton(loc("İptal / Cancel"),null).show()
     }
     private fun soundOptions(){
         val service=playback?:return
-        AlertDialog.Builder(this).setTitle("Ses / Sound").setItems(arrayOf("Ekolayzer / Equalizer","Ses kanalı / Audio track","Ses gecikmesi / Audio sync")){_,i->
+        AlertDialog.Builder(this).setTitle(loc("Ses / Sound")).setItems(arrayOf(loc("Ekolayzer / Equalizer"),loc("Ses kanalı / Audio track"),loc("Ses gecikmesi / Audio sync"))){_,i->
             when(i){0->equalizer();1->{
                 val choices=service.audioChoices()
-                if(choices.isEmpty())toast("Ses kanalı bulunamadı / No audio tracks")
-                else AlertDialog.Builder(this).setTitle("Audio track").setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()
+                if(choices.isEmpty())toast(loc("Ses kanalı bulunamadı / No audio tracks"))
+                else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()
             };2->audioSync()}
         }.show()
     }
     private fun audioSync(){
         val service=playback?:return
-        if(service.active==null){toast("Önce medya seç / Select media first");return}
+        if(service.active==null){toast(loc("Önce medya seç / Select media first"));return}
         val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,12,24,12)}
         val value=TextView(this)
         val slider=SeekBar(this).apply{max=200;progress=(service.currentAudioDelay()/50+100).toInt()}
@@ -608,10 +620,10 @@ class MainActivity : Activity() {
         })
         update();panel.addView(value);panel.addView(slider)
         panel.addView(TextView(this).apply{text="±5000 ms · 50 ms steps. Media3 → LibVLC when needed."})
-        AlertDialog.Builder(this).setTitle("Ses senkronu / Audio sync").setView(panel)
-            .setPositiveButton("Uygula / Apply"){_,_->if(!service.setAudioDelay((slider.progress-100)*50L))toast("Audio sync unavailable")}
-            .setNeutralButton("Sıfırla / Reset"){_,_->service.setAudioDelay(0)}
-            .setNegativeButton("İptal / Cancel",null).show()
+        AlertDialog.Builder(this).setTitle(loc("Ses senkronu / Audio sync")).setView(panel)
+            .setPositiveButton(loc("Uygula / Apply")){_,_->if(!service.setAudioDelay((slider.progress-100)*50L))toast(loc("Audio sync unavailable"))}
+            .setNeutralButton(loc("Sıfırla / Reset")){_,_->service.setAudioDelay(0)}
+            .setNegativeButton(loc("İptal / Cancel"),null).show()
     }
     private fun equalizer(){
         val service=playback?:return
@@ -619,10 +631,10 @@ class MainActivity : Activity() {
         val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,8)}
         val scroll=ScrollView(this).apply{addView(panel)}
         val info=TextView(this)
-        val enabled=Switch(this).apply{text="Ekolayzer / Equalizer";isChecked=profile.enabled}
+        val enabled=Switch(this).apply{text=loc("Ekolayzer / Equalizer");isChecked=profile.enabled}
         panel.addView(enabled);panel.addView(info)
         val presetNames=SoundProfile.PRESETS.keys.toList()
-        val presetButton=Button(this).apply{text="Hazır profiller / Presets"}
+        val presetButton=Button(this).apply{text=loc("Hazır profiller / Presets")}
         panel.addView(presetButton)
         val sliders=mutableListOf<SeekBar>()
         val labels=mutableListOf<TextView>()
@@ -636,19 +648,19 @@ class MainActivity : Activity() {
                 override fun onStartTrackingTouch(s:SeekBar){}
                 override fun onStopTrackingTouch(s:SeekBar){if(!updating)apply()}
                 override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){
-                    label.text=title+": "+if(sliders.indexOf(s)<10)(p-12).toString()+" dB" else if(title=="Tiz / Treble")(p-6).toString()+" dB" else p.toString()+"%"
+                    label.text=title+": "+if(sliders.indexOf(s)<10)(p-12).toString()+" dB" else if(title==loc("Tiz / Treble"))(p-6).toString()+" dB" else p.toString()+"%"
                     if(fromUser&&!updating)onChange(p)
                 }
             })
-            label.text=title+": "+if(sliders.size<=10)(current-12).toString()+" dB" else if(title=="Tiz / Treble")(current-6).toString()+" dB" else current.toString()+"%"
+            label.text=title+": "+if(sliders.size<=10)(current-12).toString()+" dB" else if(title==loc("Tiz / Treble"))(current-6).toString()+" dB" else current.toString()+"%"
         }
         SoundProfile.FREQUENCIES.forEachIndexed{i,hz->
             val title=if(hz>=1000)(hz/1000).toInt().toString()+" kHz" else hz.toInt().toString()+" Hz"
             addSlider(title,24,profile.gains[i].toInt()+12){profile.gains[i]=(it-12).toFloat()}
         }
-        addSlider("Bas / Bass",100,profile.bass){profile.bass=it}
-        addSlider("Tiz / Treble",12,profile.treble+6){profile.treble=it-6}
-        addSlider("Sanal ses / Spatial",100,profile.spatial){profile.spatial=it}
+        addSlider(loc("Bas / Bass"),100,profile.bass){profile.bass=it}
+        addSlider(loc("Tiz / Treble"),12,profile.treble+6){profile.treble=it-6}
+        addSlider(loc("Sanal ses / Spatial"),100,profile.spatial){profile.spatial=it}
         fun refresh(){
             updating=true;enabled.isChecked=profile.enabled
             profile.gains.forEachIndexed{i,v->sliders[i].progress=v.toInt()+12}
@@ -656,32 +668,32 @@ class MainActivity : Activity() {
             updating=false;apply()
         }
         enabled.setOnCheckedChangeListener{_,checked->if(!updating){profile.enabled=checked;apply()}}
-        presetButton.setOnClickListener{AlertDialog.Builder(this).setTitle("Presets").setItems(presetNames.toTypedArray()){_,i->profile.preset(presetNames[i]);refresh()}.show()}
-        panel.addView(Button(this).apply{text="Profili kaydet / Save profile";setOnClickListener{
-            val input=EditText(this@MainActivity).apply{hint="Profile name";setSingleLine()}
-            AlertDialog.Builder(this@MainActivity).setView(input).setPositiveButton("Kaydet / Save"){_,_->profile.save(input.text.toString());toast("Kaydedildi / Saved")}.setNegativeButton("İptal / Cancel",null).show()
+        presetButton.setOnClickListener{AlertDialog.Builder(this).setTitle(loc("Presets")).setItems(presetNames.map{loc(it)}.toTypedArray()){_,i->profile.preset(presetNames[i]);refresh()}.show()}
+        panel.addView(Button(this).apply{text=loc("Profili kaydet / Save profile");setOnClickListener{
+            val input=EditText(this@MainActivity).apply{hint=loc("Profile name");setSingleLine()}
+            AlertDialog.Builder(this@MainActivity).setView(input).setPositiveButton(loc("Kaydet / Save")){_,_->profile.save(input.text.toString());toast(loc("Kaydedildi / Saved"))}.setNegativeButton(loc("İptal / Cancel"),null).show()
         }})
-        panel.addView(Button(this).apply{text="Profillerim / My profiles";setOnClickListener{
+        panel.addView(Button(this).apply{text=loc("Profillerim / My profiles");setOnClickListener{
             val names=profile.customNames()
-            if(names.isEmpty())toast("Profil yok / No profiles")
+            if(names.isEmpty())toast(loc("Profil yok / No profiles"))
             else AlertDialog.Builder(this@MainActivity).setItems(names.toTypedArray()){_,i->
                 val name=names[i]
-                AlertDialog.Builder(this@MainActivity).setTitle(name).setItems(arrayOf("Yükle / Load","Sil / Delete")){_,action->if(action==0){profile.load(name);refresh()}else profile.delete(name)}.show()
+                AlertDialog.Builder(this@MainActivity).setTitle(name).setItems(arrayOf(loc("Yükle / Load"),loc("Sil / Delete"))){_,action->if(action==0){profile.load(name);refresh()}else profile.delete(name)}.show()
             }.show()
         }})
         apply()
-        AlertDialog.Builder(this).setTitle("TINIMAX • Equalizer").setView(scroll).setPositiveButton("Tamam / OK"){_,_->apply()}.show()
+        AlertDialog.Builder(this).setTitle(loc("TINIMAX • Equalizer")).setView(scroll).setPositiveButton(loc("Tamam / OK")){_,_->apply()}.show()
     }
     private fun widgetTheme(){
-        AlertDialog.Builder(this).setTitle("Widget tema / Theme")
-            .setSingleChoiceItems(arrayOf("Siyah / Black","Neon","Şeffaf / Transparent"),WidgetState.theme(this)){dialog,index->
+        AlertDialog.Builder(this).setTitle(loc("Widget tema / Theme"))
+            .setSingleChoiceItems(arrayOf(loc("Siyah / Black"),loc("Neon"),loc("Şeffaf / Transparent")),WidgetState.theme(this)){dialog,index->
                 WidgetState.setTheme(this,index);dialog.dismiss()
-            }.setNegativeButton("Kapat / Close",null).show()
+            }.setNegativeButton(loc("Kapat / Close"),null).show()
     }
     private fun selectSleep(){
         val minutes=intArrayOf(0,5,10,15,30,45,60,90,120)
-        AlertDialog.Builder(this).setTitle("Uyku zamanlayıcısı / Sleep timer").setItems(minutes.map{if(it==0)"Kapalı / Off" else it.toString()+" min"}.toTypedArray()){_,i->
-            playback?.setSleep(minutes[i]);toast(if(minutes[i]==0)"Timer off" else "Timer: "+minutes[i]+" min")
+        AlertDialog.Builder(this).setTitle(loc("Uyku zamanlayıcısı / Sleep timer")).setItems(minutes.map{if(it==0)loc("Kapalı / Off") else it.toString()+" min"}.toTypedArray()){_,i->
+            playback?.setSleep(minutes[i]);toast(if(minutes[i]==0)loc("Timer off") else loc("Timer: ")+minutes[i]+" min")
         }.show()
     }
     override fun onStop(){
