@@ -225,7 +225,7 @@ class MainActivity : Activity() {
             override fun setVolume(value:Int){runCatching{audio.setStreamVolume(AudioManager.STREAM_MUSIC,value,0)}}
             override fun brightness():Float=window.attributes.screenBrightness.takeIf{it>=0f}?:runCatching{android.provider.Settings.System.getInt(contentResolver,android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f}.getOrDefault(.5f)
             override fun setBrightness(value:Float){window.attributes=window.attributes.apply{screenBrightness=value}}
-            override fun zoom(factor:Float){this@MainActivity.zoom=(this@MainActivity.zoom*factor).coerceIn(1f,4f);applyTransform();feedback("Zoom "+(this@MainActivity.zoom*100).toInt()+"%")}
+            override fun zoom(factor:Float){this@MainActivity.zoom=(this@MainActivity.zoom*factor).coerceIn(1f,4f);applyTransform();feedback(loc("Zoom")+" "+(this@MainActivity.zoom*100).toInt()+"%")}
             override fun feedback(value:String)=showFeedback(value)
             override fun tap(){if(landscapeLayout&&!fullscreen&&!locked){landscapeControls=!landscapeControls;applyChrome();armLandscapeHide()}else if(active!=null)toggleFullscreen()}
             override fun locked()=this@MainActivity.locked
@@ -774,7 +774,7 @@ class MainActivity : Activity() {
             override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){refresh()}
         })
         refresh();panel.addView(label);panel.addView(seek)
-        panel.addView(TextView(this).apply{text="±10 s · 50 ms. LibVLC required for nonzero delay."})
+        panel.addView(TextView(this).apply{text=loc("±10 s · 50 ms. LibVLC required for nonzero delay.")})
         AlertDialog.Builder(this).setTitle(loc("Altyazı senkronu / Subtitle sync")).setView(panel)
             .setPositiveButton(loc("Uygula / Apply")){_,_->if(!service.setSubtitleDelay((seek.progress-200)*50L))toast(loc("Sync unavailable"))}
             .setNeutralButton(loc("Sıfırla / Reset")){_,_->service.setSubtitleDelay(0)}
@@ -797,12 +797,12 @@ class MainActivity : Activity() {
         val fonts=arrayOf("sans-serif","serif","monospace")
         val color=choice(loc("Renk / Color"),arrayOf(loc("White"),loc("Yellow"),loc("Cyan"),loc("Green")),colors.indexOf(prefs.getInt("color",Color.WHITE)))
         val background=choice(loc("Arka plan / Background"),arrayOf(loc("Translucent"),loc("Black"),loc("Transparent")),backgrounds.indexOf(prefs.getInt("background",backgrounds[0])))
-        val font=choice(loc("Yazı tipi / Font"),fonts,fonts.indexOf(prefs.getString("font","sans-serif")))
+        val font=choice(loc("Yazı tipi / Font"),arrayOf(loc("Modern font"),loc("Classic font"),loc("Monospace font")),fonts.indexOf(prefs.getString("font","sans-serif")))
         val size=slider(loc("Boyut / Size"),75,((prefs.getFloat("size",.0533f)-.025f)*1000).toInt())
         val bottom=slider(loc("Alt boşluk / Bottom position"),43,((prefs.getFloat("bottom",.08f)-.02f)*100).toInt())
         val custom=CheckBox(this).apply{text=loc("Dosya biçimini geçersiz kıl / Override embedded style");isChecked=prefs.getBoolean("custom",false)}
         panel.addView(custom)
-        panel.addView(TextView(this).apply{text="Media3 text subtitles; VLC preserves native ASS/SSA styling."})
+        panel.addView(TextView(this).apply{text=loc("Media3 text subtitles; VLC preserves native ASS/SSA styling.")})
         AlertDialog.Builder(this).setTitle(loc("Altyazı görünümü / Subtitle appearance")).setView(ScrollView(this).apply{addView(panel)})
             .setPositiveButton(loc("Kaydet / Save")){_,_->
                 prefs.edit().putInt("color",colors[color.selectedItemPosition]).putInt("background",backgrounds[background.selectedItemPosition])
@@ -835,7 +835,7 @@ class MainActivity : Activity() {
             override fun onProgressChanged(s:SeekBar,p:Int,fromUser:Boolean){update()}
         })
         update();panel.addView(value);panel.addView(slider)
-        panel.addView(TextView(this).apply{text="±5000 ms · 50 ms steps. Media3 → LibVLC when needed."})
+        panel.addView(TextView(this).apply{text=loc("±5000 ms · 50 ms steps. Media3 → LibVLC when needed.")})
         AlertDialog.Builder(this).setTitle(loc("Ses senkronu / Audio sync")).setView(panel)
             .setPositiveButton(loc("Uygula / Apply")){_,_->if(!service.setAudioDelay((slider.progress-100)*50L))toast(loc("Audio sync unavailable"))}
             .setNeutralButton(loc("Sıfırla / Reset")){_,_->service.setAudioDelay(0)}
