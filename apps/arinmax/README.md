@@ -7,7 +7,7 @@ EN: Clean your device, renew its power.
 - Independent Android project: apps/arinmax/
 - Branch: feature/arinmax-device-care-v1
 - Package: com.rasaser.free.arinmax
-- Version 0.4.0 / code 4; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
+- Version 0.5.0 / code 5; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
 - First implementation: local permission setup, six resource locales, real filesystem statistics, MediaStore and local SAF folder inventory, read-only SHA-256 duplicate groups, battery/device details and last seven days of reported app usage.
 - 15-day trial from first launch of v0.2.0; basic media inventory, storage and device/battery data remain available. Duplicate detection, folder scans and usage reports require trial or owner premium. Existing shared RaSaSeR owner promotion uses explicit HTTPS activation only; no code/hash in source, no media transfer, no ads, no payment SDK. Activated premium works offline.
 - Logo currently a temporary vector; generated final artwork remains to be packaged. No assertion of production readiness.
@@ -18,3 +18,5 @@ See PROJECT_PLAN.md, SECURITY.md and DEVELOPMENT.md.
 Stage 3: read-only folder cleanup candidates, reported-empty folder review, individual MediaStore trash/restore with system approval on Android 11+, and latest approved action timestamp. No permanent deletion or automatic duplicate removal.
 
 Stage 4: offline photo review, two-direction difference hashes, brightness and blur hints, screenshot-name hints and bounded local previews. No automatic image removal.
+
+Stage 5: social media review with ten recognized app/folder families, separate MediaStore and SAF sources, category counts and known-size totals, 30-item pagination and individually confirmed recoverable media trash on API 30+. No private chat or cache access.

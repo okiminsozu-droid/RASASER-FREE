@@ -89,4 +89,16 @@
     <string name="screenshot_photos" formatted="false">أسماء تشبه لقطات الشاشة</string>
     <string name="similar_photos" formatted="false">مجموعات متشابهة بصرياً</string>
     <string name="photo_group" formatted="false">مجموعة صور</string>
+    <string name="social_review" formatted="false">مراجعة وسائط التواصل</string>
+    <string name="social_hint" formatted="false">المطابقة حسب أسماء المجلدات وليست إثباتاً للملكية. تُفحص الملفات المتاحة فقط دون المحادثات الخاصة أو ذاكرة التخزين المؤقت.</string>
+    <string name="social_folder_readonly" formatted="false">مراجعة المجلد المحدد للقراءة فقط. لا تُحذف المستندات.</string>
+    <string name="social_matched" formatted="false">الملفات المطابقة / الحجم المعروف</string>
+    <string name="social_unmatched" formatted="false">ملفات غير مطابقة</string>
+    <string name="social_no_match" formatted="false">لا توجد مجلدات معروفة في هذا الفحص. لا يعني ذلك خلو التطبيقات من الملفات. اختر مجلداً محلياً آخر مصرحاً به إن أمكن.</string>
+    <string name="social_images" formatted="false">الصور</string>
+    <string name="social_videos" formatted="false">مقاطع الفيديو</string>
+    <string name="social_audio" formatted="false">ملفات الصوت</string>
+    <string name="social_documents" formatted="false">المستندات</string>
+    <string name="prev_page" formatted="false">الصفحة السابقة</string>
+    <string name="next_page" formatted="false">الصفحة التالية</string>
 </resources>

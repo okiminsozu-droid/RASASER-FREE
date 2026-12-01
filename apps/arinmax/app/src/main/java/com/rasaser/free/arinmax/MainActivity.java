@@ -156,6 +156,7 @@ public final class MainActivity extends Activity {
         premiumAction(R.string.clean_review,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);});
         premiumAction(R.string.media_review,this::scanMediaReview);
         premiumAction(R.string.photo_analysis,this::scanPhotos);
+        premiumAction(R.string.social_review,this::chooseSocialSource);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
@@ -333,6 +334,81 @@ public final class MainActivity extends Activity {
                 });
             }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
         });
+    }
+    private void chooseSocialSource(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(Build.VERSION.SDK_INT<29){chooseSocialFolder();return;}
+        new AlertDialog.Builder(this).setTitle(R.string.social_review)
+          .setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->{if(i==0)scanSocial(null);else chooseSocialFolder();}).show();
+    }
+    private void chooseSocialFolder(){
+        Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanSocial(u);
+    }
+    private void scanSocial(Uri folder){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(folder==null&&!anyMedia()){toast(R.string.limited);showSetup();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(R.string.social_review),22,GREEN));
+        label(folder==null?R.string.scope_media:R.string.scope_folder);label(R.string.scanning);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                SocialScan.Result result=SocialScan.scan(this,folder,()->Thread.currentThread().isInterrupted());
+                for(List<SocialScan.Entry> list:result.groups.values())list.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}socialResults(result);});
+            }catch(CancellationException e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){home();toast(R.string.cancelled);}});}
+            catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
+        });
+    }
+    private int socialKind(SocialClassifier.Kind k){
+        switch(k){case IMAGE:return R.string.social_images;case VIDEO:return R.string.social_videos;case AUDIO:return R.string.social_audio;case DOCUMENT:return R.string.social_documents;default:return R.string.other_files;}
+    }
+    private long socialBytes(List<SocialScan.Entry> entries){
+        long n=0;for(SocialScan.Entry e:entries)if(e.item.bytes>=0&&Long.MAX_VALUE-n>=e.item.bytes)n+=e.item.bytes;return n;
+    }
+    private void socialResults(SocialScan.Result result){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.social_review),22,GREEN));
+        label(result.folderSource?R.string.scope_folder:R.string.scope_media);label(R.string.social_hint);
+        if(result.folderSource)label(R.string.social_folder_readonly);else if(!fullMedia())label(R.string.partial);
+        body.addView(text(getString(R.string.count)+": "+result.examined,15,TEXT));
+        body.addView(text(getString(R.string.social_matched)+": "+result.count()+" · "+size(result.bytes()),17,GREEN));
+        body.addView(text(getString(R.string.social_unmatched)+": "+result.unmatched,14,MUTED));
+        body.addView(text(getString(R.string.skipped)+": "+result.skipped,14,MUTED));
+        if(result.partial)label(R.string.cap);
+        if(result.count()==0)label(R.string.social_no_match);
+        for(SocialClassifier.Brand brand:SocialClassifier.Brand.values()){
+            List<SocialScan.Entry> list=result.groups.get(brand);
+            if(!list.isEmpty())body.addView(button(brand.label+" · "+list.size()+" · "+size(socialBytes(list)),()->socialBrand(result,brand)));
+        }
+        action(R.string.back,this::home);footer();
+    }
+    private void socialBrand(SocialScan.Result result,SocialClassifier.Brand brand){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(brand.label,22,GREEN));label(R.string.social_hint);
+        List<SocialScan.Entry> entries=result.groups.get(brand);
+        for(SocialClassifier.Kind kind:SocialClassifier.Kind.values()){
+            List<SocialScan.Entry> group=new ArrayList<>();for(SocialScan.Entry e:entries)if(e.kind==kind)group.add(e);
+            if(!group.isEmpty())body.addView(button(getString(socialKind(kind))+" · "+group.size()+" · "+size(socialBytes(group)),()->socialPage(result,brand,kind,group,0)));
+        }
+        action(R.string.back,()->socialResults(result));footer();
+    }
+    private void socialPage(SocialScan.Result result,SocialClassifier.Brand brand,SocialClassifier.Kind kind,List<SocialScan.Entry> entries,int page){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(brand.label+" · "+getString(socialKind(kind)),20,GREEN));
+        label(result.folderSource?R.string.social_folder_readonly:R.string.media_review_info);
+        int from=page*30,to=Math.min(entries.size(),from+30);
+        body.addView(text((from+1)+"–"+to+" / "+entries.size(),14,MUTED));
+        for(int i=from;i<to;i++){
+            SocialScan.Entry entry=entries.get(i);LocalInventory.Item item=entry.item;
+            body.addView(text(item.name+" · "+size(item.bytes),15,TEXT));body.addView(text(entry.folder,12,MUTED));
+            if(!result.folderSource&&Build.VERSION.SDK_INT>=30&&item.bytes>=0)action(R.string.move_trash,()->confirmMedia(item,false));
+        }
+        if(!result.folderSource&&Build.VERSION.SDK_INT<30)label(R.string.trash_unsupported);
+        if(page>0)action(R.string.prev_page,()->socialPage(result,brand,kind,entries,page-1));
+        if(to<entries.size())action(R.string.next_page,()->socialPage(result,brand,kind,entries,page+1));
+        action(R.string.back,()->socialBrand(result,brand));footer();
     }
     private void scanMediaReview(){scanRecoverable(false);}
     private void scanTrash(){scanRecoverable(true);}

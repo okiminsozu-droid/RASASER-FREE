@@ -89,4 +89,16 @@
     <string name="screenshot_photos" formatted="false">スクリーンショット風の名前</string>
     <string name="similar_photos" formatted="false">見た目が似たグループ</string>
     <string name="photo_group" formatted="false">写真グループ</string>
+    <string name="social_review" formatted="false">SNSメディア確認</string>
+    <string name="social_hint" formatted="false">フォルダ名による推定で、所有元は未確認です。アクセス可能なファイルのみ対象で、非公開チャットやキャッシュは読みません。</string>
+    <string name="social_folder_readonly" formatted="false">選択フォルダは読み取り専用で確認します。文書は削除しません。</string>
+    <string name="social_matched" formatted="false">一致ファイル数・既知の容量</string>
+    <string name="social_unmatched" formatted="false">未分類ファイル</string>
+    <string name="social_no_match" formatted="false">既知のフォルダは見つかりませんでした。アプリにファイルがないとは限りません。別の許可済みフォルダを選択できます。</string>
+    <string name="social_images" formatted="false">画像</string>
+    <string name="social_videos" formatted="false">動画</string>
+    <string name="social_audio" formatted="false">音声ファイル</string>
+    <string name="social_documents" formatted="false">文書</string>
+    <string name="prev_page" formatted="false">前のページ</string>
+    <string name="next_page" formatted="false">次のページ</string>
 </resources>

@@ -89,4 +89,16 @@
     <string name="screenshot_photos" formatted="false">Screenshot-like names</string>
     <string name="similar_photos" formatted="false">Visually similar groups</string>
     <string name="photo_group" formatted="false">Photo group</string>
+    <string name="social_review" formatted="false">Social media review</string>
+    <string name="social_hint" formatted="false">Matches are based on folder names, not confirmed app ownership. Only accessible files are included; private chats and caches are not read.</string>
+    <string name="social_folder_readonly" formatted="false">Selected folder review is read-only. Documents are not deleted.</string>
+    <string name="social_matched" formatted="false">Matched files / known size</string>
+    <string name="social_unmatched" formatted="false">Unmatched files</string>
+    <string name="social_no_match" formatted="false">No recognized folder matches in this scan. This does not mean the apps contain no files. Choose another permitted local folder if available.</string>
+    <string name="social_images" formatted="false">Images</string>
+    <string name="social_videos" formatted="false">Videos</string>
+    <string name="social_audio" formatted="false">Audio files</string>
+    <string name="social_documents" formatted="false">Documents</string>
+    <string name="prev_page" formatted="false">Previous page</string>
+    <string name="next_page" formatted="false">Next page</string>
 </resources>

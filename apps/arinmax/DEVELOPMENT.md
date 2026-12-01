@@ -59,3 +59,12 @@ CI and actual phone testing pending. No claimed cache-clearing or physical devic
 - Premium access checked on entry, during analysis, on result and preview. Nine UI strings added in six locales. Unit tests for synthetic exposure, flat images, hash similarity, aspect and sharp/soft patterns. CI pending; real-device photo tests remain pending.
 - Next: accessible social-media folder classification, safe file manager and verified copy, then compression engines.
 - Android references: https://developer.android.com/reference/android/graphics/ImageDecoder ; https://developer.android.com/topic/performance/graphics/load-bitmap
+
+## v0.5.0 — local social media review
+- v0.4.0 CI and security workflows succeeded (46625533766, 46625533928).
+- Recognizes folder/package-path hints for WhatsApp, WhatsApp Business, Telegram, Instagram, Facebook, Messenger, TikTok, Signal, Viber and Snapchat. Exact path segments; excludes Android/data, Android/obb and similar-name false prefixes. Folder naming is not proof of ownership or app presence; OEM/app folder variations may not match.
+- Android 10+: MediaStore relative paths for accessible images, video, audio. Android 8+: optional selected local SAF tree; document folder hints use external-storage document IDs. Scan sources are separate to avoid double-counting. SAF documents and other files remain read-only; no protected chats/cache inspection. Existing 50,000-entry cap, cancellation, known-size totals and skipped/unmatched notices. Categories and 30-file page navigation.
+- Premium checks at entry, during scanning, results, page navigation and individual trash confirmation. Only MediaStore media on Android 11+ may be moved to system trash using existing confirmation/protection. No auto or permanent deletion; restore remains free. No new permissions, endpoint or SDK.
+- Twelve UI labels in six languages; classifier tests for valid and false-prefix paths, document paths and kinds. CI/device verification pending. Real app folder coverage and OS-specific consent remain to be tested.
+- References: https://developer.android.com/training/data-storage/shared/media ; https://developer.android.com/training/data-storage/shared/documents-files ; https://developer.android.com/about/versions/11/privacy/storage
+- Next: offline photo compression, verified output and preservation of originals, then video/audio and file operations.
