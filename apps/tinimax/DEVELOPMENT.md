@@ -140,6 +140,12 @@
 - Translation keys for new settings in all six languages. Existing decoder and service implementation unchanged from v0.12.0 by this UI patch.
 - Acceptance: actual portrait/landscape video, auto-hide and restore controls, settings scrolling and checkboxes across restart, music animation, PiP, vault privacy, regressions. Build/device verification pending; two previous runtime failures remain open.
 
+## 0.13.0 — UI build repair and regression tests
+- Run 197 (46583660762) failed Kotlin compilation at MainActivity: HorizontalScrollView.fillViewport unresolved. Corrected to isFillViewport in d0e9dec.
+- Layout reparenting now posted after root size changes; settings dialog suppresses landscape auto-hide while open. A newly selected media restores controls.
+- Android instrumentation tests added: landscape video occupies >75% of root with overlay controls, portrait restores separate control row; audio animation visible then hidden for video; settings checkbox accessible and persists preference. These are configured tests, not yet passing evidence.
+- No playback engine, decoder, vault, file manager or widget implementation changes in this repair. v0.12 runtime failures remain open. New debug build and instrumentation results pending.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
