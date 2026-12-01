@@ -73,11 +73,23 @@
 - Unit test cases for encryption roundtrip, nonce differences, ciphertext tampering, wrong key and associated data. No independent security audit; do not rely on vault for critical files before validation.
 - Acceptance: wrong PIN, biometric setup/unlock/invalidation, large file and seek, lock during read/import/export, app process death, corrupt data, source retention, export cancellation, privacy in notification/recents, both engines.
 
+## 0.7.0 CI verification
+- PR run 81 (46576720303) completed successfully for the initial v0.7.0 code, with debug build and native APK checks. Final vault test commit verification and physical/security validation remain separate.
+
+## 0.8.0 — scoped file management (source implemented; build/device verification pending)
+- Local library sorts by name, modification date, size and duration; long-press file actions and active media actions.
+- User-authorized SAF folder browser for internal storage, removable SD and USB when exposed by Android's document provider. No all-files permission.
+- Technical metadata via MediaMetadataRetriever and MediaExtractor: duration, dimensions, rotation, bit rate, track MIME, frame/sample rates and channels when available. Unsupported formats may have partial metadata.
+- Share with temporary URI permission. Rename and delete via writable SAF documents or MediaStore, using system confirmation when required. Older Android devices may need writable document access. Private vault files excluded.
+- Copy through a newly created document; stream SHA-256 and reread destination for verification. Move requires separate confirmation to delete the source only after verification. Source remains if delete is refused or fails; verify source was not externally modified before deleting. Providers may restrict operations. No guarantee of secure erase.
+- Remap saved favorites, playlists and in-memory queue references after successful operations. Unit tests for filename restrictions and queue remapping.
+- Device acceptance: SD/USB availability, read-only provider, same-folder copy, storage exhaustion, cancellation, sharing, rename/delete consent, revoked permissions, active playback and URI reference remapping.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
 3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
-4. Validate encrypted vault; add general file management (rename, share, move, delete with Android storage consent, file technical metadata).
+4. Validate encrypted vault and new scoped file management on devices.
 5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
 
