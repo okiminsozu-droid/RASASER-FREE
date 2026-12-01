@@ -93,7 +93,7 @@ object WidgetState {
         val index=types.indexOf(type)
         if(index<0||ids.isEmpty())return
         val manager=AppWidgetManager.getInstance(context)
-        val tr=context.resources.configuration.locales[0].language=="tr"
+        fun loc(key:String)=UiLanguage.text(context,key)
         val color=when(theme(context)){1->0xFF231544.toInt();2->0xAA101421.toInt();else->0xFF101421.toInt()}
         val accent=if(theme(context)==1)0xFFD8B4FE.toInt() else 0xFF67E8F9.toInt()
         ids.forEach{id->
@@ -101,12 +101,14 @@ object WidgetState {
             view.setInt(R.id.widget_root,"setBackgroundColor",color)
             view.setImageViewResource(R.id.widget_toggle,if(playing)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
             view.setOnClickPendingIntent(R.id.widget_toggle,control(context,"toggle"))
-            view.setContentDescription(R.id.widget_toggle,if(playing) { if(tr) "Duraklat" else "Pause" } else { if(tr) "Oynat" else "Play" })
+            view.setContentDescription(R.id.widget_toggle,loc(if(playing)"Pause" else "Play"))
             if(index>0){
                 view.setTextViewText(R.id.widget_title,title.ifBlank{"TINIMAX"})
-                val status=if(media==null) { if(tr) "Medya seç" else "Select media" } else if(playing) { if(tr) "Oynatılıyor" else "Playing" } else { if(tr) "Duraklatıldı" else "Paused" }
+                val status=loc(if(media==null)"Select media" else if(playing)"Playing" else "Paused")
                 view.setTextViewText(R.id.widget_status,status)
                 view.setTextColor(R.id.widget_status,accent)
+                view.setContentDescription(R.id.widget_previous,loc("Previous"))
+                view.setContentDescription(R.id.widget_next,loc("Next"))
                 view.setOnClickPendingIntent(R.id.widget_title,launch(context))
                 view.setOnClickPendingIntent(R.id.widget_previous,control(context,"previous"))
                 view.setOnClickPendingIntent(R.id.widget_next,control(context,"next"))
