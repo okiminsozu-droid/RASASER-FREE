@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     private var landscapeHideArmed=false
     private val hideLandscapeControls=Runnable {
         landscapeHideArmed=false
-        if(landscapeLayout&&!audioOnly&&!dragging&&playback?.playing()==true&&!locked&&!fullscreen&&!isInPictureInPictureMode){
+        if(!settingsOpen&&landscapeLayout&&!audioOnly&&!dragging&&playback?.playing()==true&&!locked&&!fullscreen&&!isInPictureInPictureMode){
             landscapeControls=false;applyChrome()
         }
     }
@@ -148,7 +148,7 @@ class MainActivity : Activity() {
                         val ext=service.title(u).substringAfterLast('.',"").lowercase(java.util.Locale.ROOT)
                         mime?.startsWith("audio/")==true||(!mime.orEmpty().startsWith("video/")&&ext in setOf("mp3","wav","flac","ogg","opus","aac","m4a","wma","ape","alac","aiff","amr","dsf","dff","mid","midi","ac3","dts"))
                     }?:false
-                    if(!audioOnly){landscapeControls=true;armLandscapeHide()}
+                    landscapeControls=true;armLandscapeHide()
                     applyChrome()
                 }
                 idleLogo.visibility=if(uri==null)View.VISIBLE else View.GONE
@@ -171,7 +171,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         setTheme(R.style.TinimaxTheme)
         super.onCreate(state)
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(9,11,18)) }
+        root = LinearLayout(this).apply { tag="tinimax_root";orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(9,11,18)) }
         brandHeader=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
             setPadding(dp(12),dp(6),dp(12),dp(6))
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
         root.addView(source)
         status = TextView(this).apply { setTextColor(0xFF67E8F9.toInt()); text = loc("TINIMAX • Offline"); gravity = 17; textSize=12f;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;setPadding(dp(8),dp(3),dp(8),dp(3)) }
         root.addView(status)
-        video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        video = FrameLayout(this).apply { tag="tinimax_video";setBackgroundColor(Color.BLACK) }
         pictureLayer=FrameLayout(this).apply{clipChildren=true;clipToPadding=true}
         exoView=layoutInflater.inflate(R.layout.tinimax_player,pictureLayer,false) as PlayerView
         vlcView=VLCVideoLayout(this).apply{visibility=View.GONE}
@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         video.addView(pictureLayer,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
         idleLogo=ImageView(this).apply{setImageResource(R.drawable.tinimax_logo);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="TINIMAX"}
         video.addView(idleLogo,FrameLayout.LayoutParams(dp(96),dp(96),Gravity.CENTER))
-        electric=ElectricMusicView(this).apply{visibility=View.GONE;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}
+        electric=ElectricMusicView(this).apply{tag="tinimax_electric";visibility=View.GONE;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}
         video.addView(electric,FrameLayout.LayoutParams(-1,-1))
         shade=View(this).apply{setBackgroundColor(0x55000000);visibility=View.GONE}
         video.addView(shade,FrameLayout.LayoutParams(-1,-1))
@@ -226,7 +226,7 @@ class MainActivity : Activity() {
         video.addView(unlock,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END))
         video.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol||b-t!=ob-ot)applyFit()}
         root.addView(video, LinearLayout.LayoutParams(-1,0,1f))
-        controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        controls = LinearLayout(this).apply { tag="tinimax_controls";orientation = LinearLayout.VERTICAL }
         seek = SeekBar(this).apply { max = 1000; setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(s: SeekBar) { dragging = true;handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false }
             override fun onStopTrackingTouch(s: SeekBar) { if(duration()>0) seekTo(duration()*s.progress/1000); dragging=false;armLandscapeHide() }
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         root.addView(brandFooter)
         root.layoutDirection=if(UiLanguage.code(this)=="ar")View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         setContentView(root)
-        root.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->updateResponsiveLayout()}
+        root.addOnLayoutChangeListener{_,l,t,r,b,ol,ot,orr,ob->if(r-l!=orr-ol||b-t!=ob-ot)root.post{updateResponsiveLayout()}}
         root.post{updateResponsiveLayout()}
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         root.setOnApplyWindowInsetsListener { view, insets ->
@@ -341,7 +341,7 @@ class MainActivity : Activity() {
     private fun rebuildTools(){
         if(!::toolsRow.isInitialized)return
         toolsRow.removeAllViews()
-        val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;fillViewport=false}
+        val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;isFillViewport=false}
         val icons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         val items=(if(audioOnly)musicTools()else videoTools())+generalTools()
         items.filter{shown(it)}.forEach{tool->
@@ -361,8 +361,11 @@ class MainActivity : Activity() {
         if(choices.isEmpty())toast(loc("Ses kanalı bulunamadı / No audio tracks"))
         else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,i->choices[i].select()}.show()
     }
+    private var settingsOpen=false
     private fun moreOptions(){
-        handler.removeCallbacks(hideLandscapeControls)
+        if(settingsOpen)return
+        settingsOpen=true
+        handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false
         val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(8),dp(12),dp(8))}
         panel.addView(TextView(this).apply{text=loc("Shortcut hint");textSize=12f;setTextColor(0xFF94A3B8.toInt());setPadding(0,0,0,dp(8))})
         var dialog:AlertDialog?=null
@@ -380,13 +383,13 @@ class MainActivity : Activity() {
         val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
         val popup=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
         dialog=popup
-        popup.setOnDismissListener{armLandscapeHide()}
+        popup.setOnDismissListener{settingsOpen=false;armLandscapeHide()}
         popup.show()
         popup.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
     }
     private fun armLandscapeHide(){
         handler.removeCallbacks(hideLandscapeControls)
-        landscapeHideArmed=landscapeLayout&&!audioOnly&&active!=null&&landscapeControls
+        landscapeHideArmed=!settingsOpen&&landscapeLayout&&!audioOnly&&active!=null&&landscapeControls
         if(landscapeHideArmed)handler.postDelayed(hideLandscapeControls,4000)
     }
     private fun updateResponsiveLayout(){
