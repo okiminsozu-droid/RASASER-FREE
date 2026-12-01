@@ -1,0 +1,52 @@
+<resources>
+    <string name="slogan" formatted="false">Cihazın arınsın, gücün yenilensin.</string>
+    <string name="language" formatted="false">Dil</string>
+    <string name="setup" formatted="false">İlk açılış izinleri</string>
+    <string name="setup_info" formatted="false">Aşağıdaki gerekli izinleri onayla. ARINMAX yalnızca erişilebilen yerel dosyaları tarar; hiçbir veri gönderilmez. Android kendi izin ekranlarını açar.</string>
+    <string name="media" formatted="false">Fotoğraf, video ve ses erişimi</string>
+    <string name="usage" formatted="false">Uygulama kullanım erişimi</string>
+    <string name="folder" formatted="false">Yerel klasör / SD / USB seç</string>
+    <string name="grant" formatted="false">İzin ver</string>
+    <string name="granted" formatted="false">Verildi</string>
+    <string name="limited" formatted="false">Sınırlı / verilmedi</string>
+    <string name="begin" formatted="false">Başla</string>
+    <string name="limited_start" formatted="false">Sınırlı erişimle devam et</string>
+    <string name="scope" formatted="false">Yalnızca izinli klasör ve medyalar dahil edilir. Android bazı dosyalara erişimi engeller.</string>
+    <string name="storage" formatted="false">Cihaz depolaması</string>
+    <string name="free" formatted="false">Boş alan</string>
+    <string name="total" formatted="false">Toplam</string>
+    <string name="scan" formatted="false">Medya tara</string>
+    <string name="duplicates" formatted="false">Aynı dosyaları bul</string>
+    <string name="device" formatted="false">Cihaz ve batarya</string>
+    <string name="apps" formatted="false">Son uygulama kullanımı</string>
+    <string name="permissions" formatted="false">İzinler</string>
+    <string name="offline" formatted="false">Çevrimdışı · İnternet izni yok</string>
+    <string name="scanning" formatted="false">Erişilebilir dosyalar taranıyor…</string>
+    <string name="cancel" formatted="false">İptal</string>
+    <string name="back" formatted="false">Geri</string>
+    <string name="results" formatted="false">Tarama sonuçları</string>
+    <string name="count" formatted="false">İncelenen dosyalar</string>
+    <string name="size" formatted="false">Boyutu bilinen dosyalar</string>
+    <string name="skipped" formatted="false">Okuma hataları / erişilemeyen sorgular</string>
+    <string name="cap" formatted="false">Tarama güvenlik sınırına ulaştı; sonuçlar kısmi.</string>
+    <string name="groups" formatted="false">SHA-256 eşleşme grupları</string>
+    <string name="readonly" formatted="false">Salt okunur inceleme. Hiçbir dosya silinmedi.</string>
+    <string name="largest" formatted="false">Erişilebilir en büyük dosyalar</string>
+    <string name="unknown" formatted="false">Bilinmiyor</string>
+    <string name="error" formatted="false">İşlem kullanılamıyor veya izin değişti.</string>
+    <string name="local_only" formatted="false">Bulut sağlayıcısı değil, cihazdaki bir klasörü seç.</string>
+    <string name="battery" formatted="false">Pil</string>
+    <string name="temperature" formatted="false">Sıcaklık</string>
+    <string name="voltage" formatted="false">Voltaj</string>
+    <string name="ram" formatted="false">Boş RAM</string>
+    <string name="android" formatted="false">Android sürümü</string>
+    <string name="seven_days" formatted="false">Son 7 günün bildirilen kullanım verileri. Paket adları çevrilmez; kaydı olmayan uygulama kullanılmamış sayılmaz.</string>
+    <string name="minutes" formatted="false">dk</string>
+    <string name="settings" formatted="false">Uygulama ayarları</string>
+    <string name="folder_scan" formatted="false">Seçili klasörü tara</string>
+    <string name="no_folder" formatted="false">Yerel klasör seçilmedi</string>
+    <string name="scope_media" formatted="false">Kaynak: erişilebilir medya koleksiyonları</string>
+    <string name="scope_folder" formatted="false">Kaynak: seçilen yerel klasör</string>
+    <string name="partial" formatted="false">Sınırlı erişim — sonuçlar tüm cihazı kapsamaz.</string>
+    <string name="cancelled" formatted="false">Tarama iptal edildi</string>
+</resources>

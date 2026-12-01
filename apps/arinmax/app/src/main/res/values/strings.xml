@@ -1,0 +1,52 @@
+<resources>
+    <string name="slogan" formatted="false">Clean your device, renew its power.</string>
+    <string name="language" formatted="false">Language</string>
+    <string name="setup" formatted="false">Initial permissions</string>
+    <string name="setup_info" formatted="false">Approve the relevant permissions below. ARINMAX scans only accessible local files; nothing is uploaded. The Android system opens its own approval screens.</string>
+    <string name="media" formatted="false">Photo, video and audio access</string>
+    <string name="usage" formatted="false">App usage access</string>
+    <string name="folder" formatted="false">Choose local folder / SD / USB</string>
+    <string name="grant" formatted="false">Grant</string>
+    <string name="granted" formatted="false">Granted</string>
+    <string name="limited" formatted="false">Limited / not granted</string>
+    <string name="begin" formatted="false">Start</string>
+    <string name="limited_start" formatted="false">Continue with limited access</string>
+    <string name="scope" formatted="false">Only approved folders and media are included. Some files cannot be accessed by Android apps.</string>
+    <string name="storage" formatted="false">Device storage</string>
+    <string name="free" formatted="false">Available</string>
+    <string name="total" formatted="false">Total</string>
+    <string name="scan" formatted="false">Scan media</string>
+    <string name="duplicates" formatted="false">Find duplicate files</string>
+    <string name="device" formatted="false">Device and battery</string>
+    <string name="apps" formatted="false">Recent app usage</string>
+    <string name="permissions" formatted="false">Permissions</string>
+    <string name="offline" formatted="false">Offline · No internet permission</string>
+    <string name="scanning" formatted="false">Scanning accessible files…</string>
+    <string name="cancel" formatted="false">Cancel</string>
+    <string name="back" formatted="false">Back</string>
+    <string name="results" formatted="false">Scan results</string>
+    <string name="count" formatted="false">Files inspected</string>
+    <string name="size" formatted="false">Known file sizes</string>
+    <string name="skipped" formatted="false">Read errors / inaccessible queries</string>
+    <string name="cap" formatted="false">Scan reached its safety limit; results are partial.</string>
+    <string name="groups" formatted="false">Matching SHA-256 groups</string>
+    <string name="readonly" formatted="false">Read-only review. No files were deleted.</string>
+    <string name="largest" formatted="false">Largest accessible files</string>
+    <string name="unknown" formatted="false">Unavailable</string>
+    <string name="error" formatted="false">Operation unavailable or permission changed.</string>
+    <string name="local_only" formatted="false">Select an on-device folder, not a cloud provider.</string>
+    <string name="battery" formatted="false">Battery</string>
+    <string name="temperature" formatted="false">Temperature</string>
+    <string name="voltage" formatted="false">Voltage</string>
+    <string name="ram" formatted="false">Available RAM</string>
+    <string name="android" formatted="false">Android version</string>
+    <string name="seven_days" formatted="false">Reported usage in the last 7 days. Package names are not translated; missing entries do not mean an app is unused.</string>
+    <string name="minutes" formatted="false">min</string>
+    <string name="settings" formatted="false">App settings</string>
+    <string name="folder_scan" formatted="false">Scan selected folder</string>
+    <string name="no_folder" formatted="false">No local folder selected</string>
+    <string name="scope_media" formatted="false">Source: accessible media collections</string>
+    <string name="scope_folder" formatted="false">Source: chosen local folder</string>
+    <string name="partial" formatted="false">Limited access — results do not cover the whole device.</string>
+    <string name="cancelled" formatted="false">Scan cancelled</string>
+</resources>

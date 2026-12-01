@@ -1,0 +1,52 @@
+<resources>
+    <string name="slogan" formatted="false">Reinige dein Gerät, erneuere seine Kraft.</string>
+    <string name="language" formatted="false">Sprache</string>
+    <string name="setup" formatted="false">Ersteinrichtung</string>
+    <string name="setup_info" formatted="false">Bestätige die benötigten Berechtigungen. ARINMAX prüft nur zugängliche lokale Dateien; nichts wird hochgeladen.</string>
+    <string name="media" formatted="false">Foto-, Video- und Audiozugriff</string>
+    <string name="usage" formatted="false">App-Nutzungszugriff</string>
+    <string name="folder" formatted="false">Lokalen Ordner / SD / USB wählen</string>
+    <string name="grant" formatted="false">Erlauben</string>
+    <string name="granted" formatted="false">Erteilt</string>
+    <string name="limited" formatted="false">Begrenzt / nicht erteilt</string>
+    <string name="begin" formatted="false">Start</string>
+    <string name="limited_start" formatted="false">Mit begrenztem Zugriff fortfahren</string>
+    <string name="scope" formatted="false">Nur freigegebene Ordner und Medien werden geprüft. Android sperrt bestimmte Dateien.</string>
+    <string name="storage" formatted="false">Gerätespeicher</string>
+    <string name="free" formatted="false">Verfügbar</string>
+    <string name="total" formatted="false">Gesamt</string>
+    <string name="scan" formatted="false">Medien prüfen</string>
+    <string name="duplicates" formatted="false">Duplikate finden</string>
+    <string name="device" formatted="false">Gerät und Akku</string>
+    <string name="apps" formatted="false">Letzte App-Nutzung</string>
+    <string name="permissions" formatted="false">Berechtigungen</string>
+    <string name="offline" formatted="false">Offline · Keine Internetberechtigung</string>
+    <string name="scanning" formatted="false">Zugängliche Dateien werden geprüft…</string>
+    <string name="cancel" formatted="false">Abbrechen</string>
+    <string name="back" formatted="false">Zurück</string>
+    <string name="results" formatted="false">Prüfergebnisse</string>
+    <string name="count" formatted="false">Geprüfte Dateien</string>
+    <string name="size" formatted="false">Bekannte Dateigrößen</string>
+    <string name="skipped" formatted="false">Lesefehler / unzugängliche Abfragen</string>
+    <string name="cap" formatted="false">Sicherheitslimit erreicht; Ergebnisse unvollständig.</string>
+    <string name="groups" formatted="false">SHA-256-Gruppen</string>
+    <string name="readonly" formatted="false">Nur Leseprüfung. Keine Dateien gelöscht.</string>
+    <string name="largest" formatted="false">Größte zugängliche Dateien</string>
+    <string name="unknown" formatted="false">Nicht verfügbar</string>
+    <string name="error" formatted="false">Vorgang nicht verfügbar oder Berechtigung geändert.</string>
+    <string name="local_only" formatted="false">Wähle einen lokalen Ordner, keinen Cloud-Anbieter.</string>
+    <string name="battery" formatted="false">Akku</string>
+    <string name="temperature" formatted="false">Temperatur</string>
+    <string name="voltage" formatted="false">Spannung</string>
+    <string name="ram" formatted="false">Verfügbarer RAM</string>
+    <string name="android" formatted="false">Android-Version</string>
+    <string name="seven_days" formatted="false">Gemeldete Nutzung der letzten 7 Tage. Paketnamen bleiben unverändert; fehlende Daten bedeuten keine Nichtnutzung.</string>
+    <string name="minutes" formatted="false">Min.</string>
+    <string name="settings" formatted="false">App-Einstellungen</string>
+    <string name="folder_scan" formatted="false">Gewählten Ordner prüfen</string>
+    <string name="no_folder" formatted="false">Kein lokaler Ordner gewählt</string>
+    <string name="scope_media" formatted="false">Quelle: zugängliche Mediensammlungen</string>
+    <string name="scope_folder" formatted="false">Quelle: gewählter lokaler Ordner</string>
+    <string name="partial" formatted="false">Begrenzter Zugriff — nicht das ganze Gerät erfasst.</string>
+    <string name="cancelled" formatted="false">Prüfung abgebrochen</string>
+</resources>

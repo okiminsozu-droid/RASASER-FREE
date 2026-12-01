@@ -1,30 +1,18 @@
-# ARINMAX — development roadmap
+# ARINMAX — roadmap
 
-## Planned modules
-1. Smart cleaning: temporary files, safely identified residual files, empty folders, old APKs, accessible caches and logs.
-2. Storage analysis: internal storage, permitted SD/USB volumes, largest files, categories and folder sizes.
-3. Exact duplicate detection: file length prefilter, SHA-256, final verification, preserve at least one copy.
-4. Gallery review: similar images, blur, dark/bright images, screenshots and burst groups; suggestions only.
-5. Social media: accessible user-authorized media folders, no private app database access.
-6. Media optimization: JPEG/WebP photos, video and audio transcode; preview, output verification and preserve originals until separate deletion consent.
-7. App management: visible installed apps, usage access for last-used data, Android confirmation for uninstall.
-8. Battery: reported charge, temperature, voltage and supported measurements; no fake repair or battery boost.
-9. Device information: available RAM, architecture, Android version, storage and supported measurements.
-10. File manager: search, copy, verified move, rename, share, ZIP.
-11. Safe recovery: supported MediaStore trash and restore, exclusions and operation history.
-12. Scheduled maintenance: WorkManager best-effort scan and reminders; no unattended deletion of personal files.
+All functionality available to the installer, offline, no ads, no paid API, no remote activation. Six languages TR EN DE ES AR JA.
 
-## Implementation order
-A. Logo, dashboard and independent Android build skeleton.
-B. Permission boundaries, storage inventory and safe candidate classification.
-C. Exact duplicate engine, gallery and authorized social media scans.
-D. Media optimization and file manager.
-E. App, battery and device metrics.
-F. Recoverable operations, schedules, localization and optional shared promotion.
-G. Unit/instrumentation tests, device verification, debug APK, separately secured release signing.
+1. Safe cleaning: read-only candidates for temporary files, residual files, empty folders, old APKs, accessible caches/logs; user-confirmed supported actions.
+2. Storage inventory: internal storage, authorized SD/USB, large files, folders and categories.
+3. Exact duplicates: size + SHA-256; preserve at least one copy; verify before destructive action.
+4. Gallery: similar images, blur, brightness, screenshots and burst review.
+5. Social media: accessible user-selected media folders only.
+6. Media optimization: JPEG/WebP, audio/video transcode, preview, verify output and preserve source.
+7. App management: accessible installed-app metadata, usage and Android-approved uninstall.
+8. Battery: charge, temperature, voltage and supported measurements, no fake repair.
+9. Device information: real memory, architecture, OS, storage and supported measurements.
+10. File manager: search, verified copy/move, rename, share and ZIP.
+11. Safe recovery: supported MediaStore trash/restore, protected folders and operation history.
+12. Scheduled maintenance: best-effort local scan and notifications; no unattended deletion of personal data.
 
-## Engineering candidates
-Kotlin, Android SDK, MediaStore, Storage Access Framework, SQLite, SHA-256, pHash/dHash, Laplacian variance, Android Bitmap, MediaCodec / Media3 Transformer, UsageStatsManager, BatteryManager, WorkManager, Android Keystore. Versions and dependencies to be verified before implementation. Candidate technologies are not implemented features.
-
-## Acceptance gates
-No fake scan counters; dry-run review; explicit confirmation; no deletion of last duplicate; handle interrupted copy/optimization; scoped storage and permission-denial cases; truthful device metrics; no secret files in public repository. Review current Google Play policies and dependency licenses before publication. Basic app must not depend on network availability.
+Stage 1 implemented: simple dashboard, permission onboarding, localized resources, read-only inventory, duplicate analysis, device/battery data and usage report. Remaining features are planned, not implemented. No network-dependent modules. Play approval for restricted permissions is not achieved by requesting them after installation. Use minimum permissions needed by implemented features. 

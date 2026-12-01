@@ -1,0 +1,52 @@
+<resources>
+    <string name="slogan" formatted="false">Limpia tu dispositivo, renueva su energía.</string>
+    <string name="language" formatted="false">Idioma</string>
+    <string name="setup" formatted="false">Permisos iniciales</string>
+    <string name="setup_info" formatted="false">Autoriza los permisos necesarios. ARINMAX analiza solo archivos locales accesibles; no se sube nada.</string>
+    <string name="media" formatted="false">Acceso a fotos, vídeos y audio</string>
+    <string name="usage" formatted="false">Acceso al uso de apps</string>
+    <string name="folder" formatted="false">Elegir carpeta local / SD / USB</string>
+    <string name="grant" formatted="false">Autorizar</string>
+    <string name="granted" formatted="false">Concedido</string>
+    <string name="limited" formatted="false">Limitado / no concedido</string>
+    <string name="begin" formatted="false">Empezar</string>
+    <string name="limited_start" formatted="false">Continuar con acceso limitado</string>
+    <string name="scope" formatted="false">Solo se incluyen carpetas y medios autorizados. Android restringe algunos archivos.</string>
+    <string name="storage" formatted="false">Almacenamiento</string>
+    <string name="free" formatted="false">Disponible</string>
+    <string name="total" formatted="false">Total</string>
+    <string name="scan" formatted="false">Analizar medios</string>
+    <string name="duplicates" formatted="false">Buscar duplicados</string>
+    <string name="device" formatted="false">Dispositivo y batería</string>
+    <string name="apps" formatted="false">Uso reciente de apps</string>
+    <string name="permissions" formatted="false">Permisos</string>
+    <string name="offline" formatted="false">Sin conexión · Sin permiso de Internet</string>
+    <string name="scanning" formatted="false">Analizando archivos accesibles…</string>
+    <string name="cancel" formatted="false">Cancelar</string>
+    <string name="back" formatted="false">Atrás</string>
+    <string name="results" formatted="false">Resultados</string>
+    <string name="count" formatted="false">Archivos analizados</string>
+    <string name="size" formatted="false">Tamaños conocidos</string>
+    <string name="skipped" formatted="false">Errores de lectura / consultas inaccesibles</string>
+    <string name="cap" formatted="false">Límite de seguridad alcanzado; resultados parciales.</string>
+    <string name="groups" formatted="false">Grupos SHA-256 coincidentes</string>
+    <string name="readonly" formatted="false">Solo revisión de lectura. No se borraron archivos.</string>
+    <string name="largest" formatted="false">Archivos accesibles más grandes</string>
+    <string name="unknown" formatted="false">No disponible</string>
+    <string name="error" formatted="false">Operación no disponible o permiso cambiado.</string>
+    <string name="local_only" formatted="false">Elige una carpeta local, no un proveedor de nube.</string>
+    <string name="battery" formatted="false">Batería</string>
+    <string name="temperature" formatted="false">Temperatura</string>
+    <string name="voltage" formatted="false">Voltaje</string>
+    <string name="ram" formatted="false">RAM disponible</string>
+    <string name="android" formatted="false">Versión de Android</string>
+    <string name="seven_days" formatted="false">Uso registrado de los últimos 7 días. No se traducen nombres de paquetes; la ausencia de datos no implica falta de uso.</string>
+    <string name="minutes" formatted="false">min</string>
+    <string name="settings" formatted="false">Ajustes de la app</string>
+    <string name="folder_scan" formatted="false">Analizar carpeta elegida</string>
+    <string name="no_folder" formatted="false">No hay carpeta local elegida</string>
+    <string name="scope_media" formatted="false">Origen: medios accesibles</string>
+    <string name="scope_folder" formatted="false">Origen: carpeta local elegida</string>
+    <string name="partial" formatted="false">Acceso limitado: los resultados no cubren todo el dispositivo.</string>
+    <string name="cancelled" formatted="false">Análisis cancelado</string>
+</resources>

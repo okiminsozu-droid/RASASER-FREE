@@ -1,0 +1,35 @@
+# ARINMAX — stage 1, v0.1.0
+
+## User decisions, 1 December 2026
+Simple UI; permissions requested via first-launch setup; all implemented functionality local, no network or payment locks; installer controls use; six languages. Earlier common promo plan superseded by strict offline/free rule.
+
+## Implemented source
+- Native Android Java dashboard, SDK 36, Android 8+.
+- System locale API on Android 13+, local resource context on earlier devices; six complete matching resource tables.
+- Media permission bundle (including Android 14 partial visual access); Usage Access settings; read-only local folder SAF grant. Full setup or explicitly limited mode. Android restrictions cannot be bypassed.
+- Real StatFs, battery broadcast, ActivityManager memory and Build device details.
+- MediaStore inventory per mounted media volume or separate local folder scan. Bounded recursive traversal, cancellation, errors and known-size totals.
+- Duplicate candidates by nonzero size and streaming SHA-256; no deletion. Show up to 100 groups/20 members and 50 largest files; counts represent full scan results up to cap.
+- Reported last 7 days usage, not inferred unused-app status.
+- Unit tests for known digest, distinct content and cancellation; CI debug build, unit tests and permission audit.
+- Temporary vector icon, final generated image not yet packaged.
+- No runtime Internet permission; Gradle dependencies downloaded at build time only.
+
+## Research references
+https://developer.android.com/training/data-storage/manage-all-files
+https://support.google.com/googleplay/android-developer/answer/10467955
+https://developer.android.com/training/data-storage/shared/documents-files
+https://developer.android.com/about/versions/14/changes/partial-photo-video-access
+https://developer.android.com/guide/topics/resources/app-languages
+https://developer.android.com/reference/android/provider/MediaStore
+https://developer.android.com/media/media3/transformer/getting-started
+https://developer.android.com/build/releases/agp-8-13-0-release-notes
+
+## Next stages
+2. Safe file classifier, empty folder candidates, large files / category summaries, duplicate review, explicit trash/restore where supported.
+3. Similar image quality, social media folders and file operations.
+4. Offline compression with verified output, retain originals.
+5. App management, detailed device metrics, scheduled local maintenance and notifications (permission only when implemented).
+6. Full device tests, permissions and license review, final artwork, signed packaging.
+
+CI and actual phone testing pending. No claimed cache-clearing or physical device repair.

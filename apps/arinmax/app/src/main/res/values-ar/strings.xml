@@ -1,0 +1,52 @@
+<resources>
+    <string name="slogan" formatted="false">نظّف جهازك وجدّد قوته.</string>
+    <string name="language" formatted="false">اللغة</string>
+    <string name="setup" formatted="false">أذونات البدء</string>
+    <string name="setup_info" formatted="false">وافق على الأذونات اللازمة. يفحص التطبيق الملفات المحلية المتاحة فقط ولا يرفع أي بيانات.</string>
+    <string name="media" formatted="false">الوصول إلى الصور والفيديو والصوت</string>
+    <string name="usage" formatted="false">الوصول إلى استخدام التطبيقات</string>
+    <string name="folder" formatted="false">اختر مجلداً محلياً أو SD أو USB</string>
+    <string name="grant" formatted="false">السماح</string>
+    <string name="granted" formatted="false">ممنوح</string>
+    <string name="limited" formatted="false">محدود / غير ممنوح</string>
+    <string name="begin" formatted="false">ابدأ</string>
+    <string name="limited_start" formatted="false">متابعة بوصول محدود</string>
+    <string name="scope" formatted="false">يشمل الفحص المجلدات والوسائط المصرح بها فقط.</string>
+    <string name="storage" formatted="false">مساحة الجهاز</string>
+    <string name="free" formatted="false">متاح</string>
+    <string name="total" formatted="false">الإجمالي</string>
+    <string name="scan" formatted="false">فحص الوسائط</string>
+    <string name="duplicates" formatted="false">البحث عن المكررات</string>
+    <string name="device" formatted="false">الجهاز والبطارية</string>
+    <string name="apps" formatted="false">استخدام التطبيقات مؤخراً</string>
+    <string name="permissions" formatted="false">الأذونات</string>
+    <string name="offline" formatted="false">دون اتصال · لا إذن للإنترنت</string>
+    <string name="scanning" formatted="false">جارٍ فحص الملفات المتاحة…</string>
+    <string name="cancel" formatted="false">إلغاء</string>
+    <string name="back" formatted="false">رجوع</string>
+    <string name="results" formatted="false">نتائج الفحص</string>
+    <string name="count" formatted="false">الملفات المفحوصة</string>
+    <string name="size" formatted="false">أحجام الملفات المعروفة</string>
+    <string name="skipped" formatted="false">أخطاء القراءة أو استعلامات غير متاحة</string>
+    <string name="cap" formatted="false">بلغ الفحص حد الأمان؛ النتائج جزئية.</string>
+    <string name="groups" formatted="false">مجموعات SHA-256 المتطابقة</string>
+    <string name="readonly" formatted="false">مراجعة للقراءة فقط. لم تحذف ملفات.</string>
+    <string name="largest" formatted="false">أكبر الملفات المتاحة</string>
+    <string name="unknown" formatted="false">غير متاح</string>
+    <string name="error" formatted="false">العملية غير متاحة أو تغير الإذن.</string>
+    <string name="local_only" formatted="false">اختر مجلداً محلياً لا مزوداً سحابياً.</string>
+    <string name="battery" formatted="false">البطارية</string>
+    <string name="temperature" formatted="false">الحرارة</string>
+    <string name="voltage" formatted="false">الجهد</string>
+    <string name="ram" formatted="false">ذاكرة متاحة</string>
+    <string name="android" formatted="false">إصدار أندرويد</string>
+    <string name="seven_days" formatted="false">الاستخدام المسجل خلال 7 أيام. لا تترجم أسماء الحزم؛ غياب البيانات لا يعني عدم الاستخدام.</string>
+    <string name="minutes" formatted="false">د</string>
+    <string name="settings" formatted="false">إعدادات التطبيق</string>
+    <string name="folder_scan" formatted="false">فحص المجلد المختار</string>
+    <string name="no_folder" formatted="false">لم يحدد مجلد محلي</string>
+    <string name="scope_media" formatted="false">المصدر: الوسائط المتاحة</string>
+    <string name="scope_folder" formatted="false">المصدر: المجلد المحلي المختار</string>
+    <string name="partial" formatted="false">وصول محدود؛ النتائج لا تشمل الجهاز كله.</string>
+    <string name="cancelled" formatted="false">أُلغي الفحص</string>
+</resources>
