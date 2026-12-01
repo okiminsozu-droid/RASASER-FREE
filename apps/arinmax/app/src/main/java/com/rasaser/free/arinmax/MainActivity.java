@@ -156,6 +156,7 @@ public final class MainActivity extends Activity {
         premiumAction(R.string.clean_review,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);});
         premiumAction(R.string.media_review,this::scanMediaReview);
         premiumAction(R.string.photo_analysis,this::scanPhotos);
+        premiumAction(R.string.compress_photo,this::chooseCompressionPhoto);
         premiumAction(R.string.social_review,this::chooseSocialSource);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
@@ -333,6 +334,121 @@ public final class MainActivity extends Activity {
                     dialog.show();
                 });
             }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
+        });
+    }
+    private void chooseCompressionPhoto(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(Build.VERSION.SDK_INT<29){toast(R.string.compress_unsupported);return;}
+        if(!photoPermission()){toast(R.string.limited);showSetup();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(R.string.compress_photo),22,GREEN));label(R.string.scanning);
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                LocalInventory.Result inventory=LocalInventory.media(this,()->Thread.currentThread().isInterrupted(),true);
+                List<LocalInventory.Item> items=new ArrayList<>();
+                for(LocalInventory.Item i:inventory.items)if(i.bytes>0&&CompressionOptions.supported(i.mime))items.add(i);
+                items.sort((a,b)->Long.compare(b.bytes,a.bytes));
+                runOnUiThread(()->{
+                    if(token!=generation||isDestroyed()||isFinishing())return;
+                    if(!PremiumAccess.allowed(this)){home();return;}
+                    compressionPage(items,inventory,0);
+                });
+            }catch(CancellationException ignored){}catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
+        });
+    }
+    private void compressionPage(List<LocalInventory.Item> items,LocalInventory.Result inventory,int page){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.compress_photo),22,GREEN));label(R.string.compress_info);
+        body.addView(text(getString(R.string.count)+": "+items.size(),15,TEXT));
+        body.addView(text(getString(R.string.skipped)+": "+inventory.skipped,14,MUTED));
+        if(inventory.truncated)label(R.string.cap);
+        if(!fullMedia())label(R.string.partial);
+        if(items.isEmpty())label(R.string.compress_no_images);
+        int from=page*30,to=Math.min(items.size(),from+30);
+        if(to>from)body.addView(text((from+1)+"–"+to+" / "+items.size(),14,MUTED));
+        for(int i=from;i<to;i++){
+            LocalInventory.Item item=items.get(i);
+            body.addView(button(item.name+" · "+size(item.bytes),()->compressionOptions(item)));
+        }
+        if(page>0)action(R.string.prev_page,()->compressionPage(items,inventory,page-1));
+        if(to<items.size())action(R.string.next_page,()->compressionPage(items,inventory,page+1));
+        action(R.string.back,this::home);footer();
+    }
+    private void compressionOptions(LocalInventory.Item item){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(8),dp(20),dp(12));
+        panel.addView(text(item.name+" · "+size(item.bytes),16,TEXT));
+        panel.addView(text(getString(R.string.compress_quality),15,GREEN));
+        Spinner qualities=new Spinner(this);
+        ArrayAdapter<String> qualityAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{getString(R.string.compress_high)+" (90)",getString(R.string.compress_balanced)+" (75)",getString(R.string.compress_small)+" (55)"});
+        qualityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);qualities.setAdapter(qualityAdapter);qualities.setSelection(1);panel.addView(qualities);
+        panel.addView(text(getString(R.string.compress_resolution),15,GREEN));
+        Spinner dimensions=new Spinner(this);ArrayAdapter<String> dimAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"3072 px","2048 px","1280 px"});
+        dimAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);dimensions.setAdapter(dimAdapter);dimensions.setSelection(1);panel.addView(dimensions);
+        panel.addView(text(getString(R.string.compress_format),15,GREEN));
+        Spinner formats=new Spinner(this);ArrayAdapter<String> formatAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"WebP","JPEG"});
+        formatAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);formats.setAdapter(formatAdapter);panel.addView(formats);
+        panel.addView(text(getString(R.string.compress_info),13,MUTED));
+        panel.addView(text(getString(R.string.compress_metadata),13,MUTED));
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        new AlertDialog.Builder(this).setTitle(R.string.compress_photo).setView(scroll).setNegativeButton(R.string.cancel,null)
+          .setPositiveButton(R.string.compress_save,(d,w)->{
+            int quality=new int[]{90,75,55}[qualities.getSelectedItemPosition()];
+            int limit=new int[]{3072,2048,1280}[dimensions.getSelectedItemPosition()];
+            runCompression(item,quality,limit,formats.getSelectedItemPosition()==0);
+          }).show();
+    }
+    private void runCompression(LocalInventory.Item item,int quality,int limit,boolean webp){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();label(R.string.compress_working);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                PhotoCompression.Result result=PhotoCompression.compress(this,item,quality,limit,webp,()->Thread.currentThread().isInterrupted());
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}compressionResult(result);});
+            }catch(CancellationException ignored){runOnUiThread(()->{if(token==generation&&!isDestroyed()){home();toast(R.string.cancelled);}});}
+            catch(PhotoCompression.NotSmaller e){compressionError(token,R.string.compress_not_smaller);}
+            catch(PhotoCompression.UnsupportedImage|IllegalArgumentException e){compressionError(token,R.string.compress_invalid);}
+            catch(Exception|OutOfMemoryError e){compressionError(token,R.string.error);}
+        });
+    }
+    private void compressionError(int token,int message){
+        runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){toast(message);home();}});
+    }
+    private void compressionResult(PhotoCompression.Result result){
+        if(!PremiumAccess.allowed(this)){home();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.compress_complete),22,GREEN));
+        body.addView(text(getString(R.string.compress_original)+": "+size(result.before),17,TEXT));
+        body.addView(text(getString(R.string.compress_output)+": "+size(result.after),17,TEXT));
+        body.addView(text(getString(R.string.compress_reduction)+": "+CompressionOptions.savingPercent(result.before,result.after)+"%",22,GREEN));
+        body.addView(text(result.width+" × "+result.height+" px",14,MUTED));
+        body.addView(text("Pictures/ARINMAX/"+result.name,14,TEXT));label(R.string.compress_preserved);label(R.string.compress_metadata);
+        action(R.string.compress_compare,()->compareCompression(result));
+        action(R.string.compress_photo,this::chooseCompressionPhoto);action(R.string.back,this::home);footer();
+    }
+    private void compareCompression(PhotoCompression.Result result){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        int token=generation;
+        worker.submit(()->{
+            android.graphics.Bitmap first=null,second=null;
+            try{
+                first=PhotoScan.decode(this,result.original,512);second=PhotoScan.decode(this,result.output,512);
+                final android.graphics.Bitmap original=first,output=second;
+                runOnUiThread(()->{
+                    if(token!=generation||isDestroyed()||isFinishing()||!advancedScreen||!PremiumAccess.allowed(this)){original.recycle();output.recycle();return;}
+                    LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(12),dp(8),dp(12),dp(8));
+                    ImageView a=new ImageView(this),b=new ImageView(this);
+                    a.setImageBitmap(original);b.setImageBitmap(output);
+                    for(ImageView v:new ImageView[]{a,b}){v.setAdjustViewBounds(true);v.setScaleType(ImageView.ScaleType.FIT_CENTER);}
+                    panel.addView(text(getString(R.string.compress_original)+" · "+size(result.before),14,TEXT));panel.addView(a,new LinearLayout.LayoutParams(-1,dp(180)));
+                    panel.addView(text(getString(R.string.compress_output)+" · "+size(result.after),14,TEXT));panel.addView(b,new LinearLayout.LayoutParams(-1,dp(180)));
+                    ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+                    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.compress_compare).setView(scroll).setPositiveButton(R.string.back,null).create();
+                    dialog.setOnDismissListener(d->{a.setImageDrawable(null);b.setImageDrawable(null);original.recycle();output.recycle();});dialog.show();
+                });
+            }catch(Exception|OutOfMemoryError e){if(first!=null)first.recycle();if(second!=null)second.recycle();runOnUiThread(()->{if(token==generation&&!isDestroyed())error();});}
         });
     }
     private void chooseSocialSource(){

@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">Dokumente</string>
     <string name="prev_page" formatted="false">Vorherige Seite</string>
     <string name="next_page" formatted="false">Nächste Seite</string>
+    <string name="compress_photo" formatted="false">Fotokomprimierung</string>
+    <string name="compress_unsupported" formatted="false">Speichern komprimierter Fotos erfordert Android 10 oder neuer.</string>
+    <string name="compress_info" formatted="false">JPEG, PNG oder WebP wählen. Eine kleinere Kopie wird separat gespeichert; das Original bleibt erhalten.</string>
+    <string name="compress_no_images" formatted="false">Keine zugänglichen unterstützten Bilder mit bekannter Größe.</string>
+    <string name="compress_quality" formatted="false">Kodierungsqualität</string>
+    <string name="compress_high" formatted="false">Hohe Qualität</string>
+    <string name="compress_balanced" formatted="false">Ausgewogen</string>
+    <string name="compress_small" formatted="false">Kleinere Datei</string>
+    <string name="compress_resolution" formatted="false">Maximale lange Kante</string>
+    <string name="compress_format" formatted="false">Ausgabeformat</string>
+    <string name="compress_metadata" formatted="false">Neukodierung ist verlustbehaftet und kann EXIF, GPS, HDR und Metadaten entfernen. JPEG unterstützt keine Transparenz.</string>
+    <string name="compress_save" formatted="false">Komprimieren und Kopie speichern</string>
+    <string name="compress_working" formatted="false">Lokale Komprimierung und Prüfung…</string>
+    <string name="compress_not_smaller" formatted="false">Ergebnis nicht kleiner. Kein neues Foto gespeichert.</string>
+    <string name="compress_invalid" formatted="false">Nicht unterstütztes Bild, Animation oder Transparenz. Standbild oder WebP versuchen.</string>
+    <string name="compress_complete" formatted="false">Geprüfte Kopie gespeichert</string>
+    <string name="compress_original" formatted="false">Originalgröße</string>
+    <string name="compress_output" formatted="false">Komprimierte Größe</string>
+    <string name="compress_reduction" formatted="false">Größenreduktion</string>
+    <string name="compress_preserved" formatted="false">Original erhalten. Eine Kopie allein gibt keinen Speicher frei.</string>
+    <string name="compress_compare" formatted="false">Original und Kopie vergleichen</string>
 </resources>

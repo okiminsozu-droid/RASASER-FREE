@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">Documents</string>
     <string name="prev_page" formatted="false">Previous page</string>
     <string name="next_page" formatted="false">Next page</string>
+    <string name="compress_photo" formatted="false">Photo compression</string>
+    <string name="compress_unsupported" formatted="false">Saving compressed photos requires Android 10 or later.</string>
+    <string name="compress_info" formatted="false">Choose a JPEG, PNG or WebP image. A smaller copy is saved separately; the original is kept.</string>
+    <string name="compress_no_images" formatted="false">No supported accessible images with known size.</string>
+    <string name="compress_quality" formatted="false">Encoding quality</string>
+    <string name="compress_high" formatted="false">High quality</string>
+    <string name="compress_balanced" formatted="false">Balanced</string>
+    <string name="compress_small" formatted="false">Smaller file</string>
+    <string name="compress_resolution" formatted="false">Maximum long edge</string>
+    <string name="compress_format" formatted="false">Output format</string>
+    <string name="compress_metadata" formatted="false">Re-encoding is lossy and may remove EXIF, GPS, HDR and other metadata. JPEG cannot preserve transparency.</string>
+    <string name="compress_save" formatted="false">Compress and save copy</string>
+    <string name="compress_working" formatted="false">Compressing and verifying locally…</string>
+    <string name="compress_not_smaller" formatted="false">The result is not smaller. No new photo was saved.</string>
+    <string name="compress_invalid" formatted="false">Unsupported image, animation or transparency for this format. Try a supported still image or WebP.</string>
+    <string name="compress_complete" formatted="false">Verified copy saved</string>
+    <string name="compress_original" formatted="false">Original size</string>
+    <string name="compress_output" formatted="false">Compressed size</string>
+    <string name="compress_reduction" formatted="false">Size reduction</string>
+    <string name="compress_preserved" formatted="false">Original preserved. Saving a copy alone does not free device storage.</string>
+    <string name="compress_compare" formatted="false">Compare original and copy</string>
 </resources>

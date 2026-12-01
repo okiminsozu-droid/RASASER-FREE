@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">文書</string>
     <string name="prev_page" formatted="false">前のページ</string>
     <string name="next_page" formatted="false">次のページ</string>
+    <string name="compress_photo" formatted="false">写真の圧縮</string>
+    <string name="compress_unsupported" formatted="false">圧縮写真の保存にはAndroid 10以降が必要です。</string>
+    <string name="compress_info" formatted="false">JPEG、PNG、WebPを選択。小さいコピーを別に保存し、元画像を保持します。</string>
+    <string name="compress_no_images" formatted="false">サイズが判明している対応画像がありません。</string>
+    <string name="compress_quality" formatted="false">エンコード品質</string>
+    <string name="compress_high" formatted="false">高品質</string>
+    <string name="compress_balanced" formatted="false">バランス</string>
+    <string name="compress_small" formatted="false">小さいファイル</string>
+    <string name="compress_resolution" formatted="false">長辺の上限</string>
+    <string name="compress_format" formatted="false">出力形式</string>
+    <string name="compress_metadata" formatted="false">再エンコードは非可逆で、EXIF・位置・HDR等が失われる場合があります。JPEGは透過を保持できません。</string>
+    <string name="compress_save" formatted="false">圧縮してコピーを保存</string>
+    <string name="compress_working" formatted="false">端末内で圧縮・検証中…</string>
+    <string name="compress_not_smaller" formatted="false">小さくならなかったため、新しい写真は保存していません。</string>
+    <string name="compress_invalid" formatted="false">非対応画像・アニメーション・透過です。静止画像またはWebPを試してください。</string>
+    <string name="compress_complete" formatted="false">検証済みコピーを保存しました</string>
+    <string name="compress_original" formatted="false">元のサイズ</string>
+    <string name="compress_output" formatted="false">圧縮サイズ</string>
+    <string name="compress_reduction" formatted="false">サイズ削減率</string>
+    <string name="compress_preserved" formatted="false">元画像は保持されています。コピー保存だけでは空き容量は増えません。</string>
+    <string name="compress_compare" formatted="false">元画像とコピーを比較</string>
 </resources>

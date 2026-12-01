@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">Belgeler</string>
     <string name="prev_page" formatted="false">Önceki sayfa</string>
     <string name="next_page" formatted="false">Sonraki sayfa</string>
+    <string name="compress_photo" formatted="false">Fotoğraf sıkıştırma</string>
+    <string name="compress_unsupported" formatted="false">Sıkıştırılmış fotoğraf kaydetmek için Android 10 veya üzeri gerekir.</string>
+    <string name="compress_info" formatted="false">JPEG, PNG veya WebP seç. Daha küçük kopya ayrı kaydedilir; orijinal korunur.</string>
+    <string name="compress_no_images" formatted="false">Boyutu bilinen erişilebilir desteklenen fotoğraf yok.</string>
+    <string name="compress_quality" formatted="false">Sıkıştırma kalitesi</string>
+    <string name="compress_high" formatted="false">Yüksek kalite</string>
+    <string name="compress_balanced" formatted="false">Dengeli</string>
+    <string name="compress_small" formatted="false">Küçük dosya</string>
+    <string name="compress_resolution" formatted="false">En uzun kenar sınırı</string>
+    <string name="compress_format" formatted="false">Çıktı biçimi</string>
+    <string name="compress_metadata" formatted="false">Yeniden kodlama kayıplıdır; EXIF, konum, HDR ve diğer üst veriler kaybolabilir. JPEG saydamlığı koruyamaz.</string>
+    <string name="compress_save" formatted="false">Sıkıştır ve kopyayı kaydet</string>
+    <string name="compress_working" formatted="false">Yerel sıkıştırma ve doğrulama…</string>
+    <string name="compress_not_smaller" formatted="false">Sonuç daha küçük değil. Yeni fotoğraf kaydedilmedi.</string>
+    <string name="compress_invalid" formatted="false">Bu biçim için desteklenmeyen görüntü, animasyon veya saydamlık. Desteklenen sabit görüntüyü ya da WebP biçimini dene.</string>
+    <string name="compress_complete" formatted="false">Doğrulanan kopya kaydedildi</string>
+    <string name="compress_original" formatted="false">Orijinal boyut</string>
+    <string name="compress_output" formatted="false">Sıkıştırılmış boyut</string>
+    <string name="compress_reduction" formatted="false">Boyut azalması</string>
+    <string name="compress_preserved" formatted="false">Orijinal korundu. Yalnızca kopya kaydetmek cihazda yer açmaz.</string>
+    <string name="compress_compare" formatted="false">Orijinal ile kopyayı karşılaştır</string>
 </resources>

@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">المستندات</string>
     <string name="prev_page" formatted="false">الصفحة السابقة</string>
     <string name="next_page" formatted="false">الصفحة التالية</string>
+    <string name="compress_photo" formatted="false">ضغط الصور</string>
+    <string name="compress_unsupported" formatted="false">يتطلب حفظ الصور المضغوطة أندرويد 10 أو أحدث.</string>
+    <string name="compress_info" formatted="false">اختر JPEG أو PNG أو WebP. تُحفظ نسخة أصغر منفصلة ويبقى الأصل.</string>
+    <string name="compress_no_images" formatted="false">لا توجد صور متاحة مدعومة بحجم معروف.</string>
+    <string name="compress_quality" formatted="false">جودة الترميز</string>
+    <string name="compress_high" formatted="false">جودة عالية</string>
+    <string name="compress_balanced" formatted="false">متوازن</string>
+    <string name="compress_small" formatted="false">ملف أصغر</string>
+    <string name="compress_resolution" formatted="false">الحد الأقصى للضلع الأطول</string>
+    <string name="compress_format" formatted="false">صيغة الإخراج</string>
+    <string name="compress_metadata" formatted="false">إعادة الترميز بفقد وقد تزيل EXIF والموقع وHDR والبيانات الوصفية. لا يحفظ JPEG الشفافية.</string>
+    <string name="compress_save" formatted="false">اضغط واحفظ نسخة</string>
+    <string name="compress_working" formatted="false">جارٍ الضغط والتحقق محلياً…</string>
+    <string name="compress_not_smaller" formatted="false">النتيجة ليست أصغر. لم تُحفظ صورة جديدة.</string>
+    <string name="compress_invalid" formatted="false">صورة أو حركة أو شفافية غير مدعومة. جرّب صورة ثابتة أو WebP.</string>
+    <string name="compress_complete" formatted="false">تم حفظ النسخة المتحققة</string>
+    <string name="compress_original" formatted="false">الحجم الأصلي</string>
+    <string name="compress_output" formatted="false">الحجم المضغوط</string>
+    <string name="compress_reduction" formatted="false">انخفاض الحجم</string>
+    <string name="compress_preserved" formatted="false">تم حفظ الأصل. حفظ نسخة وحده لا يحرر مساحة.</string>
+    <string name="compress_compare" formatted="false">قارن الأصل والنسخة</string>
 </resources>

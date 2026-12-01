@@ -101,4 +101,25 @@
     <string name="social_documents" formatted="false">Documentos</string>
     <string name="prev_page" formatted="false">Página anterior</string>
     <string name="next_page" formatted="false">Página siguiente</string>
+    <string name="compress_photo" formatted="false">Compresión de fotos</string>
+    <string name="compress_unsupported" formatted="false">Guardar fotos comprimidas requiere Android 10 o posterior.</string>
+    <string name="compress_info" formatted="false">Elige JPEG, PNG o WebP. Se guarda una copia más pequeña; se conserva el original.</string>
+    <string name="compress_no_images" formatted="false">No hay imágenes compatibles accesibles con tamaño conocido.</string>
+    <string name="compress_quality" formatted="false">Calidad de codificación</string>
+    <string name="compress_high" formatted="false">Alta calidad</string>
+    <string name="compress_balanced" formatted="false">Equilibrado</string>
+    <string name="compress_small" formatted="false">Archivo pequeño</string>
+    <string name="compress_resolution" formatted="false">Lado más largo máximo</string>
+    <string name="compress_format" formatted="false">Formato de salida</string>
+    <string name="compress_metadata" formatted="false">La recodificación tiene pérdidas y puede eliminar EXIF, GPS, HDR y metadatos. JPEG no conserva transparencia.</string>
+    <string name="compress_save" formatted="false">Comprimir y guardar copia</string>
+    <string name="compress_working" formatted="false">Comprimiendo y verificando localmente…</string>
+    <string name="compress_not_smaller" formatted="false">El resultado no es menor. No se guardó una nueva foto.</string>
+    <string name="compress_invalid" formatted="false">Imagen, animación o transparencia no compatible. Prueba imagen fija o WebP.</string>
+    <string name="compress_complete" formatted="false">Copia verificada guardada</string>
+    <string name="compress_original" formatted="false">Tamaño original</string>
+    <string name="compress_output" formatted="false">Tamaño comprimido</string>
+    <string name="compress_reduction" formatted="false">Reducción de tamaño</string>
+    <string name="compress_preserved" formatted="false">Original conservado. Guardar una copia no libera espacio.</string>
+    <string name="compress_compare" formatted="false">Comparar original y copia</string>
 </resources>
