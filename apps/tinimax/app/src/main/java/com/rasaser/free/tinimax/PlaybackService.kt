@@ -484,7 +484,7 @@ class PlaybackService : Service() {
     private fun action(name:String):PendingIntent=PendingIntent.getService(this,name.hashCode(),Intent(this,PlaybackService::class.java).setAction(name),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun notification():Notification{
         val play=requestedPlay
-        return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
+        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.tinimax_notification)
             .setContentTitle(active?.let{title(it)}?:"TINIMAX").setContentText(loc("TINIMAX • Offline"))
             .setContentIntent(openApp()).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_TRANSPORT).setOnlyAlertOnce(true)
