@@ -60,11 +60,24 @@
 - Unit tests for filename matching and Turkish text encoding. Test results not yet verified.
 - No online search/download and no network permission. Verify format compatibility, subtitle changes while paused, engine switches, local provider access and correct rendering on real devices.
 
+## 0.6.0 CI verification
+- PR run 68 (46498676505) succeeded for v0.6.0, including the prior EQ API repair, unit tests and native APK checks. Physical playback tests remain pending.
+
+## 0.7.0 — encrypted private vault (source implemented; build/device/security verification pending)
+- AES-256-GCM encrypted data in 256 KiB authenticated chunks with independent random nonces; encrypted filenames, MIME and sizes; UUID filenames, app-private storage; associated data binds each chunk to its file and index.
+- Random vault master key, PIN-derived PBKDF2-HMAC-SHA256 (600,000 rounds, random salt), additional device Keystore envelope; 6–12 digit PIN, confirmation and increasing retry delay. PIN recovery is not implemented.
+- Optional Android 9+ strong biometric CryptoObject wrap with authentication-bound Keystore key; enrollment changes may invalidate biometric key; PIN fallback. No biometric data stored.
+- Non-exported read-only ContentProvider with seekable proxy file descriptors, decrypting authenticated chunks on demand without a plaintext media cache. Validate both players, seek and device compatibility before claiming support.
+- User-authorized import copies and export, deletion with confirmation. Source originals are deliberately retained; import does not hide/delete the source automatically. Export creates a visible unencrypted copy; cancelled/failed export may leave a partial destination. No claim of secure physical erase on flash.
+- App background lock and explicit lock; private playback stops, master key cleared on lock; FLAG_SECURE, no private snapshots/PiP/favorites/playlists/position history, generic notification title. Screen/biometric lifecycle and decoder buffering still require physical verification.
+- Unit test cases for encryption roundtrip, nonce differences, ciphertext tampering, wrong key and associated data. No independent security audit; do not rely on vault for critical files before validation.
+- Acceptance: wrong PIN, biometric setup/unlock/invalidation, large file and seek, lock during read/import/export, app process death, corrupt data, source retention, export cancellation, privacy in notification/recents, both engines.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
 3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
-4. Encrypted private vault using Keystore + BiometricPrompt, controlled import/export, safe deletion and Android storage consent.
+4. Validate encrypted vault; add general file management (rename, share, move, delete with Android storage consent, file technical metadata).
 5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
 
