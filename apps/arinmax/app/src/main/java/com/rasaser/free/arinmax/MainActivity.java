@@ -436,7 +436,7 @@ public final class MainActivity extends Activity {
     private void confirmCoreCaches(List<UnifiedScan.App> apps){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
         if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
-        if(Build.VERSION.SDK_INT<30){
+        if(!CacheOnlyPolicy.supportedSdk(Build.VERSION.SDK_INT)){
             new AlertDialog.Builder(this).setTitle(R.string.core_clean).setMessage(R.string.core_unsupported)
                 .setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.cache_all_system,(d,w)->confirmSystemCaches()).show();return;
         }

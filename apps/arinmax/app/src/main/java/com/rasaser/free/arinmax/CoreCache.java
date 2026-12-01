@@ -26,8 +26,8 @@ import java.util.function.BooleanSupplier;
 final class CoreCache {
     private static final String HOST="127.0.0.1";
     private static final AtomicBoolean BUSY=new AtomicBoolean();
-    private static final String MARKER="ARINMAX_EXIT=";
     private static Session session;
+    private static boolean paired;
     static final class Report {
         volatile int ok,failed,skipped;
         volatile boolean unsupported,disconnected;
@@ -59,7 +59,7 @@ final class CoreCache {
     private static boolean stopped(BooleanSupplier stop){return Thread.currentThread().isInterrupted()||stop.getAsBoolean();}
     static Report clean(int pairPort,String code,int port,List<String> packages,BooleanSupplier stop){
         Report report=new Report();
-        if(Build.VERSION.SDK_INT<30){report.unsupported=true;return report.snapshot(packages.size());}
+        if(!CacheOnlyPolicy.supportedSdk(Build.VERSION.SDK_INT)){report.unsupported=true;return report.snapshot(packages.size());}
         if(port<1||port>65535||pairPort<0||pairPort>65535||(pairPort>0&&(pairPort==port||code==null||!code.matches("[0-9]{6}")))||!BUSY.compareAndSet(false,true)){
             report.disconnected=true;return report.snapshot(packages.size());
         }
@@ -70,19 +70,22 @@ final class CoreCache {
             try{
                 BooleanSupplier halt=()->cancel.get()||stopped(stop);
                 if(halt.getAsBoolean())return;
-                if(session==null)session=new Session();
+                if(session==null){session=new Session();paired=false;}
                 session.disconnect();
-                if(pairPort>0&&!session.pair(HOST,pairPort,code)){report.disconnected=true;return;}
+                if(pairPort>0){paired=false;paired=session.pair(HOST,pairPort,code);}
+                if(!paired){report.disconnected=true;return;}
                 if(halt.getAsBoolean())return;
                 if(!session.connect(HOST,port)||!session.isConnected()){report.disconnected=true;return;}
                 if(halt.getAsBoolean())return;
                 if(!"2000".equals(run(session,"id -u").trim())){report.unsupported=true;return;}
                 int caller=Process.myUid(),user=caller/100000;
                 if(!Integer.toString(user).equals(run(session,"am get-current-user").trim())){report.unsupported=true;return;}
-                if(!CacheOnlyPolicy.supports(run(session,"pm help"))){report.unsupported=true;return;}
+                if(!CacheOnlyPolicy.supports(Build.VERSION.SDK_INT,run(session,"pm help"))){report.unsupported=true;return;}
                 for(String pkg:selected){
                     if(halt.getAsBoolean()||!session.isConnected())break;
-                    String[] command=CacheOnlyPolicy.command(caller,pkg);
+                    if(!Integer.toString(user).equals(run(session,"am get-current-user").trim())){report.unsupported=true;break;}
+                    if(halt.getAsBoolean())break;
+                    String[] command=CacheOnlyPolicy.command(Build.VERSION.SDK_INT,caller,pkg);
                     if(command==null){report.failed++;continue;}
                     try{
                         String result=run(session,String.join(" ",command));
@@ -111,7 +114,8 @@ final class CoreCache {
     // Only constant internal probes and validated CacheOnlyPolicy commands call this method.
     // The explicit exit marker ensures truncated/failed output never becomes a success.
     private static String run(Session s,String command) throws Exception {
-        String wrapped=command+"; printf '\\nARINMAX_EXIT=%s\\n' \"$?\"";
+        String marker="ARINMAX_"+UUID.randomUUID().toString().replace("-","")+"=";
+        String wrapped=command+"; printf '\\n"+marker+"%s\\n' \"$?\"";
         try(AdbStream stream=s.openStream("shell:"+wrapped);InputStream input=stream.openInputStream()){
             ByteArrayOutputStream buffer=new ByteArrayOutputStream();
             byte[] bytes=new byte[4096];
@@ -120,15 +124,8 @@ final class CoreCache {
                 if(buffer.size()+n>262144)throw new IOException("output limit");
                 buffer.write(bytes,0,n);
                 String text=new String(buffer.toByteArray(),StandardCharsets.UTF_8).replace("\r","");
-                int marker=text.lastIndexOf("\n"+MARKER);
-                if(marker>=0){
-                    int end=text.indexOf('\n',marker+1);
-                    if(end>=0){
-                        String exit=text.substring(marker+1+MARKER.length(),end);
-                        if(!"0".equals(exit))throw new IOException("command refused");
-                        return text.substring(0,marker);
-                    }
-                }
+                String result=CoreResult.parse(text,marker);
+                if(result!=null)return result;
             }
             throw new IOException("unconfirmed result");
         }

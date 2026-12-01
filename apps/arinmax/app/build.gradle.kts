@@ -6,8 +6,8 @@ android {
         applicationId = "com.rasaser.free.arinmax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.20.0"
+        versionCode = 21
+        versionName = "0.20.1"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     packaging { resources.excludes.addAll(listOf("META-INF/versions/**", "META-INF/DEPENDENCIES", "META-INF/INDEX.LIST")) }

@@ -1,12 +1,12 @@
 <resources>
     <string name="core_clean">ARINMAX CORE · Erweiterte Cache-Reinigung</string>
-    <string name="core_start">Android 11+: Entwickleroptionen und kabelloses Debugging in den Android-Einstellungen aktivieren. Geteilten Bildschirm verwenden. Verbindungsport eingeben, nicht den Kopplungsport. Für eine neue Sitzung zusätzlich Kopplungsport und sechsstelligen Code eingeben. Bei bestehender Kopplung im laufenden App-Prozess die letzten zwei Felder leer lassen. Nur lokale Verbindung, keine Website oder Zusatz-App. Danach kabelloses Debugging deaktivieren.</string>
+    <string name="core_start">Android 13+: Entwickleroptionen und kabelloses Debugging in den Android-Einstellungen aktivieren. Geteilten Bildschirm verwenden. Verbindungsport eingeben, nicht den Kopplungsport. Für eine neue Sitzung zusätzlich Kopplungsport und sechsstelligen Code eingeben. Bei bestehender Kopplung im laufenden App-Prozess die letzten zwei Felder leer lassen. Nur lokale Verbindung, keine Website oder Zusatz-App. Danach kabelloses Debugging deaktivieren.</string>
     <string name="core_connect_port">Verbindungsport</string>
     <string name="core_pair_port">Kopplungsport (neue Sitzung)</string>
     <string name="core_pair_code">Sechsstelliger Kopplungscode</string>
     <string name="core_invalid">Gültige, verschiedene Ports und sechsstelligen Code eingeben.</string>
     <string name="core_confirm">Nur den Cache von %1$d ausgewählten sichtbaren Apps löschen? App-Daten und Konten werden nicht zurückgesetzt. Android kann Apps ablehnen.</string>
     <string name="core_report">System akzeptiert: %1$d\nFehlgeschlagen: %2$d\nNicht bestätigt oder versucht: %3$d</string>
-    <string name="core_unsupported">Android 11+ und Cache-only-Unterstützung erforderlich. Andernfalls normale Android-Speicherreinigung nutzen.</string>
+    <string name="core_unsupported">Android 13+ und Cache-only-Unterstützung erforderlich. Andernfalls normale Android-Speicherreinigung nutzen.</string>
     <string name="core_disconnected">Lokale Verbindung fehlgeschlagen oder unterbrochen. Nicht bestätigte Apps wurden möglicherweise nicht gereinigt. Ports, Kopplung und Debugging prüfen.</string>
 </resources>

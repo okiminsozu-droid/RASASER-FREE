@@ -1,12 +1,12 @@
 <resources>
     <string name="core_clean">ARINMAX CORE · Gelişmiş önbellek temizliği</string>
-    <string name="core_start">Android 11+: Android ayarlarında geliştirici seçeneklerini ve kablosuz hata ayıklamayı aç. Eşleştirme ekranını açık tutmak için bölünmüş ekran kullan. Kablosuz hata ayıklama bağlantı portunu gir (eşleştirme portu değil). Yeni oturum için Eşleştirme koduyla cihaz eşleştir ekranındaki portu ve altı haneli kodu da gir. Bu uygulama oturumunda önceden eşleştirildiysen son iki alanı boş bırak. Bağlantı yalnızca bu cihazda, site veya ek uygulama yok. İşin bitince kablosuz hata ayıklamayı kapat.</string>
+    <string name="core_start">Android 13+: Android ayarlarında geliştirici seçeneklerini ve kablosuz hata ayıklamayı aç. Eşleştirme ekranını açık tutmak için bölünmüş ekran kullan. Kablosuz hata ayıklama bağlantı portunu gir (eşleştirme portu değil). Yeni oturum için Eşleştirme koduyla cihaz eşleştir ekranındaki portu ve altı haneli kodu da gir. Bu uygulama oturumunda önceden eşleştirildiysen son iki alanı boş bırak. Bağlantı yalnızca bu cihazda, site veya ek uygulama yok. İşin bitince kablosuz hata ayıklamayı kapat.</string>
     <string name="core_connect_port">Bağlantı portu</string>
     <string name="core_pair_port">Eşleştirme portu (yeni oturum)</string>
     <string name="core_pair_code">Altı haneli eşleştirme kodu</string>
     <string name="core_invalid">Geçerli ve farklı portları, eşleştirme için altı haneli kodu gir.</string>
     <string name="core_confirm">Seçilen %1$d görünür uygulamanın yalnızca önbelleği temizlensin mi? Uygulama verileri ve hesaplar sıfırlanmaz. Android bazı uygulamaları reddedebilir.</string>
     <string name="core_report">Sistem kabul etti: %1$d\nBaşarısız: %2$d\nDoğrulanmadı veya denenmedi: %3$d</string>
-    <string name="core_unsupported">Android 11+ ve yalnızca önbellek temizliğini destekleyen bir sistem gerekir. Desteklenmiyorsa normal Android depolama temizliğini kullan.</string>
+    <string name="core_unsupported">Android 13+ ve yalnızca önbellek temizliğini destekleyen bir sistem gerekir. Desteklenmiyorsa normal Android depolama temizliğini kullan.</string>
     <string name="core_disconnected">Yerel bağlantı yok, kesildi veya reddedildi. Doğrulanmayan uygulamalar temizlenmemiş olabilir. Kablosuz hata ayıklama, portlar ve eşleştirmeyi kontrol et.</string>
 </resources>
