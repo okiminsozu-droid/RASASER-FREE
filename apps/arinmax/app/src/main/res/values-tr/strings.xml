@@ -1,0 +1,270 @@
+<resources>
+    <string name="slogan" formatted="false">Cihazın arınsın, gücün yenilensin.</string>
+    <string name="language" formatted="false">Dil</string>
+    <string name="setup" formatted="false">İlk açılış izinleri</string>
+    <string name="setup_info" formatted="false">Aşağıdaki gerekli izinleri onayla. ARINMAX yalnızca erişilebilen yerel dosyaları tarar; hiçbir veri gönderilmez. Android kendi izin ekranlarını açar.</string>
+    <string name="media" formatted="false">Fotoğraf, video ve ses erişimi</string>
+    <string name="usage" formatted="false">Uygulama kullanım erişimi</string>
+    <string name="folder" formatted="false">Yerel klasör / SD / USB seç</string>
+    <string name="grant" formatted="false">İzin ver</string>
+    <string name="granted" formatted="false">Verildi</string>
+    <string name="limited" formatted="false">Sınırlı / verilmedi</string>
+    <string name="begin" formatted="false">Başla</string>
+    <string name="limited_start" formatted="false">Sınırlı erişimle devam et</string>
+    <string name="scope" formatted="false">Yalnızca izinli klasör ve medyalar dahil edilir. Android bazı dosyalara erişimi engeller.</string>
+    <string name="storage" formatted="false">Cihaz depolaması</string>
+    <string name="free" formatted="false">Boş alan</string>
+    <string name="total" formatted="false">Toplam</string>
+    <string name="scan" formatted="false">Medya tara</string>
+    <string name="duplicates" formatted="false">Aynı dosyaları bul</string>
+    <string name="device" formatted="false">Cihaz ve batarya</string>
+    <string name="apps" formatted="false">Son uygulama kullanımı</string>
+    <string name="permissions" formatted="false">İzinler</string>
+    <string name="offline" formatted="false">Çevrimdışı tarama · İnternet yalnızca promosyon etkinleştirmesi için</string>
+    <string name="scanning" formatted="false">Erişilebilir dosyalar taranıyor…</string>
+    <string name="cancel" formatted="false">İptal</string>
+    <string name="back" formatted="false">Geri</string>
+    <string name="results" formatted="false">Tarama sonuçları</string>
+    <string name="count" formatted="false">İncelenen dosyalar</string>
+    <string name="size" formatted="false">Boyutu bilinen dosyalar</string>
+    <string name="skipped" formatted="false">Okuma hataları / erişilemeyen sorgular</string>
+    <string name="cap" formatted="false">Tarama güvenlik sınırına ulaştı; sonuçlar kısmi.</string>
+    <string name="groups" formatted="false">SHA-256 eşleşme grupları</string>
+    <string name="readonly" formatted="false">Salt okunur inceleme. Hiçbir dosya silinmedi.</string>
+    <string name="largest" formatted="false">Erişilebilir en büyük dosyalar</string>
+    <string name="unknown" formatted="false">Bilinmiyor</string>
+    <string name="error" formatted="false">İşlem kullanılamıyor veya izin değişti.</string>
+    <string name="local_only" formatted="false">Bulut sağlayıcısı değil, cihazdaki bir klasörü seç.</string>
+    <string name="battery" formatted="false">Pil</string>
+    <string name="temperature" formatted="false">Sıcaklık</string>
+    <string name="voltage" formatted="false">Voltaj</string>
+    <string name="ram" formatted="false">Boş RAM</string>
+    <string name="android" formatted="false">Android sürümü</string>
+    <string name="seven_days" formatted="false">Son 7 günün bildirilen kullanım verileri. Paket adları çevrilmez; kaydı olmayan uygulama kullanılmamış sayılmaz.</string>
+    <string name="minutes" formatted="false">dk</string>
+    <string name="settings" formatted="false">Uygulama ayarları</string>
+    <string name="folder_scan" formatted="false">Seçili klasörü tara</string>
+    <string name="no_folder" formatted="false">Yerel klasör seçilmedi</string>
+    <string name="scope_media" formatted="false">Kaynak: erişilebilir medya koleksiyonları</string>
+    <string name="scope_folder" formatted="false">Kaynak: seçilen yerel klasör</string>
+    <string name="partial" formatted="false">Sınırlı erişim — sonuçlar tüm cihazı kapsamaz.</string>
+    <string name="cancelled" formatted="false">Tarama iptal edildi</string>
+    <string name="premium_settings" formatted="false">Premium ayarları</string>
+    <string name="premium_active" formatted="false">Premium etkin</string>
+    <string name="trial_remaining" formatted="false">Kalan deneme günü</string>
+    <string name="trial_expired" formatted="false">Deneme süresi doldu</string>
+    <string name="trial_explanation" formatted="false">Mevcut tüm özellikleri 15 gün dene. Süre sonunda temel medya taraması, depolama ve cihaz bilgileri açık kalır.</string>
+    <string name="promo_code" formatted="false">Yönetici promosyon kodu</string>
+    <string name="promo_notice" formatted="false">Yalnızca isteğe bağlı kod etkinleştirme HTTPS kullanır. Medya ve dosya bilgileri gönderilmez. Etkin premium çevrimdışı çalışır.</string>
+    <string name="activate" formatted="false">Etkinleştir</string>
+    <string name="promo_invalid" formatted="false">Geçerli promosyon kodunu gir.</string>
+    <string name="promo_failed" formatted="false">Kod doğrulanamadı.</string>
+    <string name="promo_connection" formatted="false">Etkinleştirme bağlantısı başarısız. İnterneti kontrol et.</string>
+    <string name="promo_checking" formatted="false">Kod doğrulanıyor…</string>
+    <string name="clean_review" formatted="false">Temizlik adayları</string>
+    <string name="media_review" formatted="false">Medya dosyalarını incele</string>
+    <string name="recycle" formatted="false">Geri dönüşüm kutusu</string>
+    <string name="review_only" formatted="false">Yalnızca inceleme önerileri. Ad ve uzantılar dosyanın gereksiz olduğunu kanıtlamaz. Hiçbir dosya silinmez.</string>
+    <string name="temp_files" formatted="false">Geçici dosya adlı adaylar</string>
+    <string name="log_files" formatted="false">Günlük dosyaları</string>
+    <string name="apk_files" formatted="false">APK kurulum dosyaları</string>
+    <string name="large_files" formatted="false">Büyük dosyalar (100 MiB ve üzeri)</string>
+    <string name="other_files" formatted="false">Diğer dosyalar</string>
+    <string name="empty_folders" formatted="false">Boş görünen klasörler</string>
+    <string name="review_limit" formatted="false">Ön izleme listesi sınırlı; sayılar taranan kapsamı gösterir.</string>
+    <string name="trash_unsupported" formatted="false">Sistem medya çöp kutusu Android 11 veya üzerini gerektirir.</string>
+    <string name="trash_limit" formatted="false">Yalnızca erişilebilir çöp kutusu medyaları gösterilir. Android süresi dolanları kalıcı silebilir; kurtarma garantili değildir.</string>
+    <string name="media_review_info" formatted="false">Artık istemediğin dosyayı tek tek seç. Android onay ister. Çöp kutusu depolama alanı kullanmaya devam edebilir.</string>
+    <string name="last_operation" formatted="false">Son sistem onaylı işlem</string>
+    <string name="restore" formatted="false">Geri yükle</string>
+    <string name="move_trash" formatted="false">Çöp kutusuna taşı</string>
+    <string name="os_approved" formatted="false">Sistem işlemi onayladı.</string>
+    <string name="trash_changed" formatted="false">Dosya değişmiş, korumalı veya işlem desteklenmiyor. Önce yeniden tara.</string>
+    <string name="photo_analysis" formatted="false">Akıllı fotoğraf inceleme</string>
+    <string name="photo_hint" formatted="false">Bunlar görsel inceleme önerileridir; bilinçli bulanıklık ve ışık tercihleri de işaretlenebilir. Benzerlik kesin kopya değildir. Fotoğraf silinmez.</string>
+    <string name="photo_cap" formatted="false">Bu tarama erişilebilir 2.000 fotoğrafla sınırlıdır. Sonuçlar kısmidir.</string>
+    <string name="dark_photos" formatted="false">Karanlık fotoğraf adayları</string>
+    <string name="bright_photos" formatted="false">Aşırı parlak fotoğraf adayları</string>
+    <string name="soft_photos" formatted="false">Olası bulanıklık / düşük ayrıntı</string>
+    <string name="screenshot_photos" formatted="false">Ekran görüntüsü adlı dosyalar</string>
+    <string name="similar_photos" formatted="false">Görsel olarak benzer gruplar</string>
+    <string name="photo_group" formatted="false">Fotoğraf grubu</string>
+    <string name="social_review" formatted="false">Sosyal medya temizliği</string>
+    <string name="social_hint" formatted="false">Eşleşmeler klasör adına dayanır; uygulama sahipliği kesin değildir. Yalnızca erişilebilir dosyalar dahil edilir; özel sohbetler ve önbellekler okunmaz.</string>
+    <string name="social_folder_readonly" formatted="false">Seçilen klasör incelemesi salt okunurdur. Belgeler silinmez.</string>
+    <string name="social_matched" formatted="false">Eşleşen dosyalar / bilinen boyut</string>
+    <string name="social_unmatched" formatted="false">Eşleşmeyen dosyalar</string>
+    <string name="social_no_match" formatted="false">Bu taramada tanınan klasör eşleşmesi yok. Bu, uygulamalarda hiç dosya olmadığı anlamına gelmez. Varsa başka izinli yerel klasör seç.</string>
+    <string name="social_images" formatted="false">Fotoğraflar ve görseller</string>
+    <string name="social_videos" formatted="false">Videolar</string>
+    <string name="social_audio" formatted="false">Ses dosyaları</string>
+    <string name="social_documents" formatted="false">Belgeler</string>
+    <string name="prev_page" formatted="false">Önceki sayfa</string>
+    <string name="next_page" formatted="false">Sonraki sayfa</string>
+    <string name="compress_photo" formatted="false">Fotoğraf sıkıştırma</string>
+    <string name="compress_unsupported" formatted="false">Sıkıştırılmış fotoğraf kaydetmek için Android 10 veya üzeri gerekir.</string>
+    <string name="compress_info" formatted="false">JPEG, PNG veya WebP seç. Daha küçük kopya ayrı kaydedilir; orijinal korunur.</string>
+    <string name="compress_no_images" formatted="false">Boyutu bilinen erişilebilir desteklenen fotoğraf yok.</string>
+    <string name="compress_quality" formatted="false">Sıkıştırma kalitesi</string>
+    <string name="compress_high" formatted="false">Yüksek kalite</string>
+    <string name="compress_balanced" formatted="false">Dengeli</string>
+    <string name="compress_small" formatted="false">Küçük dosya</string>
+    <string name="compress_resolution" formatted="false">En uzun kenar sınırı</string>
+    <string name="compress_format" formatted="false">Çıktı biçimi</string>
+    <string name="compress_metadata" formatted="false">Yeniden kodlama kayıplıdır; EXIF, konum, HDR ve diğer üst veriler kaybolabilir. JPEG saydamlığı koruyamaz.</string>
+    <string name="compress_save" formatted="false">Sıkıştır ve kopyayı kaydet</string>
+    <string name="compress_working" formatted="false">Yerel sıkıştırma ve doğrulama…</string>
+    <string name="compress_not_smaller" formatted="false">Sonuç daha küçük değil. Yeni fotoğraf kaydedilmedi.</string>
+    <string name="compress_invalid" formatted="false">Bu biçim için desteklenmeyen görüntü, animasyon veya saydamlık. Desteklenen sabit görüntüyü ya da WebP biçimini dene.</string>
+    <string name="compress_complete" formatted="false">Doğrulanan kopya kaydedildi</string>
+    <string name="compress_original" formatted="false">Orijinal boyut</string>
+    <string name="compress_output" formatted="false">Sıkıştırılmış boyut</string>
+    <string name="compress_reduction" formatted="false">Boyut azalması</string>
+    <string name="compress_preserved" formatted="false">Orijinal korundu. Yalnızca kopya kaydetmek cihazda yer açmaz.</string>
+    <string name="compress_compare" formatted="false">Orijinal ile kopyayı karşılaştır</string>
+    <string name="compress_video" formatted="false">Video sıkıştırma</string>
+    <string name="compress_audio" formatted="false">Ses sıkıştırma</string>
+    <string name="av_android" formatted="false">Medya kaydetmek için Android 10 veya üzeri gerekir.</string>
+    <string name="av_info" formatted="false">Yerel MP4 (H.264/AAC) video veya M4A (AAC) ses çıktısı. Bit hızları hedef değerlerdir; kalite ve üst veriler değişebilir. Orijinal korunur.</string>
+    <string name="av_limits" formatted="false">Tek seferde bir dosya, en fazla 30 dakika ve 2 GiB. HDR, çoklu ve ek parçalar bu sürümde desteklenmez. Kodlayıcı desteği cihaza bağlıdır.</string>
+    <string name="av_not_smaller" formatted="false">Çıktı daha küçük değil; yeni medya kaydedilmedi.</string>
+    <string name="av_unsupported" formatted="false">Desteklenmeyen medya türü, parça yapısı veya boyut sınırı.</string>
+    <string name="av_failed" formatted="false">Kodlama veya çıktı doğrulaması başarısız. Orijinal değişmedi.</string>
+    <string name="av_duration" formatted="false">Süre</string>
+    <string name="av_preserved" formatted="false">Orijinal korundu. Doğrulanan kopya tek başına depolama alanı açmaz. Oynatma kalitesi değişebilir.</string>
+    <string name="file_manager" formatted="false">Dosya yöneticisi</string>
+    <string name="file_scope" formatted="false">Yerel bir klasör seç. Yalnızca erişilebilir dosyaları listelenir; yeniden adlandırma ve taşıma için yazma izni gerekir.</string>
+    <string name="file_write_needed" formatted="false">Yazma izni bulunan yerel klasör gerekli.</string>
+    <string name="file_readonly" formatted="false">Salt okunur kaynak: kopyalama, ZIP ve paylaşım kullanılabilir.</string>
+    <string name="file_search" formatted="false">Dosya adına göre ara</string>
+    <string name="file_zip" formatted="false">Seçilenlerden ZIP oluştur</string>
+    <string name="file_select" formatted="false">Dosyaları seç</string>
+    <string name="file_selected" formatted="false">ZIP için seçilenler</string>
+    <string name="file_limits" formatted="false">Sınır: dosya işlemi başına 2 GiB; ZIP en fazla 100 dosya ve toplam 512 MiB. Boyutlar bilinmelidir.</string>
+    <string name="file_copy" formatted="false">Dosyayı kopyala</string>
+    <string name="file_move" formatted="false">Dosyayı taşı</string>
+    <string name="file_rename" formatted="false">Dosyayı yeniden adlandır</string>
+    <string name="file_share" formatted="false">Dosyayı paylaş</string>
+    <string name="file_destination" formatted="false">Hedef klasör</string>
+    <string name="file_target_info" formatted="false">Yazılabilir yerel hedef seç. Mevcut dosyaların üzerine yazılmaz.</string>
+    <string name="file_move_info" formatted="false">Bu işlem orijinal konumu değiştirir. Yalnızca aynı depolama biriminde desteklenen sistem taşımasına izin verilir. Doğrulama başarısızsa iki konumu kontrol et.</string>
+    <string name="file_rename_info" formatted="false">Orijinal dosyanın adını değiştirir; gerekiyorsa uzantıyı koru. Üzerine yazma yapılmaz.</string>
+    <string name="file_name_invalid" formatted="false">Geçersiz veya güvenli olmayan dosya adı.</string>
+    <string name="file_share_info" formatted="false">Alıcı uygulamayı sen seçersin. Seçtiğin uygulama dosyayı cihaz dışına gönderebilir. ARINMAX dosya yüklemez.</string>
+    <string name="file_working" formatted="false">Dosya işleniyor ve bütünlüğü doğrulanıyor…</string>
+    <string name="file_done" formatted="false">Dosya işlemi doğrulandı</string>
+    <string name="file_original_kept" formatted="false">Orijinal dosyalar korundu.</string>
+    <string name="file_provider_changed" formatted="false">Sistem işlemi tamamlandı ve içerik doğrulandı. Listeyi güncellemek için yeniden tara.</string>
+    <string name="file_conflict" formatted="false">Aynı adda dosya var. Üzerine yazılmadı.</string>
+    <string name="file_unavailable" formatted="false">Bu sağlayıcı, izin veya dosya istenen işlemi desteklemiyor.</string>
+    <string name="file_check_locations" formatted="false">İşlem veya doğrulama başarısız. Tekrarlamadan önce orijinal ve hedef konumları kontrol et.</string>
+    <string name="file_failed" formatted="false">Kopya veya arşiv doğrulanamadı. Orijinaller silinmedi; hedefte yarım çıktı olup olmadığını kontrol et.</string>
+    <string name="maintenance" formatted="false">Otomatik bakım</string>
+    <string name="maint_notification" formatted="false">Bakım bildirimleri</string>
+    <string name="maint_notification_optional" formatted="false">Bildirim izni isteğe bağlıdır; taramalar bu izin olmadan da çalışabilir.</string>
+    <string name="maint_scope" formatted="false">Salt okunur depolama ve erişilebilir medya kontrolü. Otomatik dosya silinmez. Son 30 özet bu cihazda tutulur.</string>
+    <string name="maint_daily" formatted="false">Her gün</string>
+    <string name="maint_weekly" formatted="false">Her 7 günde</string>
+    <string name="maint_monthly" formatted="false">Her 30 günde</string>
+    <string name="maint_off" formatted="false">Kapalı</string>
+    <string name="maint_on" formatted="false">Açık</string>
+    <string name="maint_schedule" formatted="false">Tarama aralığı</string>
+    <string name="maint_threshold" formatted="false">Depolama uyarı eşiği</string>
+    <string name="maint_schedule_missing" formatted="false">Sistemde bekleyen zamanlama yok. Etkinleştirmek için ayarları yeniden kaydet.</string>
+    <string name="maint_settings" formatted="false">Bakım ayarları</string>
+    <string name="maint_now" formatted="false">Şimdi tara</string>
+    <string name="maint_disable" formatted="false">Otomatik taramayı kapat</string>
+    <string name="maint_history" formatted="false">Bakım geçmişi</string>
+    <string name="maint_empty" formatted="false">Henüz bakım kaydı yok.</string>
+    <string name="maint_auto" formatted="false">Otomatik</string>
+    <string name="maint_manual" formatted="false">Manuel</string>
+    <string name="maint_used" formatted="false">Kullanılan depolama</string>
+    <string name="maint_unknown" formatted="false">Boyutu bilinmeyen dosyalar</string>
+    <string name="maint_storage_only" formatted="false">Yalnızca depolama: medya izni yok.</string>
+    <string name="maint_clear" formatted="false">Bakım geçmişini temizle</string>
+    <string name="maint_clear_info" formatted="false">Yalnızca kayıtlı bakım özetleri kaldırılır, dosyaların silinmez.</string>
+    <string name="maint_notify_results" formatted="false">Planlı tarama sonrasında bildir</string>
+    <string name="maint_timing" formatted="false">Android çalışma zamanını pil ve sistem sınırlarına göre belirler. Aralıklar yaklaşık değerlerdir. Premium bittiğinde otomatik tarama durur.</string>
+    <string name="maint_save" formatted="false">Ayarları kaydet</string>
+    <string name="maint_saved" formatted="false">Bakım ayarları kaydedildi.</string>
+    <string name="maint_schedule_error" formatted="false">Sistem bakım zamanlamasını oluşturamadı.</string>
+    <string name="maint_warning" formatted="false">Depolama dolmak üzere</string>
+    <string name="maint_done" formatted="false">Bakım kontrolü tamamlandı</string>
+    <string name="dash_clean" formatted="false">Temizlik ve depolama</string>
+    <string name="dash_media" formatted="false">Medya optimizasyonu</string>
+    <string name="dash_device" formatted="false">Dosyalar ve cihaz bakımı</string>
+    <string name="dash_settings" formatted="false">Ayarlar ve izinler</string>
+    <string name="dash_required_ready" formatted="false">Hazır kurulum izinleri</string>
+    <string name="one_permission" formatted="false">İzinleri ver</string>
+    <string name="scan_all" formatted="false">Tara</string>
+    <string name="scan_results" formatted="false">Tarama sonuçları</string>
+    <string name="scan_scope_short" formatted="false">Yalnızca erişilebilir dosyalar. Belgeler için klasör seç.</string>
+    <string name="folder_groups" formatted="false">Klasörler</string>
+    <string name="quick_clean" formatted="false">Temizle</string>
+    <string name="visible_apps" formatted="false">Görünür uygulamalar. Yönetmek için dokun.</string>
+    <string name="cache_label" formatted="false">Önbellek</string>
+    <string name="system_storage" formatted="false">Sistem depolama / önbellek</string>
+    <string name="select_all" formatted="false">Hepsini seç</string>
+    <string name="delete_label" formatted="false">Sil</string>
+    <string name="move_folder_only" formatted="false">Taşıma için yazılabilir klasör seç.</string>
+    <string name="move_one" formatted="false">Taşımak için bir dosya seç.</string>
+    <string name="permanent_confirm" formatted="false">Seçilenleri kalıcı olarak silmek istiyor musun?</string>
+    <string name="delete_confirm" formatted="false">Seçilen dosyaları silmek istiyor musun?</string>
+    <string name="bulk_scope" formatted="false">Android uygun medyaları gruplar halinde onaylatır. Yazılabilir belgeler kaldırılmadan önce yedeklenir ve doğrulanır. Korumalı dosyalar atlanabilir.</string>
+    <string name="bulk_approved" formatted="false">Sistem onaylı dosyalar</string>
+    <string name="bulk_result" formatted="false">İşlem sonucu</string>
+    <string name="bulk_busy" formatted="false">Önce mevcut onayı tamamla veya iptal et.</string>
+    <string name="own_cache_clean" formatted="false">ARINMAX eski önbelleklerini temizle</string>
+    <string name="own_cache_note" formatted="false">Yalnızca ARINMAX\'e ait dahili ve harici önbellek klasörlerindeki eski dosyalar kaldırılır. Kişisel dosyalar, kurtarma kopyaları ve yeni çıktılar korunur.</string>
+    <string name="cache_removed" formatted="false">Temizlenen geçici alan</string>
+    <string name="file_check_locations_short" formatted="false">Atlanan taşımalar için kaynak ve hedefi kontrol et.</string>
+    <string name="system_media_trash" formatted="false">Medya çöp kutusu</string>
+    <string name="doc_recovery" formatted="false">Belge çöp kutusu</string>
+    <string name="doc_trash_note" formatted="false">Kurtarma kopyaları yer kaplar. Gerekli belgeleri geri yüklemeden ARINMAX\'i kaldırma veya verilerini silme.</string>
+    <string name="doc_prepared" formatted="false">Kurtarma kopyası; kaynak durumu belirsiz</string>
+    <string name="doc_restore_note" formatted="false">Orijinal yazılabilir klasöre geri yükle. Üzerine yazılmaz.</string>
+    <string name="doc_purge_note" formatted="false">Bu kurtarma kopyaları kalıcı olarak kaldırılacak.</string>
+    <string name="doc_completed" formatted="false">Tamamlanan</string>
+    <string name="add_scan_folder" formatted="false">Tarama klasörü ekle</string>
+    <string name="all_accessible_files" formatted="false">Tüm erişilebilir dosyalar</string>
+    <string name="app_manage_selected" formatted="false">Seçili uygulamaları yönet</string>
+    <string name="source_phone" formatted="false">Telefon hafızası</string>
+    <string name="source_usb" formatted="false">USB bellek</string>
+    <string name="source_sd" formatted="false">Hafıza kartı</string>
+    <string name="source_missing" formatted="false">Takılı çıkarılabilir depolama bulunamadı.</string>
+    <string name="source_selected" formatted="false">Seçili</string>
+    <string name="source_unselected" formatted="false">Seçili değil</string>
+    <string name="source_choose" formatted="false">Depolama kaynağı seç.</string>
+    <string name="scan_first" formatted="false">Önce tara.</string>
+    <string name="previous_scan" formatted="false">Önceki tarama sonuçları. Yeni seçimi taramak için Tara\'ya bas.</string>
+    <string name="cache_clean_selected" formatted="false">Seçili önbellekleri temizle</string>
+    <string name="cache_system_note" formatted="false">Diğer uygulamaların korumalı önbellekleri Android sistem yönetimi gerektirir. Depolama ayarlarını aç; otomatik korumalı önbellek silinmez.</string>
+    <string name="shared_access" formatted="false">Tüm dosyalara erişim</string>
+    <string name="shared_access_note" formatted="false">Klasör seçmeden ortak depolamayı taramak için Android\'de tüm dosyalara erişimi aç. Özel uygulama verileri korunur.</string>
+    <string name="shared_legacy" formatted="false">Bu Android sürümünde tüm dosyalara erişim ayarı desteklenmiyor.</string>
+    <string name="shared_scope" formatted="false">Erişilebilir ortak dosyalar; korumalı ve okunamayan alanlar hariç.</string>
+    <string name="direct_readonly" formatted="false">Otomatik bulunan bu dosya bu sürümde salt okunur. İzinli klasör işlemleri kullanılabilir.</string>
+    <string name="cache_all_system" formatted="false">Harici uygulama önbelleklerini temizle</string>
+    <string name="cache_all_note" formatted="false">Android, yalnızca görünen seçim değil, cihaz genelindeki önbellekleri temizlemek için onay isteyecek. Önbellek içerikleri kaldırılabilir, pil ve veri kullanımı artabilir.</string>
+    <string name="cache_grant_needed" formatted="false">Cihaz genelinde önbellek temizliği Android 11+ ve tüm dosyalara erişim gerektirir.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android seçili diğer uygulamaların özel önbelleğini doğrudan silmeye izin vermez. İstersen ayrı tüm sistem temizliğini kullan.</string>
+    <string name="cache_os_unavailable" formatted="false">Bu cihaz sistem önbellek temizleme işlemini sunmuyor.</string>
+    <string name="cache_system_done" formatted="false">Android önbellek temizliğinin tamamlandığını bildirdi.</string>
+    <string name="cache_system_cancel" formatted="false">Sistem önbellek temizliği iptal edildi veya tamamlanamadı.</string>
+    <string name="widget_quick_clean" formatted="false">Hızlı temizlik</string>
+    <string name="widget_add" formatted="false">Hızlı temizlik widget\'ı ekle</string>
+    <string name="widget_manual" formatted="false">Ana ekranın widget menüsünden ARINMAX\'i ekle.</string>
+    <string name="cache_external" formatted="false">Harici önbellek</string>
+    <string name="cache_explain" formatted="false">Toplam önbellek korumalı dahili alanı da içerir. Android önbelleği yeniden oluşturabilir; harici temizlik dahili önbelleklerin tamamını silemez.</string>
+    <string name="cache_explain_confirm" formatted="false">Android cihaz genelindeki harici uygulama önbelleklerini temizlemek için onay isteyecek. Onaydan sonra ARINMAX kendi eski geçici çıktılarını da temizleyecek. Korumalı dahili önbellekler Android kısıtlamalarına tabidir.</string>
+    <string name="cache_measuring" formatted="false">Önbellek ölçülüyor…</string>
+    <string name="cache_external_result" formatted="false">Android harici önbellek temizliğini tamamladığını bildirdi.</string>
+    <string name="cache_local_result" formatted="false">ARINMAX geçici dosya temizliği tamamlandı.</string>
+    <string name="cache_net_reduction" formatted="false">Ölçülen net önbellek azalması</string>
+    <string name="widget_local_cache">ARINMAX önbelleği</string>
+    <string name="widget_clean_running">Yerel önbellek temizleniyor…</string>
+    <string name="widget_clean_partial">Kısmi temizlik</string>
+    <string name="temp_permanent" formatted="false">Seçili geçici dosyaları kalıcı temizle</string>
+    <string name="temp_permanent_note" formatted="false">Yalnızca seçtiğin, 24 saatten eski erişilebilir .tmp ve .temp dosyaları uygundur. Dosya adı güvenli olduğunu garanti etmez. Seçimini kontrol et. Bu işlem kalıcıdır; çöp kutusuna taşımaz. Değişen veya korumalı dosyalar atlanır.</string>
+    <string name="trash_space_note" formatted="false">Çöp kutusundaki kurtarma kopyaları kalıcı silinene kadar yer kaplar.</string>
+</resources>

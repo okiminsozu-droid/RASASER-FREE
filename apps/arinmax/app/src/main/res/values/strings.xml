@@ -1,0 +1,270 @@
+<resources>
+    <string name="slogan" formatted="false">Clean your device, renew its power.</string>
+    <string name="language" formatted="false">Language</string>
+    <string name="setup" formatted="false">Initial permissions</string>
+    <string name="setup_info" formatted="false">Approve the relevant permissions below. ARINMAX scans only accessible local files; nothing is uploaded. The Android system opens its own approval screens.</string>
+    <string name="media" formatted="false">Photo, video and audio access</string>
+    <string name="usage" formatted="false">App usage access</string>
+    <string name="folder" formatted="false">Choose local folder / SD / USB</string>
+    <string name="grant" formatted="false">Grant</string>
+    <string name="granted" formatted="false">Granted</string>
+    <string name="limited" formatted="false">Limited / not granted</string>
+    <string name="begin" formatted="false">Start</string>
+    <string name="limited_start" formatted="false">Continue with limited access</string>
+    <string name="scope" formatted="false">Only approved folders and media are included. Some files cannot be accessed by Android apps.</string>
+    <string name="storage" formatted="false">Device storage</string>
+    <string name="free" formatted="false">Available</string>
+    <string name="total" formatted="false">Total</string>
+    <string name="scan" formatted="false">Scan media</string>
+    <string name="duplicates" formatted="false">Find duplicate files</string>
+    <string name="device" formatted="false">Device and battery</string>
+    <string name="apps" formatted="false">Recent app usage</string>
+    <string name="permissions" formatted="false">Permissions</string>
+    <string name="offline" formatted="false">Offline scanning · Internet only for promo activation</string>
+    <string name="scanning" formatted="false">Scanning accessible files…</string>
+    <string name="cancel" formatted="false">Cancel</string>
+    <string name="back" formatted="false">Back</string>
+    <string name="results" formatted="false">Scan results</string>
+    <string name="count" formatted="false">Files inspected</string>
+    <string name="size" formatted="false">Known file sizes</string>
+    <string name="skipped" formatted="false">Read errors / inaccessible queries</string>
+    <string name="cap" formatted="false">Scan reached its safety limit; results are partial.</string>
+    <string name="groups" formatted="false">Matching SHA-256 groups</string>
+    <string name="readonly" formatted="false">Read-only review. No files were deleted.</string>
+    <string name="largest" formatted="false">Largest accessible files</string>
+    <string name="unknown" formatted="false">Unavailable</string>
+    <string name="error" formatted="false">Operation unavailable or permission changed.</string>
+    <string name="local_only" formatted="false">Select an on-device folder, not a cloud provider.</string>
+    <string name="battery" formatted="false">Battery</string>
+    <string name="temperature" formatted="false">Temperature</string>
+    <string name="voltage" formatted="false">Voltage</string>
+    <string name="ram" formatted="false">Available RAM</string>
+    <string name="android" formatted="false">Android version</string>
+    <string name="seven_days" formatted="false">Reported usage in the last 7 days. Package names are not translated; missing entries do not mean an app is unused.</string>
+    <string name="minutes" formatted="false">min</string>
+    <string name="settings" formatted="false">App settings</string>
+    <string name="folder_scan" formatted="false">Scan selected folder</string>
+    <string name="no_folder" formatted="false">No local folder selected</string>
+    <string name="scope_media" formatted="false">Source: accessible media collections</string>
+    <string name="scope_folder" formatted="false">Source: chosen local folder</string>
+    <string name="partial" formatted="false">Limited access — results do not cover the whole device.</string>
+    <string name="cancelled" formatted="false">Scan cancelled</string>
+    <string name="premium_settings" formatted="false">Premium settings</string>
+    <string name="premium_active" formatted="false">Premium active</string>
+    <string name="trial_remaining" formatted="false">Trial days remaining</string>
+    <string name="trial_expired" formatted="false">Trial expired</string>
+    <string name="trial_explanation" formatted="false">Try all available features for 15 days. Basic media scans, storage and device information remain available afterward.</string>
+    <string name="promo_code" formatted="false">Owner promo code</string>
+    <string name="promo_notice" formatted="false">Only voluntary code activation uses HTTPS. No media or file information is sent. Activated premium works offline.</string>
+    <string name="activate" formatted="false">Activate</string>
+    <string name="promo_invalid" formatted="false">Enter a valid promo code.</string>
+    <string name="promo_failed" formatted="false">Code could not be verified.</string>
+    <string name="promo_connection" formatted="false">Activation connection failed. Check internet access.</string>
+    <string name="promo_checking" formatted="false">Checking code…</string>
+    <string name="clean_review" formatted="false">Cleaning candidates</string>
+    <string name="media_review" formatted="false">Review media files</string>
+    <string name="recycle" formatted="false">Recycle bin</string>
+    <string name="review_only" formatted="false">Review suggestions only. Names and extensions do not prove files are unnecessary. No files are deleted.</string>
+    <string name="temp_files" formatted="false">Temporary-name files</string>
+    <string name="log_files" formatted="false">Log files</string>
+    <string name="apk_files" formatted="false">APK installers</string>
+    <string name="large_files" formatted="false">Large files (100 MiB or more)</string>
+    <string name="other_files" formatted="false">Other files</string>
+    <string name="empty_folders" formatted="false">Folders reported empty</string>
+    <string name="review_limit" formatted="false">Preview list is limited; counts include the scanned scope.</string>
+    <string name="trash_unsupported" formatted="false">System media trash requires Android 11 or later.</string>
+    <string name="trash_limit" formatted="false">Only accessible trashed media is shown. Android may permanently remove expired items; recovery is not guaranteed.</string>
+    <string name="media_review_info" formatted="false">Choose individual files you no longer need. Android asks for confirmation. Trash may still occupy storage.</string>
+    <string name="last_operation" formatted="false">Last system-approved operation</string>
+    <string name="restore" formatted="false">Restore</string>
+    <string name="move_trash" formatted="false">Move to trash</string>
+    <string name="os_approved" formatted="false">System approved the request.</string>
+    <string name="trash_changed" formatted="false">File changed, is protected, or operation is unavailable. Rescan first.</string>
+    <string name="photo_analysis" formatted="false">Smart photo review</string>
+    <string name="photo_hint" formatted="false">Visual estimates only; intentional blur and lighting may be flagged. Similarity is not exact duplication. No photos are deleted.</string>
+    <string name="photo_cap" formatted="false">This scan is limited to 2,000 accessible photos. Results are partial.</string>
+    <string name="dark_photos" formatted="false">Dark photo candidates</string>
+    <string name="bright_photos" formatted="false">Very bright photo candidates</string>
+    <string name="soft_photos" formatted="false">Possible blur / low detail</string>
+    <string name="screenshot_photos" formatted="false">Screenshot-like names</string>
+    <string name="similar_photos" formatted="false">Visually similar groups</string>
+    <string name="photo_group" formatted="false">Photo group</string>
+    <string name="social_review" formatted="false">Social media review</string>
+    <string name="social_hint" formatted="false">Matches are based on folder names, not confirmed app ownership. Only accessible files are included; private chats and caches are not read.</string>
+    <string name="social_folder_readonly" formatted="false">Selected folder review is read-only. Documents are not deleted.</string>
+    <string name="social_matched" formatted="false">Matched files / known size</string>
+    <string name="social_unmatched" formatted="false">Unmatched files</string>
+    <string name="social_no_match" formatted="false">No recognized folder matches in this scan. This does not mean the apps contain no files. Choose another permitted local folder if available.</string>
+    <string name="social_images" formatted="false">Images</string>
+    <string name="social_videos" formatted="false">Videos</string>
+    <string name="social_audio" formatted="false">Audio files</string>
+    <string name="social_documents" formatted="false">Documents</string>
+    <string name="prev_page" formatted="false">Previous page</string>
+    <string name="next_page" formatted="false">Next page</string>
+    <string name="compress_photo" formatted="false">Photo compression</string>
+    <string name="compress_unsupported" formatted="false">Saving compressed photos requires Android 10 or later.</string>
+    <string name="compress_info" formatted="false">Choose a JPEG, PNG or WebP image. A smaller copy is saved separately; the original is kept.</string>
+    <string name="compress_no_images" formatted="false">No supported accessible images with known size.</string>
+    <string name="compress_quality" formatted="false">Encoding quality</string>
+    <string name="compress_high" formatted="false">High quality</string>
+    <string name="compress_balanced" formatted="false">Balanced</string>
+    <string name="compress_small" formatted="false">Smaller file</string>
+    <string name="compress_resolution" formatted="false">Maximum long edge</string>
+    <string name="compress_format" formatted="false">Output format</string>
+    <string name="compress_metadata" formatted="false">Re-encoding is lossy and may remove EXIF, GPS, HDR and other metadata. JPEG cannot preserve transparency.</string>
+    <string name="compress_save" formatted="false">Compress and save copy</string>
+    <string name="compress_working" formatted="false">Compressing and verifying locally…</string>
+    <string name="compress_not_smaller" formatted="false">The result is not smaller. No new photo was saved.</string>
+    <string name="compress_invalid" formatted="false">Unsupported image, animation or transparency for this format. Try a supported still image or WebP.</string>
+    <string name="compress_complete" formatted="false">Verified copy saved</string>
+    <string name="compress_original" formatted="false">Original size</string>
+    <string name="compress_output" formatted="false">Compressed size</string>
+    <string name="compress_reduction" formatted="false">Size reduction</string>
+    <string name="compress_preserved" formatted="false">Original preserved. Saving a copy alone does not free device storage.</string>
+    <string name="compress_compare" formatted="false">Compare original and copy</string>
+    <string name="compress_video" formatted="false">Video compression</string>
+    <string name="compress_audio" formatted="false">Audio compression</string>
+    <string name="av_android" formatted="false">Media export requires Android 10 or later.</string>
+    <string name="av_info" formatted="false">Local MP4 (H.264/AAC) video or M4A (AAC) audio export. Bitrates are requested targets; quality and metadata may change. The original is preserved.</string>
+    <string name="av_limits" formatted="false">One file at a time, up to 30 minutes and 2 GiB. HDR, multiple tracks and extra tracks are not supported in this version. Codec support varies by device.</string>
+    <string name="av_not_smaller" formatted="false">The output is not smaller; no new media was saved.</string>
+    <string name="av_unsupported" formatted="false">Unsupported media type, track structure or size limit.</string>
+    <string name="av_failed" formatted="false">Encoding or output verification failed. Original unchanged.</string>
+    <string name="av_duration" formatted="false">Duration</string>
+    <string name="av_preserved" formatted="false">Original preserved. The verified copy alone does not free storage. Playback quality can vary.</string>
+    <string name="file_manager" formatted="false">File manager</string>
+    <string name="file_scope" formatted="false">Choose a local folder. Only its accessible files are listed; write access is needed for rename and move.</string>
+    <string name="file_write_needed" formatted="false">A writable local folder is required.</string>
+    <string name="file_readonly" formatted="false">Read-only source: copy, ZIP and share are available.</string>
+    <string name="file_search" formatted="false">Search by file name</string>
+    <string name="file_zip" formatted="false">Create ZIP from selection</string>
+    <string name="file_select" formatted="false">Select files</string>
+    <string name="file_selected" formatted="false">Selected for ZIP</string>
+    <string name="file_limits" formatted="false">Limit: 2 GiB per file operation; ZIP up to 100 files and 512 MiB total. Known sizes required.</string>
+    <string name="file_copy" formatted="false">Copy file</string>
+    <string name="file_move" formatted="false">Move file</string>
+    <string name="file_rename" formatted="false">Rename file</string>
+    <string name="file_share" formatted="false">Share file</string>
+    <string name="file_destination" formatted="false">Destination folder</string>
+    <string name="file_target_info" formatted="false">Choose a writable local destination. Existing files will not be overwritten.</string>
+    <string name="file_move_info" formatted="false">This changes the original location. Only supported system moves within the same volume are allowed. Check both locations if verification fails.</string>
+    <string name="file_rename_info" formatted="false">Changes the original file name; keep its extension if needed. No overwrite.</string>
+    <string name="file_name_invalid" formatted="false">Invalid or unsafe file name.</string>
+    <string name="file_share_info" formatted="false">You choose the receiving app. It may send the file outside the device. ARINMAX itself does not upload files.</string>
+    <string name="file_working" formatted="false">Processing and verifying file integrity…</string>
+    <string name="file_done" formatted="false">File operation verified</string>
+    <string name="file_original_kept" formatted="false">Original files were preserved.</string>
+    <string name="file_provider_changed" formatted="false">System operation completed and content verified. Rescan to update the list.</string>
+    <string name="file_conflict" formatted="false">A file with that name already exists. No overwrite performed.</string>
+    <string name="file_unavailable" formatted="false">This provider, permission or file does not support the requested operation.</string>
+    <string name="file_check_locations" formatted="false">Operation or verification failed. Check the original and destination before retrying.</string>
+    <string name="file_failed" formatted="false">Copy or archive could not be verified. Originals were not deleted; check the destination for incomplete output.</string>
+    <string name="maintenance" formatted="false">Automatic maintenance</string>
+    <string name="maint_notification" formatted="false">Maintenance notifications</string>
+    <string name="maint_notification_optional" formatted="false">Notification permission is optional; scans can work without it.</string>
+    <string name="maint_scope" formatted="false">Read-only storage and accessible media check. No automatic file deletion. The latest 30 summaries are stored on this device.</string>
+    <string name="maint_daily" formatted="false">Every day</string>
+    <string name="maint_weekly" formatted="false">Every 7 days</string>
+    <string name="maint_monthly" formatted="false">Every 30 days</string>
+    <string name="maint_off" formatted="false">Off</string>
+    <string name="maint_on" formatted="false">On</string>
+    <string name="maint_schedule" formatted="false">Scan interval</string>
+    <string name="maint_threshold" formatted="false">Storage warning threshold</string>
+    <string name="maint_schedule_missing" formatted="false">The system has no pending schedule. Save the settings again to enable it.</string>
+    <string name="maint_settings" formatted="false">Maintenance settings</string>
+    <string name="maint_now" formatted="false">Scan now</string>
+    <string name="maint_disable" formatted="false">Turn off automatic scans</string>
+    <string name="maint_history" formatted="false">Maintenance history</string>
+    <string name="maint_empty" formatted="false">No maintenance records yet.</string>
+    <string name="maint_auto" formatted="false">Automatic</string>
+    <string name="maint_manual" formatted="false">Manual</string>
+    <string name="maint_used" formatted="false">Storage used</string>
+    <string name="maint_unknown" formatted="false">Files with unknown size</string>
+    <string name="maint_storage_only" formatted="false">Storage only: no media permission.</string>
+    <string name="maint_clear" formatted="false">Clear maintenance history</string>
+    <string name="maint_clear_info" formatted="false">This removes only the stored maintenance summaries, not your files.</string>
+    <string name="maint_notify_results" formatted="false">Notify after scheduled scans</string>
+    <string name="maint_timing" formatted="false">Android chooses execution times based on battery and system limits. Intervals are approximate. Automatic scans stop when premium expires.</string>
+    <string name="maint_save" formatted="false">Save settings</string>
+    <string name="maint_saved" formatted="false">Maintenance settings saved.</string>
+    <string name="maint_schedule_error" formatted="false">The system could not schedule maintenance.</string>
+    <string name="maint_warning" formatted="false">Storage is nearly full</string>
+    <string name="maint_done" formatted="false">Maintenance check completed</string>
+    <string name="dash_clean" formatted="false">Cleaning and storage</string>
+    <string name="dash_media" formatted="false">Media optimization</string>
+    <string name="dash_device" formatted="false">Files and device care</string>
+    <string name="dash_settings" formatted="false">Settings and permissions</string>
+    <string name="dash_required_ready" formatted="false">Required setup items ready</string>
+    <string name="one_permission" formatted="false">Grant permissions</string>
+    <string name="scan_all" formatted="false">Scan</string>
+    <string name="scan_results" formatted="false">Scan results</string>
+    <string name="scan_scope_short" formatted="false">Accessible files only. Select a folder for documents.</string>
+    <string name="folder_groups" formatted="false">Folders</string>
+    <string name="quick_clean" formatted="false">Clean</string>
+    <string name="visible_apps" formatted="false">Visible installed apps. Tap to manage in Android.</string>
+    <string name="cache_label" formatted="false">Cache</string>
+    <string name="system_storage" formatted="false">System storage / cache</string>
+    <string name="select_all" formatted="false">Select all</string>
+    <string name="delete_label" formatted="false">Delete</string>
+    <string name="move_folder_only" formatted="false">Move requires a writable selected folder.</string>
+    <string name="move_one" formatted="false">Select one file to move.</string>
+    <string name="permanent_confirm" formatted="false">Permanently delete selected files?</string>
+    <string name="delete_confirm" formatted="false">Delete selected files?</string>
+    <string name="bulk_scope" formatted="false">Android confirms eligible media in groups. Writable documents are backed up and verified before removal. Protected items may be skipped.</string>
+    <string name="bulk_approved" formatted="false">System-approved items</string>
+    <string name="bulk_result" formatted="false">Operation result</string>
+    <string name="bulk_busy" formatted="false">Finish or cancel the active confirmation first.</string>
+    <string name="own_cache_clean" formatted="false">Clean old ARINMAX cache files</string>
+    <string name="own_cache_note" formatted="false">Only old files in ARINMAX-owned internal and external cache folders are removed. Personal files, recovery copies and recent exports are preserved.</string>
+    <string name="cache_removed" formatted="false">Temporary bytes removed</string>
+    <string name="file_check_locations_short" formatted="false">Check the source and destination before retrying skipped moves.</string>
+    <string name="system_media_trash" formatted="false">Media recycle bin</string>
+    <string name="doc_recovery" formatted="false">Document recovery</string>
+    <string name="doc_trash_note" formatted="false">Local recovery copies use space. Do not uninstall ARINMAX or clear its data before restoring needed documents.</string>
+    <string name="doc_prepared" formatted="false">Recovery copy; source state uncertain</string>
+    <string name="doc_restore_note" formatted="false">Restore to the original writable folder. Existing files are not overwritten.</string>
+    <string name="doc_purge_note" formatted="false">These recovery copies will be permanently removed.</string>
+    <string name="doc_completed" formatted="false">Completed</string>
+    <string name="add_scan_folder" formatted="false">Add scan folder</string>
+    <string name="all_accessible_files" formatted="false">All accessible files</string>
+    <string name="app_manage_selected" formatted="false">Manage selected apps</string>
+    <string name="source_phone" formatted="false">Phone storage</string>
+    <string name="source_usb" formatted="false">USB drive</string>
+    <string name="source_sd" formatted="false">Memory card</string>
+    <string name="source_missing" formatted="false">No mounted removable storage detected.</string>
+    <string name="source_selected" formatted="false">Selected</string>
+    <string name="source_unselected" formatted="false">Not selected</string>
+    <string name="source_choose" formatted="false">Select a storage source.</string>
+    <string name="scan_first" formatted="false">Scan first.</string>
+    <string name="previous_scan" formatted="false">Previous scan results. Scan again to update the selected scope.</string>
+    <string name="cache_clean_selected" formatted="false">Clean selected caches</string>
+    <string name="cache_system_note" formatted="false">Other apps\' protected caches require Android system management. Open storage settings; no protected cache is deleted automatically.</string>
+    <string name="shared_access" formatted="false">Shared storage access</string>
+    <string name="shared_access_note" formatted="false">Enable Android\'s all-files access to scan shared storage without choosing folders. Private app data remains protected.</string>
+    <string name="shared_legacy" formatted="false">This Android version does not support the all-files access setting.</string>
+    <string name="shared_scope" formatted="false">Accessible shared files only; protected areas and unreadable files are excluded.</string>
+    <string name="direct_readonly" formatted="false">This automatically discovered file is read-only in this version. Existing authorized folder operations remain available.</string>
+    <string name="cache_all_system" formatted="false">Clear external app caches</string>
+    <string name="cache_all_note" formatted="false">Android will ask for confirmation to clear caches across the device, not just the visible selection. This can remove cached content and increase battery and data use.</string>
+    <string name="cache_grant_needed" formatted="false">System-wide cache cleaning needs Android 11+ and all-files access.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android does not allow direct clearing of selected other apps\' private caches. Use the separate all-system action if desired.</string>
+    <string name="cache_os_unavailable" formatted="false">This device does not provide the system cache-cleaning action.</string>
+    <string name="cache_system_done" formatted="false">Android reported cache cleaning complete.</string>
+    <string name="cache_system_cancel" formatted="false">System cache cleaning cancelled or unsuccessful.</string>
+    <string name="widget_quick_clean" formatted="false">Quick clean</string>
+    <string name="widget_add" formatted="false">Add quick clean widget</string>
+    <string name="widget_manual" formatted="false">Add ARINMAX from your home screen widget menu.</string>
+    <string name="cache_external" formatted="false">External cache</string>
+    <string name="cache_explain" formatted="false">Total cache includes protected internal cache. Android may recreate cache; external cleaning cannot clear all internal caches.</string>
+    <string name="cache_explain_confirm" formatted="false">Android will ask to clear external app caches across the device. ARINMAX will also clean its own stale temporary exports after approval. Protected internal caches remain subject to Android restrictions.</string>
+    <string name="cache_measuring" formatted="false">Measuring cache…</string>
+    <string name="cache_external_result" formatted="false">Android reported external cache cleaning complete.</string>
+    <string name="cache_local_result" formatted="false">ARINMAX temporary cleanup completed.</string>
+    <string name="cache_net_reduction" formatted="false">Measured net cache reduction</string>
+    <string name="widget_local_cache">ARINMAX cache</string>
+    <string name="widget_clean_running">Cleaning local cache…</string>
+    <string name="widget_clean_partial">Partial cleanup</string>
+    <string name="temp_permanent" formatted="false">Permanently clean selected temporary files</string>
+    <string name="temp_permanent_note" formatted="false">Only selected shared .tmp and .temp files older than 24 hours are eligible. File names do not guarantee safety. Verify your selection. This action is permanent, not trash; changed or protected files are skipped.</string>
+    <string name="trash_space_note" formatted="false">Trash recovery copies still occupy storage until permanently removed.</string>
+</resources>

@@ -1,0 +1,270 @@
+<resources>
+    <string name="slogan" formatted="false">Limpia tu dispositivo, renueva su energía.</string>
+    <string name="language" formatted="false">Idioma</string>
+    <string name="setup" formatted="false">Permisos iniciales</string>
+    <string name="setup_info" formatted="false">Autoriza los permisos necesarios. ARINMAX analiza solo archivos locales accesibles; no se sube nada.</string>
+    <string name="media" formatted="false">Acceso a fotos, vídeos y audio</string>
+    <string name="usage" formatted="false">Acceso al uso de apps</string>
+    <string name="folder" formatted="false">Elegir carpeta local / SD / USB</string>
+    <string name="grant" formatted="false">Autorizar</string>
+    <string name="granted" formatted="false">Concedido</string>
+    <string name="limited" formatted="false">Limitado / no concedido</string>
+    <string name="begin" formatted="false">Empezar</string>
+    <string name="limited_start" formatted="false">Continuar con acceso limitado</string>
+    <string name="scope" formatted="false">Solo se incluyen carpetas y medios autorizados. Android restringe algunos archivos.</string>
+    <string name="storage" formatted="false">Almacenamiento</string>
+    <string name="free" formatted="false">Disponible</string>
+    <string name="total" formatted="false">Total</string>
+    <string name="scan" formatted="false">Analizar medios</string>
+    <string name="duplicates" formatted="false">Buscar duplicados</string>
+    <string name="device" formatted="false">Dispositivo y batería</string>
+    <string name="apps" formatted="false">Uso reciente de apps</string>
+    <string name="permissions" formatted="false">Permisos</string>
+    <string name="offline" formatted="false">Análisis sin conexión · Internet solo para activar código</string>
+    <string name="scanning" formatted="false">Analizando archivos accesibles…</string>
+    <string name="cancel" formatted="false">Cancelar</string>
+    <string name="back" formatted="false">Atrás</string>
+    <string name="results" formatted="false">Resultados</string>
+    <string name="count" formatted="false">Archivos analizados</string>
+    <string name="size" formatted="false">Tamaños conocidos</string>
+    <string name="skipped" formatted="false">Errores de lectura / consultas inaccesibles</string>
+    <string name="cap" formatted="false">Límite de seguridad alcanzado; resultados parciales.</string>
+    <string name="groups" formatted="false">Grupos SHA-256 coincidentes</string>
+    <string name="readonly" formatted="false">Solo revisión de lectura. No se borraron archivos.</string>
+    <string name="largest" formatted="false">Archivos accesibles más grandes</string>
+    <string name="unknown" formatted="false">No disponible</string>
+    <string name="error" formatted="false">Operación no disponible o permiso cambiado.</string>
+    <string name="local_only" formatted="false">Elige una carpeta local, no un proveedor de nube.</string>
+    <string name="battery" formatted="false">Batería</string>
+    <string name="temperature" formatted="false">Temperatura</string>
+    <string name="voltage" formatted="false">Voltaje</string>
+    <string name="ram" formatted="false">RAM disponible</string>
+    <string name="android" formatted="false">Versión de Android</string>
+    <string name="seven_days" formatted="false">Uso registrado de los últimos 7 días. No se traducen nombres de paquetes; la ausencia de datos no implica falta de uso.</string>
+    <string name="minutes" formatted="false">min</string>
+    <string name="settings" formatted="false">Ajustes de la app</string>
+    <string name="folder_scan" formatted="false">Analizar carpeta elegida</string>
+    <string name="no_folder" formatted="false">No hay carpeta local elegida</string>
+    <string name="scope_media" formatted="false">Origen: medios accesibles</string>
+    <string name="scope_folder" formatted="false">Origen: carpeta local elegida</string>
+    <string name="partial" formatted="false">Acceso limitado: los resultados no cubren todo el dispositivo.</string>
+    <string name="cancelled" formatted="false">Análisis cancelado</string>
+    <string name="premium_settings" formatted="false">Ajustes Premium</string>
+    <string name="premium_active" formatted="false">Premium activo</string>
+    <string name="trial_remaining" formatted="false">Días de prueba restantes</string>
+    <string name="trial_expired" formatted="false">Prueba finalizada</string>
+    <string name="trial_explanation" formatted="false">Prueba todas las funciones durante 15 días. El análisis básico, almacenamiento y datos del dispositivo siguen disponibles.</string>
+    <string name="promo_code" formatted="false">Código del propietario</string>
+    <string name="promo_notice" formatted="false">Solo la activación voluntaria usa HTTPS. No se envían datos de archivos. Premium activado funciona sin conexión.</string>
+    <string name="activate" formatted="false">Activar</string>
+    <string name="promo_invalid" formatted="false">Introduce un código válido.</string>
+    <string name="promo_failed" formatted="false">No se pudo verificar el código.</string>
+    <string name="promo_connection" formatted="false">Error de conexión de activación. Comprueba internet.</string>
+    <string name="promo_checking" formatted="false">Verificando código…</string>
+    <string name="clean_review" formatted="false">Candidatos de limpieza</string>
+    <string name="media_review" formatted="false">Revisar archivos multimedia</string>
+    <string name="recycle" formatted="false">Papelera</string>
+    <string name="review_only" formatted="false">Solo sugerencias. Los nombres y extensiones no prueban que sobren los archivos. No se borra nada.</string>
+    <string name="temp_files" formatted="false">Archivos con nombre temporal</string>
+    <string name="log_files" formatted="false">Archivos de registro</string>
+    <string name="apk_files" formatted="false">Instaladores APK</string>
+    <string name="large_files" formatted="false">Archivos grandes (100 MiB o más)</string>
+    <string name="other_files" formatted="false">Otros archivos</string>
+    <string name="empty_folders" formatted="false">Carpetas aparentemente vacías</string>
+    <string name="review_limit" formatted="false">Vista previa limitada; los recuentos incluyen el ámbito analizado.</string>
+    <string name="trash_unsupported" formatted="false">La papelera multimedia requiere Android 11 o posterior.</string>
+    <string name="trash_limit" formatted="false">Solo se muestran medios accesibles de la papelera. Android puede borrar los caducados definitivamente.</string>
+    <string name="media_review_info" formatted="false">Elige individualmente archivos innecesarios. Android pide confirmación. La papelera puede seguir ocupando espacio.</string>
+    <string name="last_operation" formatted="false">Última operación aprobada</string>
+    <string name="restore" formatted="false">Restaurar</string>
+    <string name="move_trash" formatted="false">Mover a papelera</string>
+    <string name="os_approved" formatted="false">El sistema aprobó la solicitud.</string>
+    <string name="trash_changed" formatted="false">Archivo cambiado, protegido u operación no disponible. Vuelve a analizar.</string>
+    <string name="photo_analysis" formatted="false">Revisión inteligente de fotos</string>
+    <string name="photo_hint" formatted="false">Solo estimaciones visuales; pueden marcarse desenfoques e iluminación intencionales. Similitud no equivale a duplicado exacto. No se borran fotos.</string>
+    <string name="photo_cap" formatted="false">El análisis se limita a 2.000 fotos accesibles. Los resultados son parciales.</string>
+    <string name="dark_photos" formatted="false">Fotos oscuras candidatas</string>
+    <string name="bright_photos" formatted="false">Fotos muy claras candidatas</string>
+    <string name="soft_photos" formatted="false">Posible desenfoque o poco detalle</string>
+    <string name="screenshot_photos" formatted="false">Nombres de captura de pantalla</string>
+    <string name="similar_photos" formatted="false">Grupos visualmente similares</string>
+    <string name="photo_group" formatted="false">Grupo de fotos</string>
+    <string name="social_review" formatted="false">Revisión de redes sociales</string>
+    <string name="social_hint" formatted="false">Coincidencias por nombre de carpeta, no por propiedad confirmada. Solo archivos accesibles; no se leen chats privados ni cachés.</string>
+    <string name="social_folder_readonly" formatted="false">La carpeta elegida se revisa en modo de solo lectura. No se borran documentos.</string>
+    <string name="social_matched" formatted="false">Archivos coincidentes / tamaño conocido</string>
+    <string name="social_unmatched" formatted="false">Archivos sin coincidencia</string>
+    <string name="social_no_match" formatted="false">No se encontraron carpetas reconocidas. Esto no significa que las apps no tengan archivos. Elige otra carpeta local autorizada si existe.</string>
+    <string name="social_images" formatted="false">Imágenes</string>
+    <string name="social_videos" formatted="false">Vídeos</string>
+    <string name="social_audio" formatted="false">Archivos de audio</string>
+    <string name="social_documents" formatted="false">Documentos</string>
+    <string name="prev_page" formatted="false">Página anterior</string>
+    <string name="next_page" formatted="false">Página siguiente</string>
+    <string name="compress_photo" formatted="false">Compresión de fotos</string>
+    <string name="compress_unsupported" formatted="false">Guardar fotos comprimidas requiere Android 10 o posterior.</string>
+    <string name="compress_info" formatted="false">Elige JPEG, PNG o WebP. Se guarda una copia más pequeña; se conserva el original.</string>
+    <string name="compress_no_images" formatted="false">No hay imágenes compatibles accesibles con tamaño conocido.</string>
+    <string name="compress_quality" formatted="false">Calidad de codificación</string>
+    <string name="compress_high" formatted="false">Alta calidad</string>
+    <string name="compress_balanced" formatted="false">Equilibrado</string>
+    <string name="compress_small" formatted="false">Archivo pequeño</string>
+    <string name="compress_resolution" formatted="false">Lado más largo máximo</string>
+    <string name="compress_format" formatted="false">Formato de salida</string>
+    <string name="compress_metadata" formatted="false">La recodificación tiene pérdidas y puede eliminar EXIF, GPS, HDR y metadatos. JPEG no conserva transparencia.</string>
+    <string name="compress_save" formatted="false">Comprimir y guardar copia</string>
+    <string name="compress_working" formatted="false">Comprimiendo y verificando localmente…</string>
+    <string name="compress_not_smaller" formatted="false">El resultado no es menor. No se guardó una nueva foto.</string>
+    <string name="compress_invalid" formatted="false">Imagen, animación o transparencia no compatible. Prueba imagen fija o WebP.</string>
+    <string name="compress_complete" formatted="false">Copia verificada guardada</string>
+    <string name="compress_original" formatted="false">Tamaño original</string>
+    <string name="compress_output" formatted="false">Tamaño comprimido</string>
+    <string name="compress_reduction" formatted="false">Reducción de tamaño</string>
+    <string name="compress_preserved" formatted="false">Original conservado. Guardar una copia no libera espacio.</string>
+    <string name="compress_compare" formatted="false">Comparar original y copia</string>
+    <string name="compress_video" formatted="false">Compresión de vídeo</string>
+    <string name="compress_audio" formatted="false">Compresión de audio</string>
+    <string name="av_android" formatted="false">La exportación requiere Android 10 o posterior.</string>
+    <string name="av_info" formatted="false">Exportación local MP4 (H.264/AAC) o M4A (AAC). Las tasas son objetivos; la calidad y los metadatos pueden cambiar. Se conserva el original.</string>
+    <string name="av_limits" formatted="false">Un archivo cada vez, hasta 30 minutos y 2 GiB. No se admite HDR ni pistas múltiples o adicionales. Los códecs dependen del dispositivo.</string>
+    <string name="av_not_smaller" formatted="false">El resultado no es menor; no se guardó otro archivo.</string>
+    <string name="av_unsupported" formatted="false">Tipo, pistas o límite de tamaño no compatible.</string>
+    <string name="av_failed" formatted="false">Falló la codificación o verificación. Original intacto.</string>
+    <string name="av_duration" formatted="false">Duración</string>
+    <string name="av_preserved" formatted="false">Original conservado. La copia verificada sola no libera espacio. La calidad puede variar.</string>
+    <string name="file_manager" formatted="false">Gestor de archivos</string>
+    <string name="file_scope" formatted="false">Elige una carpeta local. Solo se muestran archivos accesibles; renombrar y mover requieren escritura.</string>
+    <string name="file_write_needed" formatted="false">Se necesita una carpeta local con permiso de escritura.</string>
+    <string name="file_readonly" formatted="false">Origen de solo lectura: copiar, ZIP y compartir disponibles.</string>
+    <string name="file_search" formatted="false">Buscar por nombre</string>
+    <string name="file_zip" formatted="false">Crear ZIP con la selección</string>
+    <string name="file_select" formatted="false">Seleccionar archivos</string>
+    <string name="file_selected" formatted="false">Seleccionados para ZIP</string>
+    <string name="file_limits" formatted="false">Límite: 2 GiB por operación; ZIP hasta 100 archivos y 512 MiB en total. Tamaños conocidos.</string>
+    <string name="file_copy" formatted="false">Copiar archivo</string>
+    <string name="file_move" formatted="false">Mover archivo</string>
+    <string name="file_rename" formatted="false">Renombrar archivo</string>
+    <string name="file_share" formatted="false">Compartir archivo</string>
+    <string name="file_destination" formatted="false">Carpeta de destino</string>
+    <string name="file_target_info" formatted="false">Elige un destino local escribible. No se sobrescriben archivos existentes.</string>
+    <string name="file_move_info" formatted="false">Cambia la ubicación original. Solo se permite mover dentro del mismo volumen si el sistema lo admite. Si falla la verificación, revisa ambas ubicaciones.</string>
+    <string name="file_rename_info" formatted="false">Cambia el nombre original; conserva la extensión si es necesario. Sin sobrescritura.</string>
+    <string name="file_name_invalid" formatted="false">Nombre inválido o inseguro.</string>
+    <string name="file_share_info" formatted="false">Tú eliges la app receptora. Puede enviar el archivo fuera del dispositivo. ARINMAX no sube archivos.</string>
+    <string name="file_working" formatted="false">Procesando y verificando la integridad…</string>
+    <string name="file_done" formatted="false">Operación verificada</string>
+    <string name="file_original_kept" formatted="false">Se conservaron los originales.</string>
+    <string name="file_provider_changed" formatted="false">Operación del sistema completada y contenido verificado. Vuelve a analizar.</string>
+    <string name="file_conflict" formatted="false">Ya existe ese nombre. No se sobrescribió.</string>
+    <string name="file_unavailable" formatted="false">El proveedor, permiso o archivo no admite la operación.</string>
+    <string name="file_check_locations" formatted="false">Falló la operación o la verificación. Revisa origen y destino antes de repetir.</string>
+    <string name="file_failed" formatted="false">No se verificó la copia o el ZIP. No se borraron los originales; comprueba archivos incompletos.</string>
+    <string name="maintenance" formatted="false">Mantenimiento automático</string>
+    <string name="maint_notification" formatted="false">Notificaciones de mantenimiento</string>
+    <string name="maint_notification_optional" formatted="false">Las notificaciones son opcionales; se puede analizar sin ellas.</string>
+    <string name="maint_scope" formatted="false">Revisión de solo lectura del almacenamiento y medios accesibles. Sin borrado automático. Se guardan los últimos 30 resúmenes en el dispositivo.</string>
+    <string name="maint_daily" formatted="false">Cada día</string>
+    <string name="maint_weekly" formatted="false">Cada 7 días</string>
+    <string name="maint_monthly" formatted="false">Cada 30 días</string>
+    <string name="maint_off" formatted="false">Desactivado</string>
+    <string name="maint_on" formatted="false">Activado</string>
+    <string name="maint_schedule" formatted="false">Intervalo de análisis</string>
+    <string name="maint_threshold" formatted="false">Umbral de alerta de almacenamiento</string>
+    <string name="maint_schedule_missing" formatted="false">No hay una tarea programada. Guarda de nuevo los ajustes.</string>
+    <string name="maint_settings" formatted="false">Ajustes de mantenimiento</string>
+    <string name="maint_now" formatted="false">Analizar ahora</string>
+    <string name="maint_disable" formatted="false">Desactivar análisis automáticos</string>
+    <string name="maint_history" formatted="false">Historial de mantenimiento</string>
+    <string name="maint_empty" formatted="false">Aún no hay registros.</string>
+    <string name="maint_auto" formatted="false">Automático</string>
+    <string name="maint_manual" formatted="false">Manual</string>
+    <string name="maint_used" formatted="false">Almacenamiento usado</string>
+    <string name="maint_unknown" formatted="false">Archivos de tamaño desconocido</string>
+    <string name="maint_storage_only" formatted="false">Solo almacenamiento: sin permiso multimedia.</string>
+    <string name="maint_clear" formatted="false">Borrar historial de mantenimiento</string>
+    <string name="maint_clear_info" formatted="false">Solo se borran los resúmenes, no tus archivos.</string>
+    <string name="maint_notify_results" formatted="false">Avisar después de análisis programados</string>
+    <string name="maint_timing" formatted="false">Android elige los horarios según la batería y límites del sistema. Los intervalos son aproximados. El análisis automático se detiene al vencer Premium.</string>
+    <string name="maint_save" formatted="false">Guardar ajustes</string>
+    <string name="maint_saved" formatted="false">Ajustes guardados.</string>
+    <string name="maint_schedule_error" formatted="false">El sistema no pudo programar el mantenimiento.</string>
+    <string name="maint_warning" formatted="false">Almacenamiento casi lleno</string>
+    <string name="maint_done" formatted="false">Revisión de mantenimiento completada</string>
+    <string name="dash_clean" formatted="false">Limpieza y almacenamiento</string>
+    <string name="dash_media" formatted="false">Optimización multimedia</string>
+    <string name="dash_device" formatted="false">Archivos y cuidado del dispositivo</string>
+    <string name="dash_settings" formatted="false">Ajustes y permisos</string>
+    <string name="dash_required_ready" formatted="false">Requisitos de configuración listos</string>
+    <string name="one_permission" formatted="false">Conceder permisos</string>
+    <string name="scan_all" formatted="false">Analizar</string>
+    <string name="scan_results" formatted="false">Resultados</string>
+    <string name="scan_scope_short" formatted="false">Solo archivos accesibles. Elige carpeta para documentos.</string>
+    <string name="folder_groups" formatted="false">Carpetas</string>
+    <string name="quick_clean" formatted="false">Limpiar</string>
+    <string name="visible_apps" formatted="false">Apps visibles. Toca para gestionar.</string>
+    <string name="cache_label" formatted="false">Caché</string>
+    <string name="system_storage" formatted="false">Almacenamiento / caché</string>
+    <string name="select_all" formatted="false">Seleccionar todo</string>
+    <string name="delete_label" formatted="false">Eliminar</string>
+    <string name="move_folder_only" formatted="false">Mover requiere una carpeta escribible.</string>
+    <string name="move_one" formatted="false">Selecciona un archivo para mover.</string>
+    <string name="permanent_confirm" formatted="false">¿Eliminar definitivamente la selección?</string>
+    <string name="delete_confirm" formatted="false">¿Eliminar archivos seleccionados?</string>
+    <string name="bulk_scope" formatted="false">Android confirma medios por grupos. Los documentos escribibles se respaldan y verifican antes de quitarse. Se pueden omitir elementos protegidos.</string>
+    <string name="bulk_approved" formatted="false">Archivos aprobados por el sistema</string>
+    <string name="bulk_result" formatted="false">Resultado</string>
+    <string name="bulk_busy" formatted="false">Termina o cancela la confirmación activa.</string>
+    <string name="own_cache_clean" formatted="false">Limpiar cachés antiguas de ARINMAX</string>
+    <string name="own_cache_note" formatted="false">Solo se eliminan archivos antiguos de las cachés internas y externas de ARINMAX. Se conservan archivos personales, copias y exportaciones recientes.</string>
+    <string name="cache_removed" formatted="false">Espacio temporal eliminado</string>
+    <string name="file_check_locations_short" formatted="false">Comprueba origen y destino de los movimientos omitidos.</string>
+    <string name="system_media_trash" formatted="false">Papelera multimedia</string>
+    <string name="doc_recovery" formatted="false">Papelera de documentos</string>
+    <string name="doc_trash_note" formatted="false">Las copias ocupan espacio. No desinstales ARINMAX ni borres sus datos antes de restaurar.</string>
+    <string name="doc_prepared" formatted="false">Copia de recuperación; origen incierto</string>
+    <string name="doc_restore_note" formatted="false">Restaura en la carpeta original escribible. Sin sobrescribir.</string>
+    <string name="doc_purge_note" formatted="false">Estas copias de recuperación se eliminarán definitivamente.</string>
+    <string name="doc_completed" formatted="false">Completados</string>
+    <string name="add_scan_folder" formatted="false">Añadir carpeta</string>
+    <string name="all_accessible_files" formatted="false">Todos los archivos accesibles</string>
+    <string name="app_manage_selected" formatted="false">Gestionar apps seleccionadas</string>
+    <string name="source_phone" formatted="false">Memoria interna</string>
+    <string name="source_usb" formatted="false">Memoria USB</string>
+    <string name="source_sd" formatted="false">Tarjeta de memoria</string>
+    <string name="source_missing" formatted="false">No se detectó memoria extraíble.</string>
+    <string name="source_selected" formatted="false">Seleccionado</string>
+    <string name="source_unselected" formatted="false">No seleccionado</string>
+    <string name="source_choose" formatted="false">Selecciona una fuente.</string>
+    <string name="scan_first" formatted="false">Analiza primero.</string>
+    <string name="previous_scan" formatted="false">Resultados anteriores. Analiza de nuevo la selección.</string>
+    <string name="cache_clean_selected" formatted="false">Limpiar cachés seleccionadas</string>
+    <string name="cache_system_note" formatted="false">Las cachés protegidas requieren gestión de Android. Abre los ajustes; no se borran automáticamente.</string>
+    <string name="shared_access" formatted="false">Acceso a todos los archivos</string>
+    <string name="shared_access_note" formatted="false">Activa el acceso a todos los archivos para analizar el almacenamiento compartido sin elegir carpetas. Los datos privados siguen protegidos.</string>
+    <string name="shared_legacy" formatted="false">Esta versión de Android no admite este permiso.</string>
+    <string name="shared_scope" formatted="false">Solo archivos compartidos accesibles; se excluyen áreas protegidas o ilegibles.</string>
+    <string name="direct_readonly" formatted="false">Este archivo detectado automáticamente es de solo lectura. Se mantienen las operaciones de carpetas autorizadas.</string>
+    <string name="cache_all_system" formatted="false">Limpiar cachés externas</string>
+    <string name="cache_all_note" formatted="false">Android pedirá confirmación para limpiar cachés de todo el dispositivo, no solo las seleccionadas. Puede aumentar el consumo de batería y datos.</string>
+    <string name="cache_grant_needed" formatted="false">La limpieza global requiere Android 11+ y acceso a todos los archivos.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android no permite borrar directamente cachés privadas de otras apps seleccionadas. Usa la acción global si lo deseas.</string>
+    <string name="cache_os_unavailable" formatted="false">Este dispositivo no ofrece la acción de limpieza del sistema.</string>
+    <string name="cache_system_done" formatted="false">Android informó que terminó la limpieza.</string>
+    <string name="cache_system_cancel" formatted="false">Limpieza del sistema cancelada o fallida.</string>
+    <string name="widget_quick_clean" formatted="false">Limpieza rápida</string>
+    <string name="widget_add" formatted="false">Añadir widget de limpieza</string>
+    <string name="widget_manual" formatted="false">Añade ARINMAX desde el menú de widgets.</string>
+    <string name="cache_external" formatted="false">Caché externa</string>
+    <string name="cache_explain" formatted="false">La caché total incluye caché interna protegida. Android puede regenerarla; la limpieza externa no elimina toda la interna.</string>
+    <string name="cache_explain_confirm" formatted="false">Android solicitará confirmar la limpieza de cachés externas. Después ARINMAX limpiará sus exportaciones temporales antiguas. La caché interna protegida sigue restringida.</string>
+    <string name="cache_measuring" formatted="false">Midiendo caché…</string>
+    <string name="cache_external_result" formatted="false">Android informó que terminó la limpieza externa.</string>
+    <string name="cache_local_result" formatted="false">Limpieza temporal de ARINMAX completada.</string>
+    <string name="cache_net_reduction" formatted="false">Reducción neta medida</string>
+    <string name="widget_local_cache">Caché de ARINMAX</string>
+    <string name="widget_clean_running">Limpiando caché local…</string>
+    <string name="widget_clean_partial">Limpieza parcial</string>
+    <string name="temp_permanent" formatted="false">Eliminar definitivamente temporales seleccionados</string>
+    <string name="temp_permanent_note" formatted="false">Solo archivos .tmp y .temp accesibles seleccionados de más de 24 horas. El nombre no garantiza seguridad. Revisa la selección. Borrado permanente sin papelera; se omiten archivos modificados o protegidos.</string>
+    <string name="trash_space_note" formatted="false">Las copias de recuperación ocupan espacio hasta su eliminación definitiva.</string>
+</resources>
