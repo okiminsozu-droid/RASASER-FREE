@@ -316,6 +316,8 @@ class MainActivity : Activity() {
         Tool("fullscreen","⛶",loc("Tam ekran / Fullscreen")){toggleFullscreen()},
         Tool("ratio","▣",loc("Ekran oranı / Aspect ratio")){selectFit()},
         Tool("subtitles","CC",loc("Altyazı / Subtitles")){subtitleOptions()},
+        Tool("subtitle_sync","±",loc("Altyazı senkronu / Subtitle sync")){subtitleSync()},
+        Tool("subtitle_style","Aa",loc("Altyazı görünümü / Subtitle appearance")){subtitleAppearance()},
         Tool("orientation","↷",loc("Ekran yönü / Orientation")){selectOrientation()},
         Tool("speed","×",loc("Hız / Speed")){selectSpeed()},
         Tool("ab","A-B","A-B"){loopPoint()},
@@ -344,7 +346,7 @@ class MainActivity : Activity() {
         Tool("widget","▦",loc("Widget tema / Theme")){widgetTheme()},
         Tool("language","◎",loc("Language")){selectLanguage()}
     )
-    private fun isPremium(tool:Tool)=tool.id in setOf("eq","shuffle","repeat","sleep","audio_sync","music_speed","electric","speed","ab","pip","mirror","night","frame","video_audio","playlist_add","file_actions","widget")
+    private fun isPremium(tool:Tool)=tool.id in setOf("eq","shuffle","repeat","sleep","audio_sync","music_speed","electric","speed","ab","pip","mirror","night","frame","video_audio","playlist_add","file_actions","widget","engine","favorite_add","subtitle_sync","subtitle_style")
     private fun selected(tool:Tool):Boolean=when(tool.id){
         "eq"->playback?.sound?.enabled==true
         "shuffle"->playback?.queue?.shuffled==true
