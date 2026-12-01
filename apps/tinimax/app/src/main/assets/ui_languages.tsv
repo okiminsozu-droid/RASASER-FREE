@@ -263,3 +263,10 @@ Spatial|Sanal ses|Spatial|Raumklang|Audio espacial|الصوت المكاني|空
 Unavailable|Kullanılamıyor|Unavailable|Nicht verfügbar|No disponible|غير متاح|利用不可
 EQ fallback|Ekolayzer alternatifi|EQ fallback|EQ-Ersatz|Alternativa EQ|بديل المعادل|EQ代替
 VLC native EQ / bass / treble; spatial unavailable|VLC: ekolayzer, bas ve tiz; sanal ses kullanılamıyor|VLC: native EQ, bass and treble; spatial unavailable|VLC: EQ, Bass und Höhen; Raumklang nicht verfügbar|VLC: ecualizador, graves y agudos; audio espacial no disponible|VLC: معادل وجهير وترددات عالية؛ الصوت المكاني غير متاح|VLC: EQ・低音・高音。空間オーディオは利用不可
+Zoom|Yakınlaştırma|Zoom|Zoom|Zoom|التكبير|ズーム
+±10 s · 50 ms. LibVLC required for nonzero delay.|±10 sn · 50 ms. Sıfır dışındaki gecikmelerde LibVLC kullanılır.|±10 s · 50 ms. LibVLC required for nonzero delay.|±10 s · 50 ms. Bei Verzögerung wird LibVLC verwendet.|±10 s · 50 ms. Se usa LibVLC si hay retraso.|±10 ث · 50 مللي ثانية. يستخدم LibVLC عند ضبط التأخير.|±10秒・50ms。遅延調整にはLibVLCを使用。
+Media3 text subtitles; VLC preserves native ASS/SSA styling.|Media3 metin altyazıları; VLC özgün ASS/SSA biçimini korur.|Media3 text subtitles; VLC preserves native ASS/SSA styling.|Media3-Textuntertitel; VLC behält ASS/SSA-Stile bei.|Subtítulos de texto Media3; VLC conserva los estilos ASS/SSA.|ترجمة نصية Media3؛ يحافظ VLC على أنماط ASS/SSA.|Media3のテキスト字幕。VLCはASS/SSAの書式を保持。
+±5000 ms · 50 ms steps. Media3 → LibVLC when needed.|±5000 ms · 50 ms adım. Gerektiğinde Media3 → LibVLC.|±5000 ms · 50 ms steps. Media3 → LibVLC when needed.|±5000 ms · 50-ms-Schritte. Bei Bedarf Media3 → LibVLC.|±5000 ms · pasos de 50 ms. Media3 → LibVLC si es necesario.|±5000 مللي ثانية بخطوات 50. ينتقل Media3 إلى LibVLC عند الحاجة.|±5000ms・50ms刻み。必要に応じてMedia3からLibVLCへ。
+Modern font|Modern yazı|Modern font|Moderne Schrift|Fuente moderna|خط حديث|モダン
+Classic font|Klasik yazı|Classic font|Klassische Schrift|Fuente clásica|خط كلاسيكي|クラシック
+Monospace font|Sabit genişlikli yazı|Monospace font|Festbreitenschrift|Fuente monoespaciada|خط ثابت العرض|等幅フォント
