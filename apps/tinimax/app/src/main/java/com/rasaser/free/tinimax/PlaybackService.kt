@@ -71,6 +71,25 @@ class PlaybackService : Service() {
     private var cachedTitle = ""
     private var lastSavedAt = 0L
     private var lastPublishedAt = 0L
+    private var premiumCheckAt=0L
+    private var premiumCached=false
+    private fun premiumAccess():Boolean{
+        val now=SystemClock.elapsedRealtime()
+        if(premiumCheckAt==0L||now-premiumCheckAt>=30000){premiumCached=OwnerPremium.active(this)||!TrialAccess.status(this).expired;premiumCheckAt=now}
+        return premiumCached
+    }
+    fun refreshPremiumAccess(){premiumCheckAt=0L;if(active!=null&&premiumAccess())applySound()}
+    private fun enforceFreeMode(){
+        if(premiumAccess())return
+        if(speed!=1f){speed=1f;runCatching{if(engine==0)exo.setPlaybackSpeed(1f)else vlc?.setRate(1f)}}
+        a=null;b=null;sleepUntil=0
+        if(queue.shuffled)queue.toggleShuffle()
+        queue.repeat=PlaybackQueue.Repeat.OFF
+        if(audioDelayMs!=0L){audioDelayMs=0;vlc?.setAudioDelay(0)}
+        if(subtitleDelayMs!=0L){subtitleDelayMs=0;vlc?.setSpuDelay(0)}
+        if(effectSession!=-1||nativePremiumEffect){releaseEffects();runCatching{vlc?.setEqualizer(null)};nativePremiumEffect=false}
+    }
+    private var nativePremiumEffect=false
     private var switchGeneration = 0L
     private var sleepUntil = 0L
     private var pausedSince = 0L
@@ -173,6 +192,7 @@ class PlaybackService : Service() {
     fun open(uri:Uri,resetQueue:Boolean=true){
         if(uri.scheme!="content" && uri.scheme!="file")return
         if(isPrivate(uri)&&!VaultKeys.unlocked())return
+        enforceFreeMode()
         save()
         if(resetQueue||isPrivate(uri))queue.replace(listOf(uri),uri)
         val oldSubtitle=externalSubtitle;externalSubtitle=null;subtitleDelayMs=0;subtitlesOff=false
@@ -273,7 +293,7 @@ class PlaybackService : Service() {
     }
     fun applySound(){
         sound.persist()
-        if(!sound.enabled){releaseEffects();if(engine!=0)runCatching{vlc?.setEqualizer(null)};soundStatus=loc("Kapalı / Off");return}
+        if(!premiumAccess()||!sound.enabled){releaseEffects();nativePremiumEffect=false;if(engine!=0)runCatching{vlc?.setEqualizer(null)};soundStatus=loc("Kapalı / Off");return}
         if(engine==0){
             val id=exo.audioSessionId
             if(id<=0){soundStatus=loc("Waiting for audio session");return}
@@ -307,6 +327,7 @@ class PlaybackService : Service() {
                     p.setEqualizer(eq)
                 }
             }.getOrDefault(false)
+            nativePremiumEffect=ok&&sound.enabled
             soundStatus=if(ok)loc("VLC native EQ / bass / treble; spatial unavailable") else loc("VLC EQ unavailable")
         }
     }
@@ -331,6 +352,7 @@ class PlaybackService : Service() {
     }
     fun subtitleDelay():Long=subtitleDelayMs
     fun setSubtitleDelay(ms:Long):Boolean{
+        if(ms!=0L&&!premiumAccess())return false
         if(active==null)return false
         subtitleDelayMs=ms.coerceIn(-10000,10000)
         if(engine==0&&subtitleDelayMs!=0L){chooseEngine(1);return true}
@@ -376,6 +398,7 @@ class PlaybackService : Service() {
     }
     fun currentAudioDelay():Long=audioDelayMs
     fun setAudioDelay(ms:Long):Boolean{
+        if(ms!=0L&&!premiumAccess())return false
         audioDelayMs=ms.coerceIn(-5000,5000)
         if(active==null)return false
         if(engine==0&&audioDelayMs!=0L){chooseEngine(1);return true}
@@ -418,8 +441,9 @@ class PlaybackService : Service() {
         }
         vlc?.setVideoScale(type)
     }
-    fun changeSpeed(value:Float){speed=value;if(engine==0)exo.setPlaybackSpeed(value)else vlc?.setRate(value);publish()}
+    fun changeSpeed(value:Float){if(value!=1f&&!premiumAccess())return;speed=value;if(engine==0)exo.setPlaybackSpeed(value)else vlc?.setRate(value);publish()}
     fun loopPoint():String{
+        if(!premiumAccess())return loc("Trial expired")
         when{a==null->a=position();b==null&&position()>(a?:0)->b=position();else->{a=null;b=null}}
         scheduleTick()
         return "A: "+(a?:"—")+" B: "+(b?:"—")
@@ -448,11 +472,12 @@ class PlaybackService : Service() {
         val uri=active?:return
         if(isPrivate(uri)){stopPlayback();return}
         prefs.edit().remove(uri.toString()).apply()
+        enforceFreeMode()
         val next=queue.next(true)
         if(next==null){stopPlayback();return}
         active=null;prefs.edit().remove(next.toString()).apply();open(next,false)
     }
-    fun setSleep(minutes:Int){sleepUntil=if(minutes>0)SystemClock.elapsedRealtime()+minutes*60000L else 0}
+    fun setSleep(minutes:Int){if(minutes>0&&!premiumAccess())return;sleepUntil=if(minutes>0)SystemClock.elapsedRealtime()+minutes*60000L else 0}
     fun sleepRemaining():Long=if(sleepUntil>0)(sleepUntil-SystemClock.elapsedRealtime()).coerceAtLeast(0)else 0
     private fun save(){
         if(isPrivate())return
@@ -473,6 +498,7 @@ class PlaybackService : Service() {
         override fun run(){
             val now=SystemClock.elapsedRealtime()
             if(active!=null){
+                enforceFreeMode()
                 if(playing())lastPosition=position()
                 if(requestedPlay && !wake.isHeld)wake.acquire()
                 if(!requestedPlay&&wake.isHeld)wake.release()
