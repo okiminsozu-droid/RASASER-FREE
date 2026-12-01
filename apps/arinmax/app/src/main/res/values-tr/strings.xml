@@ -239,4 +239,16 @@
     <string name="previous_scan" formatted="false">Önceki tarama sonuçları. Yeni seçimi taramak için Tara\'ya bas.</string>
     <string name="cache_clean_selected" formatted="false">Seçili önbellekleri temizle</string>
     <string name="cache_system_note" formatted="false">Diğer uygulamaların korumalı önbellekleri Android sistem yönetimi gerektirir. Depolama ayarlarını aç; otomatik korumalı önbellek silinmez.</string>
+    <string name="shared_access" formatted="false">Tüm dosyalara erişim</string>
+    <string name="shared_access_note" formatted="false">Klasör seçmeden ortak depolamayı taramak için Android\'de tüm dosyalara erişimi aç. Özel uygulama verileri korunur.</string>
+    <string name="shared_legacy" formatted="false">Bu Android sürümünde tüm dosyalara erişim ayarı desteklenmiyor.</string>
+    <string name="shared_scope" formatted="false">Erişilebilir ortak dosyalar; korumalı ve okunamayan alanlar hariç.</string>
+    <string name="direct_readonly" formatted="false">Otomatik bulunan bu dosya bu sürümde salt okunur. İzinli klasör işlemleri kullanılabilir.</string>
+    <string name="cache_all_system" formatted="false">Tüm uygulama önbelleklerini temizle</string>
+    <string name="cache_all_note" formatted="false">Android, yalnızca görünen seçim değil, cihaz genelindeki önbellekleri temizlemek için onay isteyecek. Önbellek içerikleri kaldırılabilir, pil ve veri kullanımı artabilir.</string>
+    <string name="cache_grant_needed" formatted="false">Cihaz genelinde önbellek temizliği Android 11+ ve tüm dosyalara erişim gerektirir.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android seçili diğer uygulamaların özel önbelleğini doğrudan silmeye izin vermez. İstersen ayrı tüm sistem temizliğini kullan.</string>
+    <string name="cache_os_unavailable" formatted="false">Bu cihaz sistem önbellek temizleme işlemini sunmuyor.</string>
+    <string name="cache_system_done" formatted="false">Android önbellek temizliğinin tamamlandığını bildirdi.</string>
+    <string name="cache_system_cancel" formatted="false">Sistem önbellek temizliği iptal edildi veya tamamlanamadı.</string>
 </resources>

@@ -16,6 +16,7 @@ final class UnifiedScan {
   final LocalInventory.Item item;final String folder;final Kind kind;final long modified;LocalInventory.Item localAlias;
   Row(LocalInventory.Item i,String f,long m){item=i;folder=f;modified=m;kind=kind(i.mime,i.name);}
   boolean media(){return "media".equals(item.uri.getAuthority());}
+  boolean direct(){return "file".equals(item.uri.getScheme());}
  }
  static Kind kind(String mime,String name){
   switch(SocialClassifier.kind(mime,name)){case IMAGE:return Kind.IMAGE;case VIDEO:return Kind.VIDEO;case AUDIO:return Kind.AUDIO;case DOCUMENT:return Kind.DOCUMENT;default:return Kind.OTHER;}
@@ -68,10 +69,11 @@ final class UnifiedScan {
      if(!seen.add(item.uri))continue;
      int slash=id.lastIndexOf('/'),colon=id.indexOf(':');
      String folder=slash>colon?id.substring(0,slash+1):colon>=0?id.substring(0,colon+1):id;
-     r.rows.add(new Row(item,folder,-1));
+     Row localRow=new Row(item,folder,-1);r.rows.add(localRow);paths.put(volumeId(id)+id.substring(id.indexOf(':')),localRow);
     }
    }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
   }
+  SharedStorage.append(c,sources,paths,r,stop);
   if(!sources.contains("primary")){r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;}
   PackageManager pm=c.getPackageManager();
   Map<String,ApplicationInfo> visible=new LinkedHashMap<>();

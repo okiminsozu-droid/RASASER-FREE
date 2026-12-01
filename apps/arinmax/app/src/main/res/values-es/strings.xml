@@ -239,4 +239,16 @@
     <string name="previous_scan" formatted="false">Resultados anteriores. Analiza de nuevo la selección.</string>
     <string name="cache_clean_selected" formatted="false">Limpiar cachés seleccionadas</string>
     <string name="cache_system_note" formatted="false">Las cachés protegidas requieren gestión de Android. Abre los ajustes; no se borran automáticamente.</string>
+    <string name="shared_access" formatted="false">Acceso a todos los archivos</string>
+    <string name="shared_access_note" formatted="false">Activa el acceso a todos los archivos para analizar el almacenamiento compartido sin elegir carpetas. Los datos privados siguen protegidos.</string>
+    <string name="shared_legacy" formatted="false">Esta versión de Android no admite este permiso.</string>
+    <string name="shared_scope" formatted="false">Solo archivos compartidos accesibles; se excluyen áreas protegidas o ilegibles.</string>
+    <string name="direct_readonly" formatted="false">Este archivo detectado automáticamente es de solo lectura. Se mantienen las operaciones de carpetas autorizadas.</string>
+    <string name="cache_all_system" formatted="false">Limpiar todas las cachés</string>
+    <string name="cache_all_note" formatted="false">Android pedirá confirmación para limpiar cachés de todo el dispositivo, no solo las seleccionadas. Puede aumentar el consumo de batería y datos.</string>
+    <string name="cache_grant_needed" formatted="false">La limpieza global requiere Android 11+ y acceso a todos los archivos.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android no permite borrar directamente cachés privadas de otras apps seleccionadas. Usa la acción global si lo deseas.</string>
+    <string name="cache_os_unavailable" formatted="false">Este dispositivo no ofrece la acción de limpieza del sistema.</string>
+    <string name="cache_system_done" formatted="false">Android informó que terminó la limpieza.</string>
+    <string name="cache_system_cancel" formatted="false">Limpieza del sistema cancelada o fallida.</string>
 </resources>

@@ -239,4 +239,16 @@
     <string name="previous_scan" formatted="false">Previous scan results. Scan again to update the selected scope.</string>
     <string name="cache_clean_selected" formatted="false">Clean selected caches</string>
     <string name="cache_system_note" formatted="false">Other apps\' protected caches require Android system management. Open storage settings; no protected cache is deleted automatically.</string>
+    <string name="shared_access" formatted="false">Shared storage access</string>
+    <string name="shared_access_note" formatted="false">Enable Android\'s all-files access to scan shared storage without choosing folders. Private app data remains protected.</string>
+    <string name="shared_legacy" formatted="false">This Android version does not support the all-files access setting.</string>
+    <string name="shared_scope" formatted="false">Accessible shared files only; protected areas and unreadable files are excluded.</string>
+    <string name="direct_readonly" formatted="false">This automatically discovered file is read-only in this version. Existing authorized folder operations remain available.</string>
+    <string name="cache_all_system" formatted="false">Clear all system caches</string>
+    <string name="cache_all_note" formatted="false">Android will ask for confirmation to clear caches across the device, not just the visible selection. This can remove cached content and increase battery and data use.</string>
+    <string name="cache_grant_needed" formatted="false">System-wide cache cleaning needs Android 11+ and all-files access.</string>
+    <string name="cache_selected_unavailable" formatted="false">Android does not allow direct clearing of selected other apps\' private caches. Use the separate all-system action if desired.</string>
+    <string name="cache_os_unavailable" formatted="false">This device does not provide the system cache-cleaning action.</string>
+    <string name="cache_system_done" formatted="false">Android reported cache cleaning complete.</string>
+    <string name="cache_system_cancel" formatted="false">System cache cleaning cancelled or unsuccessful.</string>
 </resources>

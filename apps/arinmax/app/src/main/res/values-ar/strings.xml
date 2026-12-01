@@ -239,4 +239,16 @@
     <string name="previous_scan" formatted="false">نتائج سابقة. افحص التحديد الجديد.</string>
     <string name="cache_clean_selected" formatted="false">تنظيف ذاكرة التخزين المؤقت المحددة</string>
     <string name="cache_system_note" formatted="false">تتطلب الذاكرة المؤقتة المحمية إدارة أندرويد. افتح إعدادات التخزين؛ لا حذف تلقائي.</string>
+    <string name="shared_access" formatted="false">الوصول إلى جميع الملفات</string>
+    <string name="shared_access_note" formatted="false">فعّل الوصول إلى جميع الملفات لفحص التخزين المشترك دون اختيار مجلدات. تبقى بيانات التطبيقات الخاصة محمية.</string>
+    <string name="shared_legacy" formatted="false">لا يدعم إصدار أندرويد هذا إعداد الوصول إلى جميع الملفات.</string>
+    <string name="shared_scope" formatted="false">الملفات المشتركة المتاحة فقط؛ تستثنى المناطق المحمية وغير المقروءة.</string>
+    <string name="direct_readonly" formatted="false">هذا الملف المكتشف تلقائياً للقراءة فقط. تبقى عمليات المجلدات المصرح بها متاحة.</string>
+    <string name="cache_all_system" formatted="false">مسح جميع ذاكرات التطبيقات المؤقتة</string>
+    <string name="cache_all_note" formatted="false">سيطلب أندرويد تأكيد مسح ذاكرة التخزين المؤقت للجهاز كله، وليس المحدد فقط. قد يزيد استهلاك البطارية والبيانات.</string>
+    <string name="cache_grant_needed" formatted="false">يتطلب مسح ذاكرة الجهاز أندرويد 11+ والوصول إلى جميع الملفات.</string>
+    <string name="cache_selected_unavailable" formatted="false">لا يسمح أندرويد بمسح ذاكرة التطبيقات الأخرى المحددة مباشرة. يمكن استخدام إجراء المسح العام.</string>
+    <string name="cache_os_unavailable" formatted="false">لا يوفر هذا الجهاز إجراء مسح ذاكرة النظام المؤقتة.</string>
+    <string name="cache_system_done" formatted="false">أبلغ أندرويد باكتمال مسح الذاكرة المؤقتة.</string>
+    <string name="cache_system_cancel" formatted="false">أُلغي مسح ذاكرة النظام المؤقتة أو لم يكتمل.</string>
 </resources>

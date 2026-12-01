@@ -239,4 +239,16 @@
     <string name="previous_scan" formatted="false">前回の結果です。新しい選択範囲をスキャンしてください。</string>
     <string name="cache_clean_selected" formatted="false">選択したキャッシュを消去</string>
     <string name="cache_system_note" formatted="false">保護されたキャッシュはAndroidの管理が必要です。ストレージ設定を開きます。自動削除はしません。</string>
+    <string name="shared_access" formatted="false">すべてのファイルへのアクセス</string>
+    <string name="shared_access_note" formatted="false">フォルダを選ばず共有ストレージを調べるには、すべてのファイルへのアクセスを有効にしてください。アプリの非公開データは保護されます。</string>
+    <string name="shared_legacy" formatted="false">このAndroidではすべてのファイルへのアクセス設定が非対応です。</string>
+    <string name="shared_scope" formatted="false">アクセス可能な共有ファイルのみ。保護領域・読み取り不可領域は除外します。</string>
+    <string name="direct_readonly" formatted="false">自動検出したファイルはこのバージョンでは読み取り専用です。許可済みフォルダ操作は利用できます。</string>
+    <string name="cache_all_system" formatted="false">すべてのアプリキャッシュを消去</string>
+    <string name="cache_all_note" formatted="false">Androidが端末全体のキャッシュ消去を確認します。選択分だけではありません。電池・データ使用量が増える場合があります。</string>
+    <string name="cache_grant_needed" formatted="false">端末全体のキャッシュ消去にはAndroid 11以降と全ファイルアクセスが必要です。</string>
+    <string name="cache_selected_unavailable" formatted="false">他アプリの個別の非公開キャッシュは直接削除できません。必要に応じて全体消去を利用してください。</string>
+    <string name="cache_os_unavailable" formatted="false">この端末はシステムキャッシュ消去機能を提供していません。</string>
+    <string name="cache_system_done" formatted="false">Androidがキャッシュ消去完了を報告しました。</string>
+    <string name="cache_system_cancel" formatted="false">システムキャッシュ消去が中止されたか失敗しました。</string>
 </resources>
