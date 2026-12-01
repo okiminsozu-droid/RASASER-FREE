@@ -1,0 +1,11 @@
+<resources>
+    <string name="shizuku_clean">Advanced cache cleaning (Shizuku)</string>
+    <string name="shizuku_start">Shizuku must be installed and running. Open it, start the service and return to ARINMAX.</string>
+    <string name="shizuku_open">Open Shizuku</string>
+    <string name="shizuku_permission">Shizuku permission required. Allow ARINMAX in Shizuku, then tap clean again.</string>
+    <string name="shizuku_granted">Shizuku permission granted. Tap clean again.</string>
+    <string name="shizuku_confirm">Clear only the caches of %1$d selected visible apps? App data and accounts are not reset. Android may refuse some apps.</string>
+    <string name="shizuku_report">System accepted: %1$d\nFailed: %2$d\nNot attempted: %3$d</string>
+    <string name="shizuku_unsupported">This Android build does not advertise cache-only clearing. Use the existing Android storage or individual app settings instead.</string>
+    <string name="shizuku_disconnected">Shizuku disconnected or unavailable; unfinished apps were not cleaned.</string>
+</resources>
