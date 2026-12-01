@@ -75,6 +75,10 @@ class MainActivity : Activity() {
     private var audioOnly=false
     private var classifiedUri:Uri?=null
     private var lastToolAudio:Boolean?=null
+    private var premiumAllowed=false
+    private var premiumDays=0
+    private var premiumOwner=false
+    private var lastPremiumCheck=0L
     private val uiPrefs by lazy {getSharedPreferences("player_ui",MODE_PRIVATE)}
     private var landscapeHideArmed=false
     private val hideLandscapeControls=Runnable {
@@ -140,6 +144,7 @@ class MainActivity : Activity() {
                 seek.progress = if (d > 0) ((position().coerceIn(0,d) * 1000) / d).toInt() else 0
             }
             val service=playback
+            if(android.os.SystemClock.elapsedRealtime()-lastPremiumCheck>=60000L)refreshPremium()
             if(service!=null){
                 val uri=service.active
                 if(classifiedUri!=uri){
@@ -155,6 +160,7 @@ class MainActivity : Activity() {
                 idleLogo.visibility=if(uri==null)View.VISIBLE else View.GONE
                 electric.visibility=if(uri!=null&&audioOnly&&uiPrefs.getBoolean("electric",true)&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
                 electric.setPlaying(electric.visibility==View.VISIBLE&&service.playing())
+                electric.setAdvanced(premiumAllowed)
                 if(lastToolAudio!=audioOnly){lastToolAudio=audioOnly;rebuildTools()}
                 if(landscapeLayout&&!audioOnly&&uri!=null&&landscapeControls&&service.playing()&&!landscapeHideArmed&&!dragging)armLandscapeHide()
                 trackClock.text=formatTime(position())+" / "+formatTime(duration())
@@ -172,6 +178,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         setTheme(R.style.TinimaxTheme)
         super.onCreate(state)
+        refreshPremium()
         root = LinearLayout(this).apply { tag="tinimax_root";orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(9,11,18)) }
         brandHeader=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
@@ -336,7 +343,7 @@ class MainActivity : Activity() {
         Tool("widget","▦",loc("Widget tema / Theme")){widgetTheme()},
         Tool("language","◎",loc("Language")){selectLanguage()}
     )
-    private fun shown(tool:Tool)=uiPrefs.getBoolean("shortcut_"+tool.id,tool.id in setOf("eq","shuffle","repeat","sleep","fullscreen","ratio","subtitles","orientation"))
+    private fun isPremium(tool:Tool)=tool.id in setOf("eq","shuffle","repeat","sleep","audio_sync","music_speed","electric","speed","ab","pip","mirror","night","frame","brightness","video_audio","playlist_add","file_actions","widget")
     private fun selected(tool:Tool):Boolean=when(tool.id){
         "eq"->playback?.sound?.enabled==true
         "shuffle"->playback?.queue?.shuffled==true
@@ -348,21 +355,46 @@ class MainActivity : Activity() {
         "lock"->locked
         else->false
     }
+    private fun refreshPremium(){
+        val old=premiumAllowed
+        val status=TrialAccess.status(this)
+        premiumDays=status.remainingDays
+        premiumOwner=OwnerPremium.active(this)
+        premiumAllowed=premiumOwner||!status.expired
+        lastPremiumCheck=android.os.SystemClock.elapsedRealtime()
+        if(old!=premiumAllowed&&::toolsRow.isInitialized)rebuildTools()
+        if(old&&!premiumAllowed){
+            mirrored=false;zoom=1f;night=false
+            if(::shade.isInitialized){shade.visibility=View.GONE;applyTransform()}
+            if(locked)setLocked(false)
+        }
+    }
+    private fun invokeTool(tool:Tool){
+        refreshPremium()
+        if(isPremium(tool)&&!premiumAllowed){premiumDialog();return}
+        tool.action()
+    }
     private fun rebuildTools(){
         if(!::toolsRow.isInitialized)return
-        if(settingsOpen){shortcutsDirty=true;return}
+        val previousScroll=(toolsRow.getChildAt(0) as? HorizontalScrollView)?.scrollX?:0
         toolsRow.removeAllViews()
         val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;isFillViewport=false}
-        val icons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        val items=(if(audioOnly)musicTools()else videoTools())+generalTools()
-        items.filter{shown(it)}.forEach{tool->
-            val v=button(icons,tool.icon){tool.action();handler.post{rebuildTools()}}
-            v.layoutParams=LinearLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(dp(2),dp(2),dp(2),dp(2))}
-            v.textSize=18f;v.contentDescription=tool.label;v.tooltipText=tool.label
-            if(selected(tool))v.background=rounded(0xFF155E75.toInt(),0xFF67E8F9.toInt())
+        val icons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+        val items=(if(audioOnly)musicTools()+videoTools() else videoTools()+musicTools())+generalTools()
+        items.forEach{tool->
+            val restricted=isPremium(tool)&&!premiumAllowed
+            val v=button(icons,tool.icon+(if(restricted)" 🔒" else "")){invokeTool(tool)}
+            v.tag="tool_"+tool.id
+            v.layoutParams=LinearLayout.LayoutParams(dp(53),dp(48)).apply{setMargins(dp(2),dp(2),dp(2),dp(2))}
+            v.textSize=if(restricted)13f else 19f
+            v.contentDescription=tool.label+(if(restricted)" · Premium" else "")
+            v.tooltipText=v.contentDescription
+            if(selected(tool)&&!restricted)v.background=rounded(0xFF155E75.toInt(),0xFF67E8F9.toInt())
+            if(restricted)v.alpha=.6f
         }
         horizontal.addView(icons)
         toolsRow.addView(horizontal,LinearLayout.LayoutParams(0,-2,1f))
+        horizontal.post{horizontal.scrollTo(previousScroll,0)}
         val settings=button(toolsRow,"⚙"){moreOptions()}
         settings.layoutParams=LinearLayout.LayoutParams(dp(52),dp(48)).apply{setMargins(dp(2),dp(2),dp(2),dp(2))}
         settings.textSize=23f;settings.contentDescription=loc("Settings");settings.tooltipText=loc("Settings")
@@ -373,32 +405,52 @@ class MainActivity : Activity() {
         else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,i->choices[i].select()}.show()
     }
     private var settingsOpen=false
-    private var settingsDialog:AlertDialog?=null
-    private var shortcutsDirty=false
-    private fun moreOptions(){
-        if(settingsOpen)return
-        settingsOpen=true;shortcutsDirty=false
+    private fun moreOptions(){premiumDialog()}
+    private fun premiumDialog(){
+        if(settingsOpen||isFinishing||isDestroyed)return
+        refreshPremium()
+        settingsOpen=true
         handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false
-        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(8),dp(12),dp(8))}
-        panel.addView(TextView(this).apply{text=loc("Shortcut hint");textSize=12f;setTextColor(0xFF94A3B8.toInt());setPadding(0,0,0,dp(8))})
-        var dialog:AlertDialog?=null
-        val groups=listOf(loc("Müzik / Music") to musicTools(),loc("Video") to videoTools(),loc("General settings") to generalTools())
-        for((title,items)in groups){
-            panel.addView(TextView(this).apply{text=title;textSize=16f;setTextColor(0xFF67E8F9.toInt());setPadding(0,dp(14),0,dp(6))})
-            for(tool in items){
-                val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-                val action=TextView(this).apply{text=tool.icon+"   "+tool.label;textSize=14f;setTextColor(if(selected(tool))0xFF67E8F9.toInt()else Color.WHITE);setPadding(dp(8),dp(12),dp(4),dp(12));isClickable=true;isFocusable=true;setOnClickListener{dialog?.dismiss();tool.action();handler.post{rebuildTools()}}}
-                row.addView(action,LinearLayout.LayoutParams(0,-2,1f))
-                row.addView(CheckBox(this).apply{tag="shortcut_"+tool.id;isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();shortcutsDirty=true}})
-                panel.addView(row)
-            }
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(12),dp(20),dp(8))}
+        val status=TextView(this).apply{
+            text=if(premiumOwner)loc("Premium active") else if(premiumAllowed)loc("Trial days remaining")+": "+premiumDays else loc("Trial expired")
+            textSize=20f;setTextColor(0xFF67E8F9.toInt())
         }
-        val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
-        val popup=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
-        dialog=popup;settingsDialog=popup
-        popup.setOnDismissListener{settingsDialog=null;settingsOpen=false;if(shortcutsDirty){shortcutsDirty=false;handler.post{if(!isFinishing&&!isDestroyed)rebuildTools()}};armLandscapeHide()}
-        popup.show()
-        popup.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
+        panel.addView(status)
+        panel.addView(TextView(this).apply{text=loc("Trial explanation");setPadding(0,dp(8),0,dp(14))})
+        val input=EditText(this).apply{
+            hint=loc("Promo code");setSingleLine(true);inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            filters=arrayOf(android.text.InputFilter.LengthFilter(64))
+        }
+        if(!premiumOwner)panel.addView(input)
+        val notice=TextView(this).apply{text=loc("Activation internet");textSize=12f;setPadding(0,dp(8),0,dp(8))}
+        panel.addView(notice)
+        val dialog=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")+" · Premium")
+            .setView(ScrollView(this).apply{addView(panel)})
+            .setNegativeButton(loc("Kapat / Close"),null)
+            .apply{if(!premiumOwner)setPositiveButton(loc("Activate"),null)}.create()
+        dialog.setOnDismissListener{settingsOpen=false;if(!isDestroyed)rebuildTools();armLandscapeHide()}
+        dialog.show()
+        if(!premiumOwner)dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+            val code=input.text.toString()
+            if(code.isBlank()){notice.text=loc("Promo code");return@setOnClickListener}
+            val button=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            button.isEnabled=false;input.isEnabled=false;notice.text=loc("Checking code")
+            val app=applicationContext
+            Thread{
+                val result=OwnerPremium.redeem(app,code)
+                runOnUiThread{
+                    if(!isDestroyed&&!isFinishing){
+                        refreshPremium()
+                        if(dialog.isShowing){
+                            input.text.clear();input.isEnabled=true;button.isEnabled=true
+                            notice.text=loc(if(result.granted)"Premium active" else result.message)
+                            if(result.granted){status.text=loc("Premium active");button.isEnabled=false;input.visibility=View.GONE}
+                        }
+                    }
+                }
+            }.start()
+        }
     }
     private fun armLandscapeHide(){
         handler.removeCallbacks(hideLandscapeControls)
