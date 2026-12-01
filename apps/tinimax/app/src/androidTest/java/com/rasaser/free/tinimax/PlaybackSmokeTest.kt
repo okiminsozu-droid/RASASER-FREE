@@ -135,43 +135,14 @@ class PlaybackSmokeTest {
             }
         }
     }
-    @Test fun settingsShortcutPersists(){
-        val prefs=target.getSharedPreferences("player_ui",Context.MODE_PRIVATE)
-        val had=prefs.contains("shortcut_eq");val old=prefs.getBoolean("shortcut_eq",true)
-        val label=UiLanguage.text(target,"Shortcut hint")+" "+UiLanguage.text(target,"Ekolayzer / Equalizer")
-        try{
-            prefs.edit().putBoolean("shortcut_eq",true).commit()
-            ActivityScenario.launch(MainActivity::class.java).use{scenario->
-                scenario.onActivity{a->
-                    fun find(v:android.view.View):android.view.View?{
-                        if(v.contentDescription==UiLanguage.text(target,"Settings"))return v
-                        if(v is android.view.ViewGroup)for(i in 0 until v.childCount)find(v.getChildAt(i))?.let{return it}
-                        return null
-                    }
-                    val gear=find(a.findViewById(android.R.id.content))
-                    assertNotNull("Settings gear",gear);gear!!.performClick()
+    @Test fun allToolbarToolsPresent(){
+        ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            scenario.onActivity{a->
+                val root=a.findViewById<android.view.ViewGroup>(android.R.id.content)
+                for(id in listOf("eq","shuffle","repeat","sleep","electric","subtitles","fullscreen","pip","mirror","frame","vault","engine","file_actions","widget","language")){
+                    assertNotNull("Missing tool "+id,root.findViewWithTag<android.view.View>("tool_"+id))
                 }
-                scenario.onActivity{activity->
-                    val field=MainActivity::class.java.getDeclaredField("settingsDialog").apply{isAccessible=true}
-                    val dialog=field.get(activity) as android.app.AlertDialog
-                    assertTrue("Settings open",dialog.isShowing)
-                    val checkbox=dialog.window!!.decorView.findViewWithTag<android.widget.CheckBox>("shortcut_eq")
-                    assertNotNull("Shortcut checkbox",checkbox)
-                    checkbox.performClick()
-                    assertTrue("Checkbox must not dismiss settings",dialog.isShowing)
-                    assertFalse(checkbox.isChecked)
-                    assertFalse(prefs.getBoolean("shortcut_eq",true))
-                    checkbox.performClick()
-                    assertTrue("Second checkbox change must keep settings open",dialog.isShowing)
-                    assertTrue(checkbox.isChecked)
-                    checkbox.performClick()
-                    assertTrue(dialog.isShowing)
-                    dialog.dismiss()
-                }
-                waitFor("Shortcut preference persisted"){!prefs.getBoolean("shortcut_eq",true)}
             }
-        }finally{
-            val edit=prefs.edit();if(had)edit.putBoolean("shortcut_eq",old)else edit.remove("shortcut_eq");edit.commit()
         }
     }
     @Test fun languageSelectorAndLauncherArtwork(){
