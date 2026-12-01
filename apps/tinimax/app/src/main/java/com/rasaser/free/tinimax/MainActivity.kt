@@ -73,6 +73,8 @@ class MainActivity : Activity() {
     private lateinit var seek: SeekBar
     private lateinit var toggle: Button
     private var playback: PlaybackService? = null
+    private val fileManager by lazy { FileManagerUi(this,{uri->start(uri)},{uri->playback?.stopIfActive(uri)},{old,new->local.replaceUri(old,new);playback?.queue?.replaceReference(old,new)}) }
+    private var pendingFileResult:Triple<Int,Int,Intent?>?=null
     private val vault by lazy { VaultUi(this,{uri->start(uri)},{playback?.stopPrivate()}) }
     private var bound = false
     private var pendingUri: Uri? = null
@@ -90,6 +92,7 @@ class MainActivity : Activity() {
             playback=(binder as? PlaybackService.LocalBinder)?.service
             playback?.attach(exoView,vlcView)
             pendingUri?.let{uri->pendingUri=null;start(uri)}
+            pendingFileResult?.let{(code,result,data)->pendingFileResult=null;fileManager.result(code,result,data)}
             pendingSubtitle?.let{(code,uri)->pendingSubtitle=null;subtitleResult(code,uri)}
         }
         override fun onServiceDisconnected(name:ComponentName?){playback=null}
@@ -126,6 +129,7 @@ class MainActivity : Activity() {
         button(source,"Dosya / File") { openFile() }
         button(source,"Müzik / Music") { library(false) }
         button(source,"Video") { library(true) }
+        button(source,"SD / USB"){fileManager.browse()}
         root.addView(source)
         val libraryRow = LinearLayout(this)
         button(libraryRow,"♥ Favoriler") { showSaved(local.favorites(),"Favoriler") }
@@ -198,6 +202,9 @@ class MainActivity : Activity() {
         button(sleepRow,"♪ Ses / Sound"){soundOptions()}
         button(sleepRow,"CC"){subtitleOptions()}
         controls.addView(sleepRow)
+        val fileRow=LinearLayout(this)
+        button(fileRow,"Dosya işlemleri / File actions"){active?.let{fileManager.menu(it)}?:toast("Önce medya seç / Select media")}
+        controls.addView(fileRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
         setContentView(root)
@@ -228,6 +235,10 @@ class MainActivity : Activity() {
     }
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode in 41..44){
+            if(playback==null)pendingFileResult=Triple(requestCode,resultCode,data) else fileManager.result(requestCode,resultCode,data)
+            return
+        }
         if(requestCode==31||requestCode==32){vault.result(requestCode,resultCode,data?.data);return}
         if(requestCode==13||requestCode==14){
             if(resultCode==RESULT_OK)data?.data?.let{uri->
@@ -283,13 +294,23 @@ class MainActivity : Activity() {
         val folderNames=listOf("Tümü / All")+items.map { it.folder }.distinct().sorted()
         folders.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,folderNames)
         val list=ListView(this)
-        panel.addView(search);panel.addView(folders);panel.addView(list,LinearLayout.LayoutParams(-1,0,1f))
+        val sort=Spinner(this)
+        sort.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,arrayOf("Ad A–Z / Name","Ad Z–A","En yeni / Newest","En eski / Oldest","En büyük / Largest","En uzun / Longest"))
+        panel.addView(search);panel.addView(folders);panel.addView(sort);panel.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         var filtered=items
         fun filter() {
             val q=search.text.toString()
             val folder=folders.selectedItemPosition
             filtered=items.filter { (folder<=0 || it.folder==folderNames[folder]) && (it.name.contains(q,true)||it.folder.contains(q,true)) }
-            list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,filtered.map { it.name+"  ·  "+formatTime(it.duration) })
+            filtered=when(sort.selectedItemPosition){
+                1->filtered.sortedByDescending{it.name.lowercase()}
+                2->filtered.sortedByDescending{it.modified}
+                3->filtered.sortedBy{it.modified}
+                4->filtered.sortedByDescending{it.bytes}
+                5->filtered.sortedByDescending{it.duration}
+                else->filtered.sortedBy{it.name.lowercase()}
+            }
+            list.adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,filtered.map { it.name+"  ·  "+formatTime(it.duration)+"  ·  "+android.text.format.Formatter.formatFileSize(this,it.bytes) })
         }
         val dialog=AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton("Kapat / Close",null).create()
         search.addTextChangedListener(object:TextWatcher {
@@ -301,6 +322,11 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){filter()}
             override fun onNothingSelected(parent:AdapterView<*>?){}
         }
+        sort.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+            override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){filter()}
+            override fun onNothingSelected(parent:AdapterView<*>?){}
+        }
+        list.setOnItemLongClickListener{_,_,i,_->val chosen=filtered[i].uri;dialog.dismiss();fileManager.menu(chosen);true}
         list.setOnItemClickListener { _,_,i,_-> val chosen=filtered[i].uri;playback?.queue?.replace(filtered.map{it.uri},chosen);dialog.dismiss();start(chosen,false) }
         filter()
         dialog.show()
@@ -660,5 +686,5 @@ class MainActivity : Activity() {
     override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){
         super.onPictureInPictureModeChanged(inPip,config);updateChrome()
     }
-    override fun onDestroy(){ vault.destroy();pendingSnapshot?.recycle();pendingSnapshot=null;scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onDestroy(){ fileManager.close();vault.destroy();pendingSnapshot?.recycle();pendingSnapshot=null;scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 }
