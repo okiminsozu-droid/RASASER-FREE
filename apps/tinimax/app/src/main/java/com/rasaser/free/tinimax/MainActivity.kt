@@ -60,6 +60,15 @@ class MainActivity : Activity() {
             UiLanguage.set(this,code);playback?.refreshLanguage();WidgetState.refresh(this);dialog.dismiss();recreate()
         }.setNegativeButton(loc("Kapat / Close"),null).show()
     }
+    private fun dp(value:Int)=(value*resources.displayMetrics.density+.5f).toInt()
+    private fun rounded(fill:Int,stroke:Int=0,radius:Int=12)=android.graphics.drawable.GradientDrawable().apply{
+        setColor(fill);cornerRadius=dp(radius).toFloat()
+        if(stroke!=0)setStroke(dp(1),stroke)
+    }
+    private lateinit var brandHeader:LinearLayout
+    private lateinit var quickLibrary:LinearLayout
+    private lateinit var brandFooter:TextView
+    private lateinit var idleLogo:ImageView
     private lateinit var root: LinearLayout
     private lateinit var video: FrameLayout
     private lateinit var exoView: PlayerView
@@ -116,6 +125,7 @@ class MainActivity : Activity() {
             val service=playback
             if(service!=null){
                 val uri=service.active
+                idleLogo.visibility=if(uri==null)View.VISIBLE else View.GONE
                 val engine=when(service.engine){0->"Media3";1->"VLC HW";else->"VLC SW"}
                 val remaining=service.sleepRemaining()
                 val label=if(uri==null)loc("TINIMAX • Offline") else engine+" • "+service.title(uri)+"  "+formatTime(position())+" / "+formatTime(duration())
@@ -123,18 +133,24 @@ class MainActivity : Activity() {
             }
             if(service!=null && lastVisualEngine!=service.engine){lastVisualEngine=service.engine;applyTransform();applyFit()}
             toggle.text = if (service?.wantsPlay()==true) "❚❚" else "▶"
+            toggle.contentDescription=loc(if(service?.wantsPlay()==true)"Pause" else "Play")
             handler.postDelayed(this, 300)
         }
     }
     override fun onCreate(state: Bundle?) {
+        setTheme(R.style.TinimaxTheme)
         super.onCreate(state)
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(12,15,24)) }
-        val title = TextView(this).apply { text = "TINIMAX"; textSize = 28f; gravity = 17; setTextColor(Color.CYAN) }
-        root.addView(title)
-        root.addView(TextView(this).apply {
-            text = loc("Gördüklerin ve duydukların ruhunu etkiler.")
-            gravity = 17; setTextColor(Color.WHITE)
-        })
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(9,11,18)) }
+        brandHeader=LinearLayout(this).apply{
+            orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
+            setPadding(dp(12),dp(6),dp(12),dp(6))
+            addView(ImageView(this@MainActivity).apply{setImageResource(R.drawable.tinimax_logo);contentDescription="TINIMAX";scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(56),dp(56)))
+            val copy=LinearLayout(this@MainActivity).apply{orientation=LinearLayout.VERTICAL;setPaddingRelative(dp(12),0,0,0)}
+            copy.addView(TextView(this@MainActivity).apply{text="TINIMAX";textSize=25f;setTypeface(null,android.graphics.Typeface.BOLD);setTextColor(0xFF67E8F9.toInt())})
+            copy.addView(TextView(this@MainActivity).apply{text=loc("Gördüklerin ve duydukların ruhunu etkiler.");textSize=12f;maxLines=2;setTextColor(0xFFE2E8F0.toInt())})
+            addView(copy,LinearLayout.LayoutParams(0,-2,1f))
+        }
+        root.addView(brandHeader)
         val source = LinearLayout(this)
         button(source,loc("Dosya / File")) { openFile() }
         button(source,loc("Müzik / Music")) { library(false) }
@@ -146,8 +162,9 @@ class MainActivity : Activity() {
         button(libraryRow,loc("Listeler / Lists")) { showPlaylists() }
         button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) loc("Favoriye eklendi") else loc("Favoriden çıkarıldı")) } }
         button(libraryRow,loc("🔒 Kasa")){vault.open()}
+        quickLibrary=libraryRow
         root.addView(libraryRow)
-        status = TextView(this).apply { setTextColor(Color.CYAN); text = loc("TINIMAX • Offline"); gravity = 17 }
+        status = TextView(this).apply { setTextColor(0xFF67E8F9.toInt()); text = loc("TINIMAX • Offline"); gravity = 17; textSize=12f;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;setPadding(dp(8),dp(3),dp(8),dp(3)) }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         pictureLayer=FrameLayout(this).apply{clipChildren=true;clipToPadding=true}
@@ -156,6 +173,8 @@ class MainActivity : Activity() {
         pictureLayer.addView(exoView,FrameLayout.LayoutParams(-1,-1))
         pictureLayer.addView(vlcView,FrameLayout.LayoutParams(-1,-1))
         video.addView(pictureLayer,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+        idleLogo=ImageView(this).apply{setImageResource(R.drawable.tinimax_logo);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="TINIMAX"}
+        video.addView(idleLogo,FrameLayout.LayoutParams(dp(96),dp(96),Gravity.CENTER))
         shade=View(this).apply{setBackgroundColor(0x55000000);visibility=View.GONE}
         video.addView(shade,FrameLayout.LayoutParams(-1,-1))
         val touch=View(this).apply{contentDescription=loc("Video gestures")}
@@ -187,40 +206,28 @@ class MainActivity : Activity() {
             override fun onProgressChanged(s: SeekBar,p:Int,user:Boolean) {}
         }) }
         controls.addView(seek)
-        val row = LinearLayout(this)
-        button(row,"−10s"){ seekTo((position()-10000).coerceAtLeast(0)) }
-        toggle = button(row,"▶"){ if(playback?.wantsPlay()==true) pause() else play() }
-        button(row,"+10s"){ seekTo(position()+10000) }
-        button(row,"PiP"){ if(active!=null && playback?.isPrivate()!=true) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build()) } }
+        val row=LinearLayout(this)
+        button(row,"|◀"){playback?.previous()}.contentDescription=loc("Previous")
+        button(row,"−10s"){seekTo((position()-10000).coerceAtLeast(0))}
+        toggle=button(row,"▶"){if(playback?.wantsPlay()==true)pause()else play()}
+        toggle.background=rounded(0xFF155E75.toInt(),0xFF67E8F9.toInt())
+        toggle.textSize=19f
+        button(row,"+10s"){seekTo(position()+10000)}
+        button(row,"▶|"){playback?.next()}.contentDescription=loc("Next")
         controls.addView(row)
-        val row2 = LinearLayout(this)
-        button(row2,loc("Motor")){ selectEngine() }
-        button(row2,loc("Hız / Speed")){ selectSpeed() }
-        button(row2,"A-B"){ loopPoint() }
-        button(row2,loc("Fit")){ selectFit() }
-        controls.addView(row2)
-        val queueRow = LinearLayout(this)
-        button(queueRow,"|◀"){ playback?.previous() }
-        button(queueRow,"▶|"){ playback?.next() }
-        button(queueRow,loc("Karıştır")){ playback?.queue?.let{it.toggleShuffle();toast(if(it.shuffled) loc("Shuffle ON") else loc("Shuffle OFF"))} }
-        button(queueRow,loc("Tekrar")){ playback?.queue?.let{it.cycleRepeat();toast(loc("Repeat: ")+loc(it.repeat.name))} }
-        button(queueRow,loc("Liste +")){ addPlaylist() }
-        controls.addView(queueRow)
-        val sleepRow=LinearLayout(this)
-        button(sleepRow,loc("⏱ Uyku / Sleep")){selectSleep()}
-        button(sleepRow,loc("Video ayarları")){videoOptions()}
-        button(sleepRow,loc("♪ Ses / Sound")){soundOptions()}
-        button(sleepRow,"CC"){subtitleOptions()}
-        controls.addView(sleepRow)
-        val fileRow=LinearLayout(this)
-        button(fileRow,loc("Dosya işlemleri / File actions")){active?.let{fileManager.menu(it)}?:toast(loc("Önce medya seç / Select media"))}
-        button(fileRow,loc("Widget")){widgetTheme()}
-        button(fileRow,"🌐 "+loc("Language")){selectLanguage()}
-        controls.addView(fileRow)
+        val toolsRow=LinearLayout(this)
+        button(toolsRow,"♪ "+loc("Ses / Sound")){soundOptions()}
+        button(toolsRow,"CC"){subtitleOptions()}.contentDescription=loc("Altyazı / Subtitles")
+        button(toolsRow,"⚙ "+loc("Video")){videoOptions()}
+        button(toolsRow,"⋯"){moreOptions()}.contentDescription=loc("Dosya işlemleri / File actions")
+        controls.addView(toolsRow)
         root.addView(controls)
-        root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
+        brandFooter=TextView(this).apply{text="RaSaSeR APPS & TECHNOLOGY";gravity=17;textSize=10f;setTextColor(0xFF94A3B8.toInt());setPadding(0,dp(4),0,dp(4))}
+        root.addView(brandFooter)
         root.layoutDirection=if(UiLanguage.code(this)=="ar")View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         setContentView(root)
+        root.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->compactChrome()}
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -241,7 +248,41 @@ class MainActivity : Activity() {
         intent.data?.takeIf{(it.scheme=="content"||it.scheme=="file")&&it.authority!=packageName+".vault"}?.let{start(it)}
     }
     private fun button(row: LinearLayout, label: String, action: () -> Unit): Button =
-        Button(this).apply { text=label; isAllCaps=false; textSize=12f; setOnClickListener { action() }; row.addView(this,LinearLayout.LayoutParams(0,-2,1f)) }
+        Button(this).apply {
+            text=label;contentDescription=label;isAllCaps=false;textSize=11f
+            setTextColor(0xFFE2E8F0.toInt());maxLines=2;gravity=Gravity.CENTER
+            setPadding(dp(3),dp(2),dp(3),dp(2));minimumHeight=0;minHeight=0;minimumWidth=0;minWidth=0
+            background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3367E8F9),rounded(0xFF171F30.toInt(),0xFF29364A.toInt()),null)
+            setOnClickListener{action()}
+            row.addView(this,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(dp(2),dp(2),dp(2),dp(2))})
+        }
+    private fun compactChrome(){
+        if(!::brandFooter.isInitialized||locked||fullscreen||isInPictureInPictureMode)return
+        val compact=resources.configuration.screenHeightDp<480
+        val visibility=if(compact)View.GONE else View.VISIBLE
+        for(view in listOf(brandHeader,quickLibrary,brandFooter))if(view.visibility!=visibility)view.visibility=visibility
+    }
+    private fun moreOptions(){
+        val entries=listOf<Pair<String,()->Unit>>(
+            loc("Motor / Engine") to {selectEngine()},
+            loc("Hız / Speed") to {selectSpeed()},
+            "A-B" to {loopPoint()},
+            loc("Ekran oranı / Aspect ratio") to {selectFit()},
+            "PiP" to {if(active!=null&&playback?.isPrivate()!=true)runCatching{enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build())};Unit},
+            loc("Karıştır") to {playback?.queue?.let{it.toggleShuffle();toast(loc(if(it.shuffled)"Shuffle ON" else "Shuffle OFF"))};Unit},
+            loc("Tekrar") to {playback?.queue?.let{it.cycleRepeat();toast(loc("Repeat: ")+loc(it.repeat.name))};Unit},
+            loc("Favoriler") to {showSaved(local.favorites(),loc("Favoriler"))},
+            "♥ +" to {active?.takeUnless{it.authority==packageName+".vault"}?.let{toast(loc(if(local.toggleFavorite(it))"Favoriye eklendi" else "Favoriden çıkarıldı"))};Unit},
+            loc("Listeler / Playlists") to {showPlaylists()},
+            loc("Listeye ekle / Add to playlist") to {addPlaylist()},
+            loc("🔒 Kasa") to {vault.open()},
+            loc("Uyku zamanlayıcısı / Sleep timer") to {selectSleep()},
+            loc("Dosya işlemleri / File actions") to {active?.let{fileManager.menu(it)}?:toast(loc("Önce medya seç / Select media"));Unit},
+            loc("Widget tema / Theme") to {widgetTheme()},
+            "🌐 "+loc("Language") to {selectLanguage()}
+        )
+        AlertDialog.Builder(this).setTitle("TINIMAX").setItems(entries.map{it.first}.toTypedArray()){_,i->entries[i].second()}.setNegativeButton(loc("Kapat / Close"),null).show()
+    }
     private fun openFile() {
         val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type="*/*"; addCategory(Intent.CATEGORY_OPENABLE); putExtra(Intent.EXTRA_MIME_TYPES,arrayOf("audio/*","video/*")); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) }
         startActivityForResult(i,10)
@@ -442,6 +483,7 @@ class MainActivity : Activity() {
             if(child!==video)child.visibility=if(hidden)View.GONE else View.VISIBLE
         }
         unlock.visibility=if(locked&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
+        if(!hidden)compactChrome()
         if(Build.VERSION.SDK_INT>=30){
             window.insetsController?.let{controller->
                 if(hidden){controller.systemBarsBehavior=WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;controller.hide(WindowInsets.Type.systemBars())}
