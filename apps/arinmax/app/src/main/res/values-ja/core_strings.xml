@@ -1,0 +1,12 @@
+<resources>
+    <string name="core_clean">ARINMAX CORE · 高度なキャッシュ削除</string>
+    <string name="core_start">Android 11以上：Android設定で開発者向けオプションとワイヤレスデバッグを有効にし、分割画面を使用してください。ペア設定用ではなく接続用ポートを入力します。新しいセッションではペア設定ポートと6桁コードも入力します。同じアプリプロセスで設定済みなら最後の2項目は空欄にします。端末内の接続のみで、サイトや追加アプリは不要です。終了後はワイヤレスデバッグを無効にしてください。</string>
+    <string name="core_connect_port">接続ポート</string>
+    <string name="core_pair_port">ペア設定ポート（新規セッション）</string>
+    <string name="core_pair_code">6桁のペア設定コード</string>
+    <string name="core_invalid">有効で異なるポートと6桁のコードを入力してください。</string>
+    <string name="core_confirm">選択した表示可能な%1$d個のアプリのキャッシュのみ削除しますか？データとアカウントはリセットしません。Androidが拒否する場合があります。</string>
+    <string name="core_report">システム受理：%1$d\n失敗：%2$d\n未確認・未実行：%3$d</string>
+    <string name="core_unsupported">Android 11以上とキャッシュのみの削除対応が必要です。未対応なら通常のAndroidストレージクリーンアップを使用してください。</string>
+    <string name="core_disconnected">ローカル接続が切断または拒否されました。未確認アプリは削除されていない可能性があります。ポート、デバッグ、ペア設定を確認してください。</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="core_clean">ARINMAX CORE · Limpieza avanzada de caché</string>
+    <string name="core_start">Android 11+: activa las opciones de desarrollador y la depuración inalámbrica en Ajustes. Usa pantalla dividida. Introduce el puerto de conexión, no el de emparejamiento. Para una sesión nueva introduce también el puerto y el código de seis dígitos. Si ya emparejaste en este proceso, deja vacíos los últimos dos campos. Conexión local, sin sitio ni aplicación adicional. Desactiva la depuración al terminar.</string>
+    <string name="core_connect_port">Puerto de conexión</string>
+    <string name="core_pair_port">Puerto de emparejamiento (sesión nueva)</string>
+    <string name="core_pair_code">Código de seis dígitos</string>
+    <string name="core_invalid">Introduce puertos válidos y distintos y un código de seis dígitos.</string>
+    <string name="core_confirm">¿Limpiar solo la caché de %1$d aplicaciones visibles seleccionadas? No se restablecen datos ni cuentas. Android puede rechazar algunas aplicaciones.</string>
+    <string name="core_report">Aceptado por el sistema: %1$d\nFallido: %2$d\nSin confirmar o intentar: %3$d</string>
+    <string name="core_unsupported">Se requiere Android 11+ y soporte de limpieza exclusiva de caché. Si no, usa la limpieza normal de Android.</string>
+    <string name="core_disconnected">Conexión local interrumpida o rechazada. Es posible que las aplicaciones sin confirmar no se hayan limpiado. Revisa los puertos, la depuración y el emparejamiento.</string>
+</resources>

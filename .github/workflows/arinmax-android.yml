@@ -1,7 +1,7 @@
 name: ARINMAX Android
 on:
   push:
-    branches: [feature/arinmax-device-care-v1, 'feature/arinmax-shizuku-*']
+    branches: [feature/arinmax-device-care-v1, 'feature/arinmax-shizuku-*', 'feature/arinmax-core-*']
     paths: ['apps/arinmax/**', '.github/workflows/arinmax-android.yml']
   pull_request:
     branches: [main, feature/arinmax-device-care-v1]
@@ -39,7 +39,7 @@ jobs:
           root=Path('app/src/main/res')
           sets=[]
           for suffix in ['', '-tr','-de','-es','-ar','-ja']:
-              nodes=[node for name in ['strings.xml','shizuku_strings.xml'] if (root/('values'+suffix)/name).exists() for node in E.parse(root/('values'+suffix)/name).getroot()]
+              nodes=[node for name in ['strings.xml','shizuku_strings.xml','core_strings.xml'] if (root/('values'+suffix)/name).exists() for node in E.parse(root/('values'+suffix)/name).getroot()]
               keys=[x.attrib['name'] for x in nodes]
               assert len(keys)==len(set(keys)) and all(x.text for x in nodes)
               sets.append(set(keys))
