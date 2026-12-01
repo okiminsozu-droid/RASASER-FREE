@@ -151,26 +151,42 @@ class PlaybackSmokeTest {
                     val gear=find(a.findViewById(android.R.id.content))
                     assertNotNull("Settings gear",gear);gear!!.performClick()
                 }
-                val deadline=SystemClock.elapsedRealtime()+10000
-                var clicked=false
-                while(SystemClock.elapsedRealtime()<deadline&&!clicked){
-                    val root=inst.uiAutomation.rootInActiveWindow
-                    fun find(node:android.view.accessibility.AccessibilityNodeInfo?):android.view.accessibility.AccessibilityNodeInfo?{
-                        if(node==null)return null
-                        if(node.contentDescription?.toString()==label&&node.isCheckable)return node
-                        for(i in 0 until node.childCount)find(node.getChild(i))?.let{return it}
-                        return null
-                    }
-                    val checkbox=find(root)
-                    clicked=checkbox?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)==true
-                    if(!clicked)SystemClock.sleep(150)
+                scenario.onActivity{activity->
+                    val field=MainActivity::class.java.getDeclaredField("settingsDialog").apply{isAccessible=true}
+                    val dialog=field.get(activity) as android.app.AlertDialog
+                    assertTrue("Settings open",dialog.isShowing)
+                    val checkbox=dialog.window!!.decorView.findViewWithTag<android.widget.CheckBox>("shortcut_eq")
+                    assertNotNull("Shortcut checkbox",checkbox)
+                    checkbox.performClick()
+                    assertTrue("Checkbox must not dismiss settings",dialog.isShowing)
+                    assertFalse(checkbox.isChecked)
+                    assertFalse(prefs.getBoolean("shortcut_eq",true))
+                    checkbox.performClick()
+                    assertTrue("Second checkbox change must keep settings open",dialog.isShowing)
+                    assertTrue(checkbox.isChecked)
+                    checkbox.performClick()
+                    assertTrue(dialog.isShowing)
+                    dialog.dismiss()
                 }
-                assertTrue("Shortcut checkbox accessible",clicked)
                 waitFor("Shortcut preference persisted"){!prefs.getBoolean("shortcut_eq",true)}
             }
         }finally{
             val edit=prefs.edit();if(had)edit.putBoolean("shortcut_eq",old)else edit.remove("shortcut_eq");edit.commit()
         }
+    }
+    @Test fun languageSelectorAndLauncherArtwork(){
+        val old=UiLanguage.selected(target)
+        try{
+            UiLanguage.set(target,"tr")
+            ActivityScenario.launch(MainActivity::class.java).use{scenario->
+                scenario.onActivity{a->
+                    val selector=a.findViewById<android.view.ViewGroup>(android.R.id.content).findViewWithTag<android.widget.Button>("tinimax_language")
+                    assertNotNull("Top language selector",selector)
+                    assertTrue(selector.text.toString().contains("TR"))
+                    assertEquals(R.drawable.tinimax_logo,a.applicationInfo.icon)
+                }
+            }
+        }finally{UiLanguage.set(target,old)}
     }
     @Test fun packagedBrandAndLanguages(){
         assertNotNull(target.getDrawable(R.drawable.tinimax_logo))
