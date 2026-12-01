@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Disposable CI emulator only. Test synthetic cache and private-data sentinels.
-This validates Android's cache-only command, NOT the app's wireless ADB pairing.
+"""Exercise the actual ARINMAX one-tap local cleanup on a disposable emulator.
+No permission escalation, ADB cache-clear command or real user files.
 """
-import re, shlex, subprocess
+import re
+import shlex
+import subprocess
+import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PKG = "com.rasaser.free.arinmax"
@@ -17,34 +21,66 @@ def adb(*args):
 def run_as(command):
     return adb("shell", f"run-as {PKG} sh -c {shlex.quote(command)}")
 
+def nodes():
+    adb("shell", "uiautomator", "dump", "/sdcard/arinmax-ci-window.xml")
+    return ET.fromstring(adb("shell", "cat", "/sdcard/arinmax-ci-window.xml")).iter("node")
+
+def wait_button(label, click=False):
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        for node in nodes():
+            a = node.attrib
+            if a.get("package") != PKG or a.get("text") != label or a.get("clickable") != "true":
+                continue
+            bounds = list(map(int, re.findall(r"\d+", a["bounds"])))
+            if len(bounds) != 4 or bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
+                continue
+            if click:
+                adb("shell", "input", "tap", str((bounds[0]+bounds[2])//2), str((bounds[1]+bounds[3])//2))
+            return
+        time.sleep(1)
+    raise AssertionError("App button not found: " + label)
+
+def assert_preserved():
+    assert run_as("cat files/core-test.keep") == "PRIVATE_SENTINEL"
+    assert run_as("cat cache/core-fresh.tmp") == "FRESH_SENTINEL"
+    assert run_as("cat cache/arinmax-compress-recent.tmp") == "EXPORT_SENTINEL"
+    assert run_as("test -L cache/core-link && echo LINK") == "LINK"
+
 try:
-    serial = adb("get-serialno")
-    assert re.fullmatch(r"emulator-\d+", serial), "refusing a physical device"
-    assert adb("shell", "getprop", "ro.kernel.qemu") == "1", "not a disposable emulator"
+    assert re.fullmatch(r"emulator-\d+", adb("get-serialno")), "refusing a physical device"
+    assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
     assert adb("shell", "getprop", "ro.build.version.sdk") == "35"
     assert adb("shell", "am", "get-current-user") == "0"
     assert PKG not in adb("shell", "pm", "list", "packages", PKG), "requires a fresh emulator"
     assert "Success" in adb("install", str(APK))
-    help_text = adb("shell", "pm", "help")
-    assert re.search(r"(?m)^\s*clear\s+[^\r\n]*--cache-only[^\r\n]*PACKAGE\s*$", help_text), "cache-only not advertised"
-    run_as("mkdir -p cache files && printf CACHE_SENTINEL > cache/core-test.tmp && printf PRIVATE_SENTINEL > files/core-test.keep")
-    assert run_as("cat cache/core-test.tmp") == "CACHE_SENTINEL"
-    assert run_as("cat files/core-test.keep") == "PRIVATE_SENTINEL"
-    log.append("PASS: synthetic cache and private data created")
-    result = adb("shell", "pm", "clear", "--user", "0", "--cache-only", PKG)
-    assert result == "Success", result
-    assert run_as("if test -e cache/core-test.tmp; then echo PRESENT; else echo REMOVED; fi") == "REMOVED"
-    assert run_as("cat files/core-test.keep") == "PRIVATE_SENTINEL"
-    log.append("PASS: cache removed; private data retained")
+    adb("shell", "cmd", "locale", "set-app-locales", PKG, "--user", "0", "--locales", "en-US")
     launch = adb("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity")
-    assert "Error" not in launch
     assert "Status: ok" in launch, launch
-    log.append("PASS: app launches after cache-only action")
-    log.append("NOT TESTED: wireless pairing, OEM devices, widget advanced cleanup")
+    wait_button("Continue with limited access", click=True)
+    wait_button("Clean")
+    log.append("PASS: app reaches main screen without optional permissions or credentials")
+    run_as("mkdir -p cache files && printf OLD_SENTINEL > cache/core-old.tmp && printf PRIVATE_SENTINEL > files/core-test.keep && printf FRESH_SENTINEL > cache/core-fresh.tmp && printf EXPORT_SENTINEL > cache/arinmax-compress-recent.tmp && ln -s ../files/core-test.keep cache/core-link && touch -t 202001010000 cache/core-old.tmp")
+    assert run_as("cat cache/core-old.tmp") == "OLD_SENTINEL"
+    assert_preserved()
+    wait_button("Clean", click=True)
+    deadline = time.monotonic() + 45
+    while run_as("if test -e cache/core-old.tmp; then echo PRESENT; else echo REMOVED; fi") != "REMOVED":
+        assert time.monotonic() < deadline, "one-tap cleanup did not remove stale cache"
+        time.sleep(1)
+    wait_button("Clean")
+    assert_preserved()
+    log.append("PASS: one tap removes stale cache, returns to home, preserves private files, recent cache, exports and symlinks")
+    wait_button("Clean", click=True)
+    time.sleep(3)
+    wait_button("Clean")
+    assert_preserved()
+    log.append("PASS: repeated clean leaves protected sentinels intact")
+    log.append("NOT TESTED: Android system-confirmed external cache, widget, OEM devices and expired trial")
 except Exception as exc:
     log.append("FAIL: " + repr(exc))
     raise
 finally:
-    text = "\n".join(log) + "\n"
-    (OUT / "cache-only-emulator.txt").write_text(text)
-    print(text)
+    report = "\n".join(log) + "\n"
+    (OUT / "cache-only-emulator.txt").write_text(report)
+    print(report)
