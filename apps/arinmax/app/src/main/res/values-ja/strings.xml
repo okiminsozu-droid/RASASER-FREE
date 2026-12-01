@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">スキャンフォルダを追加</string>
     <string name="all_accessible_files" formatted="false">アクセス可能な全ファイル</string>
     <string name="app_manage_selected" formatted="false">選択アプリを管理</string>
+    <string name="source_phone" formatted="false">本体ストレージ</string>
+    <string name="source_usb" formatted="false">USBメモリ</string>
+    <string name="source_sd" formatted="false">メモリーカード</string>
+    <string name="source_missing" formatted="false">接続済みのリムーバブルストレージがありません。</string>
+    <string name="source_selected" formatted="false">選択済み</string>
+    <string name="source_unselected" formatted="false">未選択</string>
+    <string name="source_choose" formatted="false">ストレージを選択してください。</string>
+    <string name="scan_first" formatted="false">先にスキャンしてください。</string>
+    <string name="previous_scan" formatted="false">前回の結果です。新しい選択範囲をスキャンしてください。</string>
+    <string name="cache_clean_selected" formatted="false">選択したキャッシュを消去</string>
+    <string name="cache_system_note" formatted="false">保護されたキャッシュはAndroidの管理が必要です。ストレージ設定を開きます。自動削除はしません。</string>
 </resources>

@@ -29,10 +29,11 @@ final class UnifiedScan {
   int skipped;boolean partial;
   long bytes(Collection<Row> list){long n=0;for(Row r:list)if(r.item.bytes>=0&&Long.MAX_VALUE-n>=r.item.bytes)n+=r.item.bytes;return n;}
  }
- static Result scan(Context c,List<Uri> trees,boolean usage,BooleanSupplier stop){
+ static Result scan(Context c,List<Uri> trees,Set<String> sources,boolean usage,BooleanSupplier stop){
   Result r=new Result();Map<String,Row> paths=new HashMap<>();Set<Uri> seen=new HashSet<>();
   Set<String> volumes=Build.VERSION.SDK_INT>=29?MediaStore.getExternalVolumeNames(c):Collections.singleton("external");
   for(String volume:volumes){
+   if(!sources.contains(volume.equals("external_primary")||volume.equals("external")?"primary":volume.toLowerCase(Locale.ROOT)))continue;
    Uri[] collections={MediaStore.Images.Media.getContentUri(volume),MediaStore.Video.Media.getContentUri(volume),MediaStore.Audio.Media.getContentUri(volume)};
    for(Uri collection:collections){
     LocalInventory.check(stop);
@@ -44,7 +45,7 @@ final class UnifiedScan {
       Uri u=ContentUris.withAppendedId(collection,q.getLong(0));if(!seen.add(u))continue;
       String name=q.getString(1),path=q.getString(4);
       if(Build.VERSION.SDK_INT<29&&path!=null){int slash=path.lastIndexOf('/');path=slash<0?"":path.substring(0,slash+1);}
-      String vol=volume.equals("external_primary")?"primary":volume;
+      String vol=volume.equals("external_primary")||volume.equals("external")?"primary":volume.toLowerCase(Locale.ROOT);
       String folder=vol+":"+(path==null?"":path);
       Row row=new Row(new LocalInventory.Item(u,name,q.getString(2),q.isNull(3)?-1:q.getLong(3)),folder,q.isNull(5)?-1:q.getLong(5));
       if(Build.VERSION.SDK_INT>=29&&path!=null&&name!=null)paths.put(folder+name,row);
@@ -60,10 +61,10 @@ final class UnifiedScan {
     LocalInventory.Result local=LocalInventory.folder(c,tree,stop);r.skipped+=local.skipped;r.partial|=local.truncated;
     for(LocalInventory.Item item:local.items){
      LocalInventory.check(stop);if(r.rows.size()>=LocalInventory.LIMIT){r.partial=true;break;}
-     String id=DocumentsContract.getDocumentId(item.uri);if(!documentIds.add(id))continue;Kind k=kind(item.mime,item.name);
-     Row matched=paths.get(id);if(matched!=null){if(matched.item.bytes==item.bytes&&matched.item.name.equals(item.name))matched.localAlias=item;continue;}
+     String id=DocumentsContract.getDocumentId(item.uri);if(!sources.contains(volumeId(id))||!documentIds.add(id))continue;Kind k=kind(item.mime,item.name);
+     Row matched=paths.get(volumeId(id)+id.substring(id.indexOf(':')));if(matched!=null){if(matched.item.bytes==item.bytes&&matched.item.name.equals(item.name))matched.localAlias=item;continue;}
      // On older Android the same media may lack a reliable cross-provider path; keep the sources disjoint.
-     if(Build.VERSION.SDK_INT<29&&(k==Kind.IMAGE||k==Kind.VIDEO||k==Kind.AUDIO))continue;
+     if(Build.VERSION.SDK_INT<29&&sources.contains("primary")&&volumeId(id).equals("primary")&&(k==Kind.IMAGE||k==Kind.VIDEO||k==Kind.AUDIO))continue;
      if(!seen.add(item.uri))continue;
      int slash=id.lastIndexOf('/'),colon=id.indexOf(':');
      String folder=slash>colon?id.substring(0,slash+1):colon>=0?id.substring(0,colon+1):id;
@@ -71,6 +72,7 @@ final class UnifiedScan {
     }
    }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
   }
+  if(!sources.contains("primary"))return r;
   PackageManager pm=c.getPackageManager();
   Map<String,ApplicationInfo> visible=new LinkedHashMap<>();
   try{
@@ -90,5 +92,6 @@ final class UnifiedScan {
   r.apps.sort((a,b)->a.name.compareToIgnoreCase(b.name));
   r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;
  }
+ static String volumeId(String id){int colon=id.indexOf(':');return colon<=0?"":id.substring(0,colon).toLowerCase(Locale.ROOT);}
  private UnifiedScan(){}
 }

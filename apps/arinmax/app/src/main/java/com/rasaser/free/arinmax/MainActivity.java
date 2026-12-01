@@ -28,6 +28,10 @@ public final class MainActivity extends Activity {
     private boolean scanAfterFolder=false;
     private int setupStep=-1;private volatile int screenSerial=0;
     private UnifiedScan.Result unified;
+    private boolean phoneSource=true,usbSource=false,sdSource=false,cacheOnly=false;
+    private String usbId="",sdId="";
+    private Runnable backRoute;
+    private final Set<String> lastSources=new HashSet<>();
     private final LinkedHashMap<String,UnifiedScan.App> selectedApps=new LinkedHashMap<>();
     private final LinkedHashMap<Uri,UnifiedScan.Row> selectedRows=new LinkedHashMap<>();
     private List<UnifiedScan.Row> bulkQueue;
@@ -58,6 +62,8 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         PremiumAccess.days(this);
+        phoneSource=prefs().getBoolean("source_phone",true);usbSource=prefs().getBoolean("source_usb",false);sdSource=prefs().getBoolean("source_sd",false);usbId=prefs().getString("usb_id","");sdId=prefs().getString("sd_id","");
+        Object retained=getLastNonConfigurationInstance();if(retained instanceof UnifiedScan.Result)unified=(UnifiedScan.Result)retained;
         if(state!=null){trashPending=state.getBoolean("trashPending");trashLaunched=trashPending;restorePending=state.getBoolean("restorePending");}
         setup=state!=null?state.getBoolean("setup"):!prefs().getBoolean("setup_done",false);
         if(setup)showSetup();else home();
@@ -66,22 +72,24 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();Maintenance.stopIfExpired(this);if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
     @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();thumbs.shutdownNow();super.onDestroy();}
+    @Override public Object onRetainNonConfigurationInstance(){return unified;}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private GradientDrawable rounded(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(16));return d;}
+    private GradientDrawable rounded(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(22));return d;}
+    private GradientDrawable raised(boolean accent){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,accent?new int[]{0xff237d60,0xff104c3a}:new int[]{0xff23453d,0xff102b24,0xff0b201b});d.setCornerRadius(dp(22));d.setStroke(dp(1),accent?0xff48b28b:0xff35574d);return d;}
     private TextView text(String s,int sp,int color){
         TextView t=new TextView(this);t.setText(s);t.setTextSize(sp);t.setTextColor(color);t.setPadding(0,dp(5),0,dp(5));return t;
     }
     private void label(int res){body.addView(text(getString(res),14,MUTED));}
     private Button button(String s,Runnable action){
         Button v=new Button(this);v.setText(s);v.setAllCaps(false);v.setTextColor(TEXT);v.setTextSize(15);
-        v.setMinHeight(dp(52));v.setPadding(dp(12),dp(6),dp(12),dp(6));v.setBackground(rounded(PANEL));
+        v.setMinHeight(dp(52));v.setPadding(dp(12),dp(6),dp(12),dp(6));v.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),raised(false),null));v.setElevation(dp(3));v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         v.setOnClickListener(w->action.run());return v;
     }
     private void action(int res,Runnable f){
         Button v=button(getString(res),f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
     }
     private void screen(){
-        screenSerial++;
+        screenSerial++;backRoute=null;
         maintenanceScreen=false;
         atHome=false;
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
@@ -157,7 +165,7 @@ public final class MainActivity extends Activity {
     private void saveSetupFolder(Uri u,int flags){
         if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())||!android.provider.DocumentsContract.isTreeUri(u)){toast(R.string.local_only);return;}
         try{
-            getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            int granted=flags&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((granted&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0){toast(R.string.limited);return;}getContentResolver().takePersistableUriPermission(u,granted);
             prefs().edit().putString("folder",u.toString()).apply();
         }catch(Exception e){error();}
     }
@@ -215,24 +223,69 @@ public final class MainActivity extends Activity {
             body.addView(row,new LinearLayout.LayoutParams(-1,-2));
         }
     }
+    private void saveSources(){
+        prefs().edit().putBoolean("source_phone",phoneSource).putBoolean("source_usb",usbSource).putBoolean("source_sd",sdSource).putString("usb_id",usbId).putString("sd_id",sdId).apply();
+    }
+    private Map<String,String> removableVolumes(){
+        Map<String,String> found=new LinkedHashMap<>();
+        android.os.storage.StorageManager sm=getSystemService(android.os.storage.StorageManager.class);
+        if(sm!=null)for(android.os.storage.StorageVolume v:sm.getStorageVolumes()){
+            if(v.isPrimary()||!v.isRemovable()||!(android.os.Environment.MEDIA_MOUNTED.equals(v.getState())||android.os.Environment.MEDIA_MOUNTED_READ_ONLY.equals(v.getState())))continue;
+            String id=v.getUuid();if(id!=null&&!id.isEmpty())found.put(id.toLowerCase(Locale.ROOT),v.getDescription(this));
+        }
+        return found;
+    }
+    private void chooseRemovable(boolean usb){
+        Map<String,String> volumes=removableVolumes();
+        if(volumes.isEmpty()){toast(R.string.source_missing);home();return;}
+        List<String> ids=new ArrayList<>(volumes.keySet());String[] labels=new String[ids.size()];
+        for(int i=0;i<ids.size();i++)labels[i]=volumes.get(ids.get(i))+" · "+ids.get(i);
+        new AlertDialog.Builder(this).setTitle(usb?R.string.source_usb:R.string.source_sd).setItems(labels,(d,i)->{
+            String id=ids.get(i);if(usb){usbId=id;usbSource=true;if(id.equals(sdId))sdSource=false;}else{sdId=id;sdSource=true;if(id.equals(usbId))usbSource=false;}saveSources();home();
+        }).setNegativeButton(R.string.cancel,(d,w)->home()).show();
+    }
+    private void sourceCard(LinearLayout row,int title,int icon,boolean checked,Runnable toggle){
+        Button v=button(getString(title)+"\n"+(checked?"✓":"○"),toggle);v.setBackground(raised(checked));v.setElevation(dp(4));v.setMinWidth(0);v.setTextSize(12);v.setMinHeight(dp(90));v.setPadding(dp(3),dp(8),dp(3),dp(8));
+        android.graphics.drawable.Drawable d=getDrawable(icon);if(d!=null){d.setBounds(0,0,dp(26),dp(26));v.setCompoundDrawables(null,d,null,null);v.setCompoundDrawablePadding(dp(5));}
+        v.setContentDescription(getString(title)+" · "+getString(checked?R.string.source_selected:R.string.source_unselected));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(v,p);
+    }
     private void home(){
         advancedScreen=false;setup=false;screen();atHome=true;
         StatFs fs=new StatFs(getFilesDir().getAbsolutePath());long total=fs.getTotalBytes(),free=fs.getAvailableBytes();
-        StorageGauge ring=new StorageGauge(this,MaintenancePolicy.percent(total,free));
-        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(120),dp(120));rp.gravity=Gravity.CENTER;body.addView(ring,rp);
-        TextView storage=text(getString(R.string.free)+": "+size(free)+" / "+size(total),14,MUTED);storage.setGravity(Gravity.CENTER);body.addView(storage);
-        Button scan=button(getString(R.string.scan_all),this::scanUnified);scan.setMinHeight(dp(66));scan.setTypeface(null,Typeface.BOLD);scan.setBackground(rounded(0xff14563f));body.addView(scan,new LinearLayout.LayoutParams(-1,-2));
-        Button gear=button("⚙",this::toolsPage);gear.setContentDescription(getString(R.string.settings));gear.setMinWidth(0);LinearLayout.LayoutParams gearParams=new LinearLayout.LayoutParams(dp(56),dp(48));gearParams.gravity=Gravity.END;body.addView(gear,gearParams);
-        footer();
+        LinearLayout storage=new LinearLayout(this);storage.setGravity(Gravity.CENTER_VERTICAL);storage.setPadding(dp(12),dp(10),dp(12),dp(10));storage.setBackground(raised(false));storage.setElevation(dp(4));
+        StorageGauge ring=new StorageGauge(this,MaintenancePolicy.percent(total,free));storage.addView(ring,new LinearLayout.LayoutParams(dp(94),dp(94)));
+        LinearLayout details=new LinearLayout(this);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(10),0,0,0);details.addView(text(getString(R.string.storage),18,TEXT));details.addView(text(getString(R.string.free)+": "+size(free),15,GREEN));details.addView(text(getString(R.string.total)+": "+size(total),14,MUTED));storage.addView(details,new LinearLayout.LayoutParams(0,-2,1));body.addView(storage);
+        Map<String,String> mounted=removableVolumes();
+        LinearLayout sources=new LinearLayout(this);sources.setGravity(Gravity.TOP);
+        sourceCard(sources,R.string.source_phone,R.drawable.dash_device,phoneSource,()->{phoneSource=!phoneSource;saveSources();home();});
+        sourceCard(sources,R.string.source_usb,R.drawable.dash_usb,usbSource&&mounted.containsKey(usbId),()->{if(usbSource&&mounted.containsKey(usbId)){usbSource=false;saveSources();home();}else chooseRemovable(true);});
+        sourceCard(sources,R.string.source_sd,R.drawable.dash_sd,sdSource&&mounted.containsKey(sdId),()->{if(sdSource&&mounted.containsKey(sdId)){sdSource=false;saveSources();home();}else chooseRemovable(false);});
+        body.addView(sources);
+        if(usbSource&&mounted.containsKey(usbId))body.addView(text(getString(R.string.source_usb)+": "+mounted.get(usbId),12,MUTED));
+        if(sdSource&&mounted.containsKey(sdId))body.addView(text(getString(R.string.source_sd)+": "+mounted.get(sdId),12,MUTED));
+        Button scan=button(getString(R.string.scan_all),this::scanUnified);scan.setMinHeight(dp(56));scan.setBackground(raised(true));body.addView(scan,new LinearLayout.LayoutParams(-1,-2));
+        if(unified!=null)renderResults();else renderEmptyResults();
+        action(R.string.add_scan_folder,()->{scanAfterFolder=false;pickFolder();});
+        action(R.string.recycle,this::trashCenter);
+        Button gear=button("⚙ "+getString(R.string.settings),this::toolsPage);body.addView(gear);footer();
+    }
+    private void renderEmptyResults(){
+        for(int[] pair:new int[][]{{R.string.all_accessible_files,R.drawable.dash_files},{R.string.folder_groups,R.drawable.dash_folder},{R.string.social_images,R.drawable.dash_media},{R.string.social_videos,R.drawable.dash_video},{R.string.social_documents,R.drawable.dash_files},{R.string.social_audio,R.drawable.dash_audio},{R.string.apps,R.drawable.dash_apps},{R.string.cache_label,R.drawable.dash_clean}})addResultTile(pair[0],pair[1],"—",()->toast(R.string.scan_first));
+    }
+    private Set<String> chosenSources(){
+        Set<String> ids=new HashSet<>();if(phoneSource)ids.add("primary");Map<String,String> mounted=removableVolumes();
+        if(usbSource&&mounted.containsKey(usbId))ids.add(usbId);if(sdSource&&mounted.containsKey(sdId))ids.add(sdId);return ids;
     }
     private void scanUnified(){
+        Set<String> sources=chosenSources();if(sources.isEmpty()){toast(R.string.source_choose);return;}
         advancedScreen=false;cancelJob();int token=generation;screen();label(R.string.scanning);
         ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
         action(R.string.cancel,()->{cancelJob();home();});
-        List<Uri> trees=scanTrees();boolean usage=usageAllowed();
+        List<Uri> trees=new ArrayList<>();for(Uri tree:scanTrees())if(sources.contains(UnifiedScan.volumeId(android.provider.DocumentsContract.getTreeDocumentId(tree))))trees.add(tree);boolean usage=usageAllowed();
         job=worker.submit(()->{try{
-            UnifiedScan.Result result=UnifiedScan.scan(this,trees,usage,()->Thread.currentThread().isInterrupted());
-            runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){unified=result;unifiedSummary();}});
+            UnifiedScan.Result result=UnifiedScan.scan(this,trees,sources,usage,()->Thread.currentThread().isInterrupted());
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){unified=result;lastSources.clear();lastSources.addAll(sources);home();}});
         }catch(CancellationException ignored){}catch(Exception e){compressionError(token,R.string.error);}});
     }
     private int kindTitle(UnifiedScan.Kind k){
@@ -242,10 +295,13 @@ public final class MainActivity extends Activity {
         switch(k){case IMAGE:return R.drawable.dash_media;case VIDEO:return R.drawable.dash_video;case AUDIO:return R.drawable.dash_audio;default:return R.drawable.dash_files;}
     }
     private void unifiedSummary(){
-        advancedScreen=false;selectedRows.clear();screen();body.addView(text(getString(R.string.scan_results),22,GREEN));
+        home();
+    }
+    private void renderResults(){
+        body.addView(text(getString(R.string.scan_results),22,GREEN));
         body.addView(text(unified.rows.size()+" · "+size(unified.bytes(unified.rows)),18,TEXT));
         if(!fullMedia()||scanTrees().isEmpty()||unified.partial||unified.skipped>0)label(R.string.scan_scope_short);
-        action(R.string.add_scan_folder,()->{scanAfterFolder=true;pickFolder();});
+        if(!lastSources.isEmpty()&&!lastSources.equals(chosenSources()))label(R.string.previous_scan);
         addResultTile(R.string.all_accessible_files,R.drawable.dash_files,unified.rows.size()+" · "+size(unified.bytes(unified.rows)),()->unifiedList(getString(R.string.all_accessible_files),unified.rows,0,false,true));
         for(UnifiedScan.Kind k:UnifiedScan.Kind.values()){
             List<UnifiedScan.Row> list=new ArrayList<>();for(UnifiedScan.Row row:unified.rows)if(row.kind==k)list.add(row);
@@ -256,28 +312,30 @@ public final class MainActivity extends Activity {
         addResultTile(R.string.folder_groups,R.drawable.dash_folder,groups.size()+" · "+size(unified.bytes(unified.rows)),()->folderGroups(groups,0));
         long appBytes=0,cacheBytes=0;int known=0;
         for(UnifiedScan.App app:unified.apps){if(app.bytes>=0){appBytes+=app.bytes;known++;}if(app.cache>=0)cacheBytes+=app.cache;}
-        addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->{selectedApps.clear();appList(0);});
+        addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->{cacheOnly=false;selectedApps.clear();appList(0);});
+        addResultTile(R.string.cache_label,R.drawable.dash_clean,size(cacheBytes),()->{cacheOnly=true;selectedApps.clear();appList(0);});
         action(R.string.quick_clean,this::quickClean);
-        action(R.string.recycle,this::trashCenter);action(R.string.back,this::home);footer();
+
     }
     private void addResultTile(int title,int icon,String stats,Runnable run){
-        Button v=button(getString(title)+"\n"+stats,run);android.graphics.drawable.Drawable d=getDrawable(icon);if(d!=null){d.setBounds(0,0,dp(28),dp(28));v.setCompoundDrawablesRelative(d,null,null,null);v.setCompoundDrawablePadding(dp(12));}
+        Button v=button(getString(title)+"\n"+stats,run);v.setBackground(raised(false));android.graphics.drawable.Drawable d=getDrawable(icon);if(d!=null){d.setBounds(0,0,dp(28),dp(28));v.setCompoundDrawablesRelative(d,null,null,null);v.setCompoundDrawablePadding(dp(12));}
         v.setMinHeight(dp(64));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(6);body.addView(v,p);
     }
     private void folderGroups(Map<String,List<UnifiedScan.Row>> groups,int page){
-        screen();body.addView(text(getString(R.string.folder_groups),22,GREEN));
+        screen();backRoute=this::home;body.addView(text(getString(R.string.folder_groups),22,GREEN));
         List<String> paths=new ArrayList<>(groups.keySet());int from=page*30,to=Math.min(paths.size(),from+30);
         for(int i=from;i<to;i++){String path=paths.get(i);List<UnifiedScan.Row> list=groups.get(path);body.addView(button(path+"\n"+list.size()+" · "+size(unified.bytes(list)),()->unifiedList(path,list,0,false,true)));}
         if(page>0)action(R.string.prev_page,()->folderGroups(groups,page-1));if(to<paths.size())action(R.string.next_page,()->folderGroups(groups,page+1));action(R.string.back,this::unifiedSummary);footer();
     }
     private void appList(int page){
-        screen();body.addView(text(getString(R.string.apps),22,GREEN));label(R.string.visible_apps);
+        screen();backRoute=this::home;body.addView(text(getString(cacheOnly?R.string.cache_label:R.string.apps),22,GREEN));
         long cache=0;int known=0;for(UnifiedScan.App app:unified.apps)if(app.cache>=0){cache+=app.cache;known++;}
         body.addView(text(getString(R.string.cache_label)+": "+(known>0?size(cache):getString(R.string.unknown)),15,MUTED));
         CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size());body.addView(all);
         TextView count=text(getString(R.string.file_select)+": "+selectedApps.size(),14,GREEN);body.addView(count);
-        action(R.string.app_manage_selected,()->{
+        action(cacheOnly?R.string.cache_clean_selected:R.string.app_manage_selected,()->{
             if(selectedApps.isEmpty()){toast(R.string.file_select);return;}
+            if(cacheOnly){new AlertDialog.Builder(this).setTitle(R.string.cache_clean_selected).setMessage(R.string.cache_system_note).setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->systemStorage()).show();return;}
             List<UnifiedScan.App> chosen=new ArrayList<>(selectedApps.values());
             if(chosen.size()==1){openAppDetails(chosen.get(0));return;}
             String[] names=new String[chosen.size()];for(int i=0;i<names.length;i++)names[i]=chosen.get(i).name;
@@ -340,7 +398,7 @@ public final class MainActivity extends Activity {
     }
     private void unifiedList(String title,List<UnifiedScan.Row> rows,int page,boolean trash,boolean reset){
         if(reset)selectedRows.clear();
-        advancedScreen=false;screen();final int serial=screenSerial;body.addView(text(title,22,GREEN));
+        advancedScreen=false;screen();backRoute=trash?this::trashCenter:this::home;final int serial=screenSerial;body.addView(text(title,22,GREEN));
         body.addView(text(rows.size()+" · "+(unified!=null?size(unified.bytes(rows)):size(new UnifiedScan.Result().bytes(rows))),15,MUTED));
         CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!rows.isEmpty()&&selectedRows.size()==rows.size());body.addView(all);
         LinearLayout toolbar=new LinearLayout(this);
@@ -355,7 +413,7 @@ public final class MainActivity extends Activity {
         final boolean[] changingAll={false};List<CheckBox> visible=new ArrayList<>();int from=page*25,to=Math.min(rows.size(),from+25);
         for(int i=from;i<to;i++){
             UnifiedScan.Row entry=rows.get(i);LocalInventory.Item item=entry.item;
-            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(6),dp(6),dp(8),dp(6));line.setBackground(raised(false));
             CheckBox check=new CheckBox(this);check.setChecked(selectedRows.containsKey(item.uri));check.setContentDescription(item.name);line.addView(check,new LinearLayout.LayoutParams(-2,-2));visible.add(check);
             ImageView image=new ImageView(this);image.setImageResource(kindIcon(entry.kind));image.setScaleType(ImageView.ScaleType.CENTER_CROP);line.addView(image,new LinearLayout.LayoutParams(dp(48),dp(48)));
             if(Build.VERSION.SDK_INT>=29&&(entry.kind==UnifiedScan.Kind.IMAGE||entry.kind==UnifiedScan.Kind.VIDEO)){
@@ -366,7 +424,7 @@ public final class MainActivity extends Activity {
             }
             TextView label=text(item.name+"\n"+size(item.bytes),14,TEXT);line.addView(label,new LinearLayout.LayoutParams(0,-2,1));
             check.setOnCheckedChangeListener((v,on)->{if(on)selectedRows.put(item.uri,entry);else selectedRows.remove(item.uri);count.setText(getString(R.string.file_select)+": "+selectedRows.size());if(!changingAll[0]){changingAll[0]=true;all.setChecked(!rows.isEmpty()&&selectedRows.size()==rows.size());changingAll[0]=false;}});
-            line.setOnClickListener(v->check.setChecked(!check.isChecked()));body.addView(line);
+            line.setOnClickListener(v->check.setChecked(!check.isChecked()));LinearLayout.LayoutParams lineParams=new LinearLayout.LayoutParams(-1,-2);lineParams.bottomMargin=dp(6);body.addView(line,lineParams);
         }
         all.setOnCheckedChangeListener((v,on)->{
             if(changingAll[0])return;changingAll[0]=true;
@@ -501,7 +559,7 @@ public final class MainActivity extends Activity {
           .setPositiveButton(android.R.string.ok,(d,w)->{if(mode==BulkMedia.TRASH)scanUnified();else scanUnifiedTrash();}).setCancelable(false).show();
     }
     private void toolsPage(){
-        advancedScreen=false;setup=false;screen();
+        advancedScreen=false;setup=false;screen();backRoute=this::home;
         TextView slogan=text(getString(R.string.slogan),14,MUTED);slogan.setGravity(Gravity.CENTER);body.addView(slogan);
         LinearLayout storage=new LinearLayout(this);storage.setOrientation(LinearLayout.VERTICAL);storage.setGravity(Gravity.CENTER);storage.setPadding(dp(14),dp(12),dp(14),dp(12));storage.setBackground(rounded(PANEL));
         StatFs fs=new StatFs(getFilesDir().getAbsolutePath());long total=fs.getTotalBytes(),available=fs.getAvailableBytes();
@@ -514,7 +572,7 @@ public final class MainActivity extends Activity {
         boolean owner=PremiumAccess.owner(this);int days=PremiumAccess.days(this);
         Button status=button(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),this::premiumDialog);
         status.setTextColor(GREEN);status.setMinHeight(dp(48));
-        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);statusParams.topMargin=dp(10);body.addView(status,statusParams);
+        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);statusParams.topMargin=dp(10);body.addView(status,statusParams);action(R.string.promo_code,this::premiumDialog);
         Button scan=button(getString(R.string.scan),()->startScan(false,null));scan.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),rounded(0xff14563f),null));scan.setTypeface(null,Typeface.BOLD);
         LinearLayout.LayoutParams scanParams=new LinearLayout.LayoutParams(-1,-2);scanParams.topMargin=dp(8);body.addView(scan,scanParams);
         if(!fullMedia())label(R.string.partial);
@@ -1304,5 +1362,5 @@ public final class MainActivity extends Activity {
         }catch(Exception e){label(R.string.error);}
         action(R.string.back,this::home);footer();
     }
-    @Override public void onBackPressed(){if(bulkPending||bulkQueue!=null){toast(R.string.bulk_busy);return;}cancelJob();if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(bulkPending||bulkQueue!=null){toast(R.string.bulk_busy);return;}Runnable route=backRoute;cancelJob();if(route!=null){route.run();return;}if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
 }

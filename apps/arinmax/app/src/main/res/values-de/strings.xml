@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">Scanordner hinzufügen</string>
     <string name="all_accessible_files" formatted="false">Alle zugänglichen Dateien</string>
     <string name="app_manage_selected" formatted="false">Ausgewählte Apps verwalten</string>
+    <string name="source_phone" formatted="false">Telefonspeicher</string>
+    <string name="source_usb" formatted="false">USB-Laufwerk</string>
+    <string name="source_sd" formatted="false">Speicherkarte</string>
+    <string name="source_missing" formatted="false">Kein Wechselspeicher erkannt.</string>
+    <string name="source_selected" formatted="false">Ausgewählt</string>
+    <string name="source_unselected" formatted="false">Nicht ausgewählt</string>
+    <string name="source_choose" formatted="false">Speicherquelle auswählen.</string>
+    <string name="scan_first" formatted="false">Zuerst scannen.</string>
+    <string name="previous_scan" formatted="false">Vorherige Ergebnisse. Für die neue Auswahl erneut scannen.</string>
+    <string name="cache_clean_selected" formatted="false">Ausgewählte Caches bereinigen</string>
+    <string name="cache_system_note" formatted="false">Geschützte App-Caches erfordern Android-Systemverwaltung. Speichereinstellungen öffnen; keine automatische Löschung.</string>
 </resources>

@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">Añadir carpeta</string>
     <string name="all_accessible_files" formatted="false">Todos los archivos accesibles</string>
     <string name="app_manage_selected" formatted="false">Gestionar apps seleccionadas</string>
+    <string name="source_phone" formatted="false">Memoria interna</string>
+    <string name="source_usb" formatted="false">Memoria USB</string>
+    <string name="source_sd" formatted="false">Tarjeta de memoria</string>
+    <string name="source_missing" formatted="false">No se detectó memoria extraíble.</string>
+    <string name="source_selected" formatted="false">Seleccionado</string>
+    <string name="source_unselected" formatted="false">No seleccionado</string>
+    <string name="source_choose" formatted="false">Selecciona una fuente.</string>
+    <string name="scan_first" formatted="false">Analiza primero.</string>
+    <string name="previous_scan" formatted="false">Resultados anteriores. Analiza de nuevo la selección.</string>
+    <string name="cache_clean_selected" formatted="false">Limpiar cachés seleccionadas</string>
+    <string name="cache_system_note" formatted="false">Las cachés protegidas requieren gestión de Android. Abre los ajustes; no se borran automáticamente.</string>
 </resources>

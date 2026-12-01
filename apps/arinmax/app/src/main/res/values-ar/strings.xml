@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">إضافة مجلد للفحص</string>
     <string name="all_accessible_files" formatted="false">كل الملفات المتاحة</string>
     <string name="app_manage_selected" formatted="false">إدارة التطبيقات المحددة</string>
+    <string name="source_phone" formatted="false">ذاكرة الهاتف</string>
+    <string name="source_usb" formatted="false">ذاكرة USB</string>
+    <string name="source_sd" formatted="false">بطاقة الذاكرة</string>
+    <string name="source_missing" formatted="false">لم يتم اكتشاف وحدة تخزين قابلة للإزالة.</string>
+    <string name="source_selected" formatted="false">محدد</string>
+    <string name="source_unselected" formatted="false">غير محدد</string>
+    <string name="source_choose" formatted="false">حدد مصدر التخزين.</string>
+    <string name="scan_first" formatted="false">افحص أولاً.</string>
+    <string name="previous_scan" formatted="false">نتائج سابقة. افحص التحديد الجديد.</string>
+    <string name="cache_clean_selected" formatted="false">تنظيف ذاكرة التخزين المؤقت المحددة</string>
+    <string name="cache_system_note" formatted="false">تتطلب الذاكرة المؤقتة المحمية إدارة أندرويد. افتح إعدادات التخزين؛ لا حذف تلقائي.</string>
 </resources>

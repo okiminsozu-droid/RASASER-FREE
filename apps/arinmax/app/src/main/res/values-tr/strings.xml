@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">Tarama klasörü ekle</string>
     <string name="all_accessible_files" formatted="false">Tüm erişilebilir dosyalar</string>
     <string name="app_manage_selected" formatted="false">Seçili uygulamaları yönet</string>
+    <string name="source_phone" formatted="false">Telefon hafızası</string>
+    <string name="source_usb" formatted="false">USB bellek</string>
+    <string name="source_sd" formatted="false">Hafıza kartı</string>
+    <string name="source_missing" formatted="false">Takılı çıkarılabilir depolama bulunamadı.</string>
+    <string name="source_selected" formatted="false">Seçili</string>
+    <string name="source_unselected" formatted="false">Seçili değil</string>
+    <string name="source_choose" formatted="false">Depolama kaynağı seç.</string>
+    <string name="scan_first" formatted="false">Önce tara.</string>
+    <string name="previous_scan" formatted="false">Önceki tarama sonuçları. Yeni seçimi taramak için Tara\'ya bas.</string>
+    <string name="cache_clean_selected" formatted="false">Seçili önbellekleri temizle</string>
+    <string name="cache_system_note" formatted="false">Diğer uygulamaların korumalı önbellekleri Android sistem yönetimi gerektirir. Depolama ayarlarını aç; otomatik korumalı önbellek silinmez.</string>
 </resources>

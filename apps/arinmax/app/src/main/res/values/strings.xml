@@ -228,4 +228,15 @@
     <string name="add_scan_folder" formatted="false">Add scan folder</string>
     <string name="all_accessible_files" formatted="false">All accessible files</string>
     <string name="app_manage_selected" formatted="false">Manage selected apps</string>
+    <string name="source_phone" formatted="false">Phone storage</string>
+    <string name="source_usb" formatted="false">USB drive</string>
+    <string name="source_sd" formatted="false">Memory card</string>
+    <string name="source_missing" formatted="false">No mounted removable storage detected.</string>
+    <string name="source_selected" formatted="false">Selected</string>
+    <string name="source_unselected" formatted="false">Not selected</string>
+    <string name="source_choose" formatted="false">Select a storage source.</string>
+    <string name="scan_first" formatted="false">Scan first.</string>
+    <string name="previous_scan" formatted="false">Previous scan results. Scan again to update the selected scope.</string>
+    <string name="cache_clean_selected" formatted="false">Clean selected caches</string>
+    <string name="cache_system_note" formatted="false">Other apps\' protected caches require Android system management. Open storage settings; no protected cache is deleted automatically.</string>
 </resources>
