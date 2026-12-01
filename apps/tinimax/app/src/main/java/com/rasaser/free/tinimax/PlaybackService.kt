@@ -164,6 +164,7 @@ class PlaybackService : Service() {
     fun refreshLanguage(){
         val manager=getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(NotificationChannel(CHANNEL,loc("TINIMAX playback"),NotificationManager.IMPORTANCE_LOW))
+        if(active!=null&&sound.enabled)applySound()
         publish(true)
     }
     fun isPrivate(uri:Uri?=active)=uri?.authority==packageName+".vault"
@@ -291,7 +292,7 @@ class PlaybackService : Service() {
             }.getOrDefault(false)
             val bassOk=runCatching{val effect=androidBass?:return@runCatching false;effect.setStrength((sound.bass*10).toShort());effect.enabled=sound.enabled&&sound.bass>0;true}.getOrDefault(false)
             val spatialOk=runCatching{val effect=androidSpatial?:return@runCatching false;effect.setStrength((sound.spatial*10).toShort());effect.enabled=sound.enabled&&sound.spatial>0;true}.getOrDefault(false)
-            soundStatus="Media3: "+(if(eqOk)androidEq?.numberOfBands.toString()+" native bands" else loc("EQ unavailable"))+"; Bass "+(if(bassOk)"OK" else "EQ fallback")+"; Spatial "+(if(spatialOk)"OK" else "unavailable")
+            soundStatus="Media3: "+(if(eqOk)androidEq?.numberOfBands.toString()+" "+loc("Native bands") else loc("EQ unavailable"))+"; "+loc("Bass")+" "+(if(bassOk)"OK" else loc("EQ fallback"))+"; "+loc("Spatial")+" "+(if(spatialOk)"OK" else loc("Unavailable"))
         }else{
             releaseEffects()
             val p=vlc?:return
@@ -306,7 +307,7 @@ class PlaybackService : Service() {
                     p.setEqualizer(eq)
                 }
             }.getOrDefault(false)
-            soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else loc("VLC EQ unavailable")
+            soundStatus=if(ok)loc("VLC native EQ / bass / treble; spatial unavailable") else loc("VLC EQ unavailable")
         }
     }
     private fun applyNativeSubtitle(player:MediaPlayer){
@@ -336,7 +337,7 @@ class PlaybackService : Service() {
         return if(engine!=0)vlc?.setSpuDelay(subtitleDelayMs*1000)==true else true
     }
     fun subtitleChoices():List<AudioChoice>{
-        val result=mutableListOf(AudioChoice(loc("Kapalı / Off")){
+        val result=mutableListOf(AudioChoice((if(subtitlesOff)"✓ " else "")+loc("Kapalı / Off")){
             subtitlesOff=true
             if(engine==0)exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true).build()
             else vlc?.setSpuTrack(-1)
@@ -344,14 +345,14 @@ class PlaybackService : Service() {
         if(engine!=0){
             val p=vlc?:return result
             p.spuTracks?.filter{it.id>=0}?.forEach{track->
-                result.add(AudioChoice(track.name?:("Subtitle "+track.id)){subtitlesOff=false;p.setSpuTrack(track.id);Unit})
+                result.add(AudioChoice(track.name?:(loc("Subtitle")+" "+track.id)){subtitlesOff=false;p.setSpuTrack(track.id);Unit})
             }
         }else for(group in exo.currentTracks.groups){
             if(group.type!=C.TRACK_TYPE_TEXT)continue
             for(i in 0 until group.length){
                 if(!group.isTrackSupported(i))continue
                 val format=group.getTrackFormat(i)
-                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{"Subtitle "+result.size}
+                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{loc("Subtitle")+" "+result.size}
                 result.add(AudioChoice((if(group.isTrackSelected(i))"✓ " else "")+label){
                     subtitlesOff=false
                     exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false)
@@ -385,7 +386,7 @@ class PlaybackService : Service() {
         if(engine!=0){
             val player=vlc?:return emptyList()
             return player.audioTracks?.filter{it.id>=0}?.map{track->
-                AudioChoice(track.name?:("Audio "+track.id)){player.setAudioTrack(track.id);Unit}
+                AudioChoice(track.name?:(loc("Audio")+" "+track.id)){player.setAudioTrack(track.id);Unit}
             }.orEmpty()
         }
         val items=mutableListOf<AudioChoice>()
@@ -394,7 +395,7 @@ class PlaybackService : Service() {
             for(i in 0 until group.length){
                 if(!group.isTrackSupported(i))continue
                 val format=group.getTrackFormat(i)
-                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{"Audio "+(items.size+1)}
+                val label=listOfNotNull(format.label,format.language,format.sampleMimeType).joinToString(" · ").ifBlank{loc("Audio")+" "+(items.size+1)}
                 items.add(AudioChoice((if(group.isTrackSelected(i))"✓ " else "")+label){
                     exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon()
                         .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup,i)).build()
