@@ -126,6 +126,7 @@ class PlaybackService : Service() {
             setSessionActivity(openApp())
             isActive=true
         }
+        WidgetState.publish(this,null,"",false);WidgetState.refresh(this)
         handler.post(tick)
     }
     override fun onBind(intent:Intent?):IBinder=binder
@@ -137,8 +138,11 @@ class PlaybackService : Service() {
             "next" -> next()
             "previous" -> previous()
             "stop" -> stopPlayback()
+            "widget_toggle" -> if(active!=null&&!isPrivate()){if(requestedPlay)pause()else play()}
+            "widget_previous" -> if(active!=null&&!isPrivate())previous()
+            "widget_next" -> if(active!=null&&!isPrivate())next()
         }
-        if(active==null)stopSelf()
+        if(active==null){WidgetState.publish(this,null,"",false);WidgetState.refresh(this);stopSelf()}
         return START_NOT_STICKY
     }
     private fun promote(){
@@ -441,6 +445,7 @@ class PlaybackService : Service() {
         releaseEffects();exo.stop();exo.clearMediaItems();releaseVlc();externalSubtitle?.delete();externalSubtitle=null
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         lastNotification="";cachedUri=null
+        WidgetState.publish(this,null,"",false)
         if(wake.isHeld)wake.release()
         foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.setMetadata(null);session.isActive=false;stopSelf()
     }
@@ -486,6 +491,7 @@ class PlaybackService : Service() {
     }
     private fun publish(force:Boolean=false){
         val uri=active?:return
+        WidgetState.publish(this,uri,if(isPrivate(uri))"" else title(uri),requestedPlay)
         session.isActive=true
         val state=if(playing())PlaybackState.STATE_PLAYING else if(requestedPlay)PlaybackState.STATE_BUFFERING else PlaybackState.STATE_PAUSED
         val actions=PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO
@@ -501,6 +507,7 @@ class PlaybackService : Service() {
         handler.removeCallbacksAndMessages(null);save();detach();releaseEffects();releaseVlc();exo.release();externalSubtitle?.delete()
         if(hasFocus)audio.abandonAudioFocusRequest(focus)
         if(wake.isHeld)wake.release()
+        WidgetState.publish(this,null,"",false)
         unregisterReceiver(noisy);session.release();super.onDestroy()
     }
     companion object {private const val CHANNEL="tinimax_playback";private const val ID=1401}
