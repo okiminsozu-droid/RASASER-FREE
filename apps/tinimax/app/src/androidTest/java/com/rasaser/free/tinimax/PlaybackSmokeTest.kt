@@ -135,6 +135,43 @@ class PlaybackSmokeTest {
             }
         }
     }
+    @Test fun settingsShortcutPersists(){
+        val prefs=target.getSharedPreferences("player_ui",Context.MODE_PRIVATE)
+        val had=prefs.contains("shortcut_eq");val old=prefs.getBoolean("shortcut_eq",true)
+        val label=UiLanguage.text(target,"Shortcut hint")+" "+UiLanguage.text(target,"Ekolayzer / Equalizer")
+        try{
+            prefs.edit().putBoolean("shortcut_eq",true).commit()
+            ActivityScenario.launch(MainActivity::class.java).use{scenario->
+                scenario.onActivity{a->
+                    fun find(v:android.view.View):android.view.View?{
+                        if(v.contentDescription==UiLanguage.text(target,"Settings"))return v
+                        if(v is android.view.ViewGroup)for(i in 0 until v.childCount)find(v.getChildAt(i))?.let{return it}
+                        return null
+                    }
+                    val gear=find(a.findViewById(android.R.id.content))
+                    assertNotNull("Settings gear",gear);gear!!.performClick()
+                }
+                val deadline=SystemClock.elapsedRealtime()+10000
+                var clicked=false
+                while(SystemClock.elapsedRealtime()<deadline&&!clicked){
+                    val root=inst.uiAutomation.rootInActiveWindow
+                    fun find(node:android.view.accessibility.AccessibilityNodeInfo?):android.view.accessibility.AccessibilityNodeInfo?{
+                        if(node==null)return null
+                        if(node.contentDescription?.toString()==label&&node.isCheckable)return node
+                        for(i in 0 until node.childCount)find(node.getChild(i))?.let{return it}
+                        return null
+                    }
+                    val checkbox=find(root)
+                    clicked=checkbox?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)==true
+                    if(!clicked)SystemClock.sleep(150)
+                }
+                assertTrue("Shortcut checkbox accessible",clicked)
+                waitFor("Shortcut preference persisted"){!prefs.getBoolean("shortcut_eq",true)}
+            }
+        }finally{
+            val edit=prefs.edit();if(had)edit.putBoolean("shortcut_eq",old)else edit.remove("shortcut_eq");edit.commit()
+        }
+    }
     @Test fun packagedBrandAndLanguages(){
         assertNotNull(target.getDrawable(R.drawable.tinimax_logo))
         val previous=UiLanguage.selected(target)
