@@ -18,6 +18,7 @@ val generateBrand = tasks.register("generateTinimaxBrand") {
 }
 android {
     sourceSets.getByName("main").res.srcDir(brandRes)
+    sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/tinimaxTestAssets"))
 
     namespace = "com.rasaser.free.tinimax"
     compileSdk = 36
@@ -25,8 +26,9 @@ android {
         applicationId = "com.rasaser.free.tinimax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.11.0"
+        versionCode = 12
+        versionName = "0.12.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -36,6 +38,9 @@ android {
 tasks.named("preBuild").configure { dependsOn(generateBrand) }
 
 dependencies {
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-ui:1.8.0")
