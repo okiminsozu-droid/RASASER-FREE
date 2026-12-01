@@ -93,6 +93,7 @@ class MediaFiles(private val context:Context) {
         require(safeName(filename))
         // Never overwrite: SAF provider allocates a new document, or reports a failure.
         val dest=DocumentsContract.createDocument(resolver,parent,mime,filename)?:error("Destination unavailable")
+        check(dest!=source && DocumentsContract.getDocumentId(dest)!=runCatching{DocumentsContract.getDocumentId(source)}.getOrNull()){"Source and destination are identical"}
         try{
             val hash=MessageDigest.getInstance("SHA-256")
             var written=0L
