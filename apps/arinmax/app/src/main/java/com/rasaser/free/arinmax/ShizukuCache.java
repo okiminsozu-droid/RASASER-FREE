@@ -16,7 +16,7 @@ import rikka.shizuku.Shizuku;
 final class ShizukuCache {
     static final int REQUEST=1901;
     static boolean running(){
-        try{return Shizuku.pingBinder()&&!Shizuku.isPreV11();}catch(RuntimeException e){return false;}
+        try{return Shizuku.pingBinder()&&!Shizuku.isPreV11()&&Shizuku.getVersion()>=13;}catch(RuntimeException e){return false;}
     }
     static boolean authorized(){
         try{return running()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}
@@ -29,7 +29,7 @@ final class ShizukuCache {
         Report result=new Report();
         if(!authorized()){result.disconnected=true;result.skipped=packages.size();return result;}
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,CacheOnlyService.class))
-            .processNameSuffix("cacheonly").daemon(false).version(19);
+            .processNameSuffix("cacheonly").daemon(false).version(20);
         AtomicReference<ICacheOnlyService> remote=new AtomicReference<>();
         CountDownLatch connected=new CountDownLatch(1);
         ServiceConnection connection=new ServiceConnection(){
@@ -51,7 +51,7 @@ final class ShizukuCache {
                 int status=service.clearCache(pkg);
                 if(status==CacheOnlyService.OK)result.ok++;
                 else if(status==CacheOnlyService.UNSUPPORTED){result.unsupported=true;break;}
-                else result.failed++;
+                else {result.failed++;if(status==CacheOnlyService.TIMEOUT)break;}
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();result.disconnected=true;}
         catch(Exception e){result.disconnected=true;}
