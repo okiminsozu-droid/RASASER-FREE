@@ -1,6 +1,8 @@
 package com.rasaser.free.arinmax;
 
 import android.os.Binder;
+import android.os.Build;
+import android.content.Context;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -9,8 +11,14 @@ import java.util.concurrent.TimeUnit;
 /** Shizuku UserService. No arbitrary shell, file access or full-data clear. */
 public final class CacheOnlyService extends ICacheOnlyService.Stub {
     static final int OK=0, UNSUPPORTED=1, FAILED=2, TIMEOUT=3;
+    private final int ownerUid;
     private Integer supported;
+    public CacheOnlyService(){ownerUid=-1;}
+    public CacheOnlyService(Context context){ownerUid=context==null?-1:context.getApplicationInfo().uid;}
+    private boolean authorizedCaller(){return ownerUid>=10000&&Binder.getCallingUid()==ownerUid;}
     @Override public synchronized int capability(){
+        if(!authorizedCaller())return FAILED;
+        if(Build.VERSION.SDK_INT<33)return UNSUPPORTED;
         if(supported==null){
             Result r=run("/system/bin/pm","help");
             supported=r.code!=TIMEOUT && CacheOnlyPolicy.supports(r.output) ? OK : (r.code==TIMEOUT?TIMEOUT:UNSUPPORTED);
@@ -18,6 +26,7 @@ public final class CacheOnlyService extends ICacheOnlyService.Stub {
         return supported;
     }
     @Override public synchronized int clearCache(String pkg){
+        if(!authorizedCaller())return FAILED;
         int caller=Binder.getCallingUid();
         // Only the requesting Android application user, never another profile.
         String[] command=CacheOnlyPolicy.command(caller,pkg);if(command==null)return FAILED;
@@ -26,7 +35,7 @@ public final class CacheOnlyService extends ICacheOnlyService.Stub {
         if(r.code!=OK)return r.code;
         return r.output.trim().equals("Success")?OK:FAILED;
     }
-    @Override public void destroy(){System.exit(0);}
+    @Override public void destroy(){int uid=Binder.getCallingUid();if(uid==0||uid==2000||authorizedCaller())System.exit(0);}
     private static final class Result {
         final int code; final String output;
         Result(int c,String s){code=c;output=s;}
