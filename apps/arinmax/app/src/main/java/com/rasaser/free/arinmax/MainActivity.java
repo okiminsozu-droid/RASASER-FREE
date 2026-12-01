@@ -157,6 +157,8 @@ public final class MainActivity extends Activity {
         premiumAction(R.string.media_review,this::scanMediaReview);
         premiumAction(R.string.photo_analysis,this::scanPhotos);
         premiumAction(R.string.compress_photo,this::chooseCompressionPhoto);
+        premiumAction(R.string.compress_video,()->chooseAv(true));
+        premiumAction(R.string.compress_audio,()->chooseAv(false));
         premiumAction(R.string.social_review,this::chooseSocialSource);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
@@ -335,6 +337,77 @@ public final class MainActivity extends Activity {
                 });
             }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
         });
+    }
+    private boolean avPermission(boolean video){
+        if(Build.VERSION.SDK_INT<33)return has(Manifest.permission.READ_EXTERNAL_STORAGE);
+        return video?(has(Manifest.permission.READ_MEDIA_VIDEO)||(Build.VERSION.SDK_INT>=34&&has(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED))):has(Manifest.permission.READ_MEDIA_AUDIO);
+    }
+    private void chooseAv(boolean video){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(Build.VERSION.SDK_INT<29){toast(R.string.av_android);return;}
+        if(!avPermission(video)){toast(R.string.limited);showSetup();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(video?R.string.compress_video:R.string.compress_audio),22,GREEN));label(R.string.scanning);
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                LocalInventory.Result inventory=LocalInventory.media(this,()->Thread.currentThread().isInterrupted());
+                List<LocalInventory.Item> items=new ArrayList<>();
+                for(LocalInventory.Item i:inventory.items)if(i.bytes>0&&i.mime.startsWith(video?"video/":"audio/"))items.add(i);
+                items.sort((a,b)->Long.compare(b.bytes,a.bytes));
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}avPage(video,items,inventory,0);});
+            }catch(CancellationException ignored){}catch(Exception e){compressionError(token,R.string.error);}
+        });
+    }
+    private void avPage(boolean video,List<LocalInventory.Item> items,LocalInventory.Result inventory,int page){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(getString(video?R.string.compress_video:R.string.compress_audio),22,GREEN));
+        label(R.string.av_info);label(R.string.av_limits);
+        body.addView(text(getString(R.string.count)+": "+items.size(),15,TEXT));
+        body.addView(text(getString(R.string.skipped)+": "+inventory.skipped,14,MUTED));
+        if(inventory.truncated)label(R.string.cap);if(!fullMedia())label(R.string.partial);
+        int from=page*30,to=Math.min(items.size(),from+30);
+        if(to>from)body.addView(text((from+1)+"–"+to+" / "+items.size(),14,MUTED));
+        for(int i=from;i<to;i++){LocalInventory.Item item=items.get(i);body.addView(button(item.name+" · "+size(item.bytes),()->avOptions(item,video)));}
+        if(page>0)action(R.string.prev_page,()->avPage(video,items,inventory,page-1));
+        if(to<items.size())action(R.string.next_page,()->avPage(video,items,inventory,page+1));
+        action(R.string.back,this::home);footer();
+    }
+    private void avOptions(LocalInventory.Item item,boolean video){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        String[] presets=video?new String[]{getString(R.string.compress_high)+" · 1920 px / 4 Mb/s",getString(R.string.compress_balanced)+" · 1280 px / 2 Mb/s",getString(R.string.compress_small)+" · 854 px / 0.9 Mb/s"}:new String[]{getString(R.string.compress_high)+" · 128 kb/s",getString(R.string.compress_balanced)+" · 96 kb/s",getString(R.string.compress_small)+" · 64 kb/s"};
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(20),dp(10),dp(20),dp(10));
+        panel.addView(text(item.name+" · "+size(item.bytes),16,TEXT));panel.addView(text(getString(R.string.compress_quality),14,GREEN));
+        Spinner spinner=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,presets);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);spinner.setSelection(1);panel.addView(spinner);
+        panel.addView(text(getString(R.string.av_info),13,MUTED));panel.addView(text(getString(R.string.av_limits),13,MUTED));
+        new AlertDialog.Builder(this).setTitle(video?R.string.compress_video:R.string.compress_audio).setView(panel).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.compress_save,(d,w)->runAv(item,video,spinner.getSelectedItemPosition())).show();
+    }
+    private void runAv(LocalInventory.Item item,boolean video,int preset){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();label(R.string.compress_working);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                AvCompression.Result result=AvCompression.compress(this,item,video,preset,()->Thread.currentThread().isInterrupted());
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}avResult(result,video);});
+            }catch(CancellationException e){compressionError(token,R.string.cancelled);}
+            catch(AvCompression.NotSmaller e){compressionError(token,R.string.av_not_smaller);}
+            catch(AvCompression.UnsupportedMedia e){compressionError(token,R.string.av_unsupported);}
+            catch(Exception|OutOfMemoryError e){compressionError(token,R.string.av_failed);}
+        });
+    }
+    private void avResult(AvCompression.Result result,boolean video){
+        if(!PremiumAccess.allowed(this)){home();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.compress_complete),22,GREEN));
+        body.addView(text(getString(R.string.compress_original)+": "+size(result.before),17,TEXT));
+        body.addView(text(getString(R.string.compress_output)+": "+size(result.after),17,TEXT));
+        body.addView(text(getString(R.string.compress_reduction)+": "+CompressionOptions.savingPercent(result.before,result.after)+"%",22,GREEN));
+        long seconds=result.duration/1000000L;
+        body.addView(text(getString(R.string.av_duration)+": "+String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60),14,MUTED));
+        if(video)body.addView(text(result.width+" × "+result.height+" px",14,MUTED));
+        body.addView(text(result.path,14,TEXT));label(R.string.av_preserved);
+        action(video?R.string.compress_video:R.string.compress_audio,()->chooseAv(video));action(R.string.back,this::home);footer();
     }
     private void chooseCompressionPhoto(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}

@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">Größenreduktion</string>
     <string name="compress_preserved" formatted="false">Original erhalten. Eine Kopie allein gibt keinen Speicher frei.</string>
     <string name="compress_compare" formatted="false">Original und Kopie vergleichen</string>
+    <string name="compress_video" formatted="false">Videokomprimierung</string>
+    <string name="compress_audio" formatted="false">Audiokomprimierung</string>
+    <string name="av_android" formatted="false">Medienexport benötigt Android 10 oder neuer.</string>
+    <string name="av_info" formatted="false">Lokaler MP4-Videoexport (H.264/AAC) oder M4A-Audioexport (AAC). Bitraten sind Zielwerte; Qualität und Metadaten können sich ändern. Das Original bleibt erhalten.</string>
+    <string name="av_limits" formatted="false">Je eine Datei bis 30 Minuten und 2 GiB. HDR, mehrere und zusätzliche Spuren werden nicht unterstützt. Codec-Unterstützung hängt vom Gerät ab.</string>
+    <string name="av_not_smaller" formatted="false">Ausgabe nicht kleiner; keine neue Datei gespeichert.</string>
+    <string name="av_unsupported" formatted="false">Nicht unterstützter Medientyp, Spuraufbau oder Größenlimit.</string>
+    <string name="av_failed" formatted="false">Kodierung oder Prüfung fehlgeschlagen. Original unverändert.</string>
+    <string name="av_duration" formatted="false">Dauer</string>
+    <string name="av_preserved" formatted="false">Original erhalten. Die geprüfte Kopie allein gibt keinen Speicher frei. Wiedergabequalität kann variieren.</string>
 </resources>

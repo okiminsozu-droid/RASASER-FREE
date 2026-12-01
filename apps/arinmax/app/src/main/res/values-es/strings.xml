@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">Reducción de tamaño</string>
     <string name="compress_preserved" formatted="false">Original conservado. Guardar una copia no libera espacio.</string>
     <string name="compress_compare" formatted="false">Comparar original y copia</string>
+    <string name="compress_video" formatted="false">Compresión de vídeo</string>
+    <string name="compress_audio" formatted="false">Compresión de audio</string>
+    <string name="av_android" formatted="false">La exportación requiere Android 10 o posterior.</string>
+    <string name="av_info" formatted="false">Exportación local MP4 (H.264/AAC) o M4A (AAC). Las tasas son objetivos; la calidad y los metadatos pueden cambiar. Se conserva el original.</string>
+    <string name="av_limits" formatted="false">Un archivo cada vez, hasta 30 minutos y 2 GiB. No se admite HDR ni pistas múltiples o adicionales. Los códecs dependen del dispositivo.</string>
+    <string name="av_not_smaller" formatted="false">El resultado no es menor; no se guardó otro archivo.</string>
+    <string name="av_unsupported" formatted="false">Tipo, pistas o límite de tamaño no compatible.</string>
+    <string name="av_failed" formatted="false">Falló la codificación o verificación. Original intacto.</string>
+    <string name="av_duration" formatted="false">Duración</string>
+    <string name="av_preserved" formatted="false">Original conservado. La copia verificada sola no libera espacio. La calidad puede variar.</string>
 </resources>

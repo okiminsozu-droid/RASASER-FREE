@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">Boyut azalması</string>
     <string name="compress_preserved" formatted="false">Orijinal korundu. Yalnızca kopya kaydetmek cihazda yer açmaz.</string>
     <string name="compress_compare" formatted="false">Orijinal ile kopyayı karşılaştır</string>
+    <string name="compress_video" formatted="false">Video sıkıştırma</string>
+    <string name="compress_audio" formatted="false">Ses sıkıştırma</string>
+    <string name="av_android" formatted="false">Medya kaydetmek için Android 10 veya üzeri gerekir.</string>
+    <string name="av_info" formatted="false">Yerel MP4 (H.264/AAC) video veya M4A (AAC) ses çıktısı. Bit hızları hedef değerlerdir; kalite ve üst veriler değişebilir. Orijinal korunur.</string>
+    <string name="av_limits" formatted="false">Tek seferde bir dosya, en fazla 30 dakika ve 2 GiB. HDR, çoklu ve ek parçalar bu sürümde desteklenmez. Kodlayıcı desteği cihaza bağlıdır.</string>
+    <string name="av_not_smaller" formatted="false">Çıktı daha küçük değil; yeni medya kaydedilmedi.</string>
+    <string name="av_unsupported" formatted="false">Desteklenmeyen medya türü, parça yapısı veya boyut sınırı.</string>
+    <string name="av_failed" formatted="false">Kodlama veya çıktı doğrulaması başarısız. Orijinal değişmedi.</string>
+    <string name="av_duration" formatted="false">Süre</string>
+    <string name="av_preserved" formatted="false">Orijinal korundu. Doğrulanan kopya tek başına depolama alanı açmaz. Oynatma kalitesi değişebilir.</string>
 </resources>

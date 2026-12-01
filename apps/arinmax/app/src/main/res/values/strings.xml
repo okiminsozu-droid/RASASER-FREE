@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">Size reduction</string>
     <string name="compress_preserved" formatted="false">Original preserved. Saving a copy alone does not free device storage.</string>
     <string name="compress_compare" formatted="false">Compare original and copy</string>
+    <string name="compress_video" formatted="false">Video compression</string>
+    <string name="compress_audio" formatted="false">Audio compression</string>
+    <string name="av_android" formatted="false">Media export requires Android 10 or later.</string>
+    <string name="av_info" formatted="false">Local MP4 (H.264/AAC) video or M4A (AAC) audio export. Bitrates are requested targets; quality and metadata may change. The original is preserved.</string>
+    <string name="av_limits" formatted="false">One file at a time, up to 30 minutes and 2 GiB. HDR, multiple tracks and extra tracks are not supported in this version. Codec support varies by device.</string>
+    <string name="av_not_smaller" formatted="false">The output is not smaller; no new media was saved.</string>
+    <string name="av_unsupported" formatted="false">Unsupported media type, track structure or size limit.</string>
+    <string name="av_failed" formatted="false">Encoding or output verification failed. Original unchanged.</string>
+    <string name="av_duration" formatted="false">Duration</string>
+    <string name="av_preserved" formatted="false">Original preserved. The verified copy alone does not free storage. Playback quality can vary.</string>
 </resources>

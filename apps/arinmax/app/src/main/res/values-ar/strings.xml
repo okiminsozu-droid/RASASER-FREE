@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">انخفاض الحجم</string>
     <string name="compress_preserved" formatted="false">تم حفظ الأصل. حفظ نسخة وحده لا يحرر مساحة.</string>
     <string name="compress_compare" formatted="false">قارن الأصل والنسخة</string>
+    <string name="compress_video" formatted="false">ضغط الفيديو</string>
+    <string name="compress_audio" formatted="false">ضغط الصوت</string>
+    <string name="av_android" formatted="false">يتطلب تصدير الوسائط أندرويد 10 أو أحدث.</string>
+    <string name="av_info" formatted="false">تصدير محلي MP4 (H.264/AAC) أو M4A (AAC). معدلات البت مستهدفة وقد تتغير الجودة والبيانات الوصفية. يبقى الأصل.</string>
+    <string name="av_limits" formatted="false">ملف واحد حتى 30 دقيقة و2 جيبيبايت. لا يدعم هذا الإصدار HDR أو المسارات المتعددة والإضافية. يعتمد الترميز على الجهاز.</string>
+    <string name="av_not_smaller" formatted="false">الناتج ليس أصغر؛ لم تُحفظ وسائط جديدة.</string>
+    <string name="av_unsupported" formatted="false">نوع الوسائط أو المسارات أو الحجم غير مدعوم.</string>
+    <string name="av_failed" formatted="false">فشل الترميز أو التحقق. الأصل لم يتغير.</string>
+    <string name="av_duration" formatted="false">المدة</string>
+    <string name="av_preserved" formatted="false">تم حفظ الأصل. النسخة المتحققة وحدها لا تحرر مساحة. قد تختلف جودة التشغيل.</string>
 </resources>

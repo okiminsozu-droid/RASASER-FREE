@@ -122,4 +122,14 @@
     <string name="compress_reduction" formatted="false">サイズ削減率</string>
     <string name="compress_preserved" formatted="false">元画像は保持されています。コピー保存だけでは空き容量は増えません。</string>
     <string name="compress_compare" formatted="false">元画像とコピーを比較</string>
+    <string name="compress_video" formatted="false">動画の圧縮</string>
+    <string name="compress_audio" formatted="false">音声の圧縮</string>
+    <string name="av_android" formatted="false">メディアの保存にはAndroid 10以降が必要です。</string>
+    <string name="av_info" formatted="false">端末内でMP4（H.264/AAC）またはM4A（AAC）に保存します。ビットレートは目標値で、品質やメタデータが変わる場合があります。元ファイルは保持します。</string>
+    <string name="av_limits" formatted="false">一度に1ファイル、30分・2 GiBまで。HDR、複数・追加トラックは非対応です。コーデック対応は端末に依存します。</string>
+    <string name="av_not_smaller" formatted="false">小さくならなかったため、新しいファイルは保存していません。</string>
+    <string name="av_unsupported" formatted="false">非対応の形式・トラック構成、またはサイズ制限です。</string>
+    <string name="av_failed" formatted="false">エンコードまたは検証に失敗しました。元ファイルは変更していません。</string>
+    <string name="av_duration" formatted="false">再生時間</string>
+    <string name="av_preserved" formatted="false">元ファイルを保持しています。コピーだけでは空き容量は増えません。再生品質は変わる場合があります。</string>
 </resources>
