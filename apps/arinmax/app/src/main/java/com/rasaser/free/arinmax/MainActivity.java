@@ -25,6 +25,13 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
+    private int setupStep=-1;private volatile int screenSerial=0;
+    private UnifiedScan.Result unified;
+    private final LinkedHashMap<Uri,UnifiedScan.Row> selectedRows=new LinkedHashMap<>();
+    private List<UnifiedScan.Row> bulkQueue;
+    private int bulkMode,bulkOffset,bulkApproved,bulkSkipped,bulkCurrent;
+    private boolean bulkPending=false;
+    private final ExecutorService thumbs=Executors.newSingleThreadExecutor();
     private boolean maintenanceScreen=false;
     private Uri fileTree;private boolean fileWritable;
     private LocalInventory.Result fileInventory;
@@ -55,7 +62,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashLaunched);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();Maintenance.stopIfExpired(this);if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
-    @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();thumbs.shutdownNow();super.onDestroy();}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable rounded(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(16));return d;}
     private TextView text(String s,int sp,int color){
@@ -71,6 +78,7 @@ public final class MainActivity extends Activity {
         Button v=button(getString(res),f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
     }
     private void screen(){
+        screenSerial++;
         maintenanceScreen=false;
         atHome=false;
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
@@ -117,41 +125,57 @@ public final class MainActivity extends Activity {
         }else p.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         requesting=true;requestPermissions(p.toArray(new String[0]),10);
     }
-    @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){super.onRequestPermissionsResult(request,p,g);requesting=false;if(setup)showSetup();else if(request==12&&maintenanceScreen)maintenancePage();}
+    @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){super.onRequestPermissionsResult(request,p,g);requesting=false;if(setupStep>=0&&(request==10||request==12)){continueSetup();return;}if(setup)showSetup();else if(request==12&&maintenanceScreen)maintenancePage();}
     private void usageSettings(){try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){error();}}
     private void appSettings(){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
     private void pickFolder(){
-        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}catch(Exception e){error();}
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),11);}catch(Exception e){error();}
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
+        if(req==51){bulkPending=false;if(bulkQueue==null){scanUnifiedTrash();return;}if(result==RESULT_OK){bulkApproved+=bulkCurrent;nextBulk();}else finishBulk();return;}
+        if(req==13&&setupStep>=0){continueSetup();return;}
+        if(req==11&&setupStep>=0){if(result==RESULT_OK&&data!=null&&data.getData()!=null)saveSetupFolder(data.getData(),data.getFlags());continueSetup();return;}
         if(req==41||req==42){filePickerResult(req,result,data);return;}
         if(req==30){trashPending=false;trashLaunched=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
         if(req!=11||result!=RESULT_OK||data==null||data.getData()==null)return;
-        Uri u=data.getData();
-        if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())){toast(R.string.local_only);return;}
-        try{getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Uri previous=folderUri();prefs().edit().putString("folder",u.toString()).apply();
-            if(previous!=null&&!previous.equals(u))getContentResolver().releasePersistableUriPermission(previous,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        }catch(Exception e){error();}
+        saveSetupFolder(data.getData(),data.getFlags());
         if(setup)showSetup();else home();
     }
     private void permissionLine(int name,boolean ok,Runnable action){
         TextView t=text(getString(name)+" · "+getString(ok?R.string.granted:R.string.limited),15,ok?GREEN:TEXT);body.addView(t);
         if(!ok)action(R.string.grant,action);
     }
+    private void saveSetupFolder(Uri u,int flags){
+        if(!LocalInventory.LOCAL_DOCUMENTS.equals(u.getAuthority())||!android.provider.DocumentsContract.isTreeUri(u)){toast(R.string.local_only);return;}
+        try{
+            getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Uri previous=folderUri();prefs().edit().putString("folder",u.toString()).apply();
+            if(previous!=null&&!previous.equals(u)){for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.getUri().equals(previous)){int bits=(grant.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)|(grant.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);if(bits!=0)getContentResolver().releasePersistableUriPermission(previous,bits);}}
+        }catch(Exception e){error();}
+    }
+    private void continueSetup(){
+        try{
+            while(setupStep>=0&&setupStep<4){
+                int step=setupStep++;
+                if(step==0&&!fullMedia()){requestMedia();return;}
+                if(step==1&&!usageAllowed()){startActivityForResult(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),13);return;}
+                if(step==2&&folderUri()==null){pickFolder();return;}
+                if(step==3&&Build.VERSION.SDK_INT>=33&&!has(Manifest.permission.POST_NOTIFICATIONS)){requestMaintenanceNotifications();return;}
+            }
+        }catch(Exception e){error();}
+        setupStep=-1;requesting=false;showSetup();
+        if(fullMedia()&&usageAllowed()&&folderUri()!=null)finishSetup();
+    }
     private void showSetup(){
-        advancedScreen=false;setup=true;screen();body.addView(text(getString(R.string.setup),23,GREEN));label(R.string.setup_info);
-        int ready=(fullMedia()?1:0)+(usageAllowed()?1:0)+(folderUri()!=null?1:0);
-        body.addView(text(getString(R.string.dash_required_ready)+": "+ready+" / 3",17,GREEN));
-        permissionLine(R.string.media,fullMedia(),this::requestMedia);
-        permissionLine(R.string.usage,usageAllowed(),this::usageSettings);
-        permissionLine(R.string.folder,folderUri()!=null,this::pickFolder);
-        permissionLine(R.string.maint_notification,Maintenance.notifications(this),this::requestMaintenanceNotifications);
-        label(R.string.maint_notification_optional);
-        label(R.string.scope);action(R.string.settings,this::appSettings);
-        if(fullMedia()&&usageAllowed()&&folderUri()!=null)action(R.string.begin,this::finishSetup);
-        else action(R.string.limited_start,()->new AlertDialog.Builder(this).setMessage(R.string.partial).setPositiveButton(R.string.begin,(d,i)->finishSetup()).setNegativeButton(R.string.cancel,null).show());
+        advancedScreen=false;setup=true;screen();body.addView(text(getString(R.string.setup),23,GREEN));
+        for(int i=0;i<4;i++){
+            int[] labels={R.string.media,R.string.usage,R.string.folder,R.string.maint_notification};
+            boolean[] granted={fullMedia(),usageAllowed(),folderUri()!=null,Maintenance.notifications(this)};
+            body.addView(text((granted[i]?"✓  ":"○  ")+getString(labels[i]),15,granted[i]?GREEN:TEXT));
+        }
+        action(R.string.one_permission,()->{if(setupStep<0){setupStep=0;continueSetup();}});
+        action(fullMedia()&&usageAllowed()&&folderUri()!=null?R.string.begin:R.string.limited_start,this::finishSetup);
         footer();
     }
     private void finishSetup(){prefs().edit().putBoolean("setup_done",true).apply();setup=false;home();}
@@ -186,6 +210,202 @@ public final class MainActivity extends Activity {
     }
     private void home(){
         advancedScreen=false;setup=false;screen();atHome=true;
+        StatFs fs=new StatFs(getFilesDir().getAbsolutePath());long total=fs.getTotalBytes(),free=fs.getAvailableBytes();
+        StorageGauge ring=new StorageGauge(this,MaintenancePolicy.percent(total,free));
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(120),dp(120));rp.gravity=Gravity.CENTER;body.addView(ring,rp);
+        TextView storage=text(getString(R.string.free)+": "+size(free)+" / "+size(total),14,MUTED);storage.setGravity(Gravity.CENTER);body.addView(storage);
+        Button scan=button(getString(R.string.scan_all),this::scanUnified);scan.setMinHeight(dp(66));scan.setTypeface(null,Typeface.BOLD);scan.setBackground(rounded(0xff14563f));body.addView(scan,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout top=new LinearLayout(this);
+        top.addView(button("⚙ "+getString(R.string.settings),this::toolsPage),new LinearLayout.LayoutParams(0,-2,1));
+        top.addView(button("♜ "+getString(R.string.premium_settings),this::premiumDialog),new LinearLayout.LayoutParams(0,-2,1));body.addView(top);
+        footer();
+    }
+    private void scanUnified(){
+        advancedScreen=false;cancelJob();int token=generation;screen();label(R.string.scanning);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();home();});
+        Uri tree=folderUri();boolean usage=usageAllowed();
+        job=worker.submit(()->{try{
+            UnifiedScan.Result result=UnifiedScan.scan(this,tree,usage,()->Thread.currentThread().isInterrupted());
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()&&!isFinishing()){unified=result;unifiedSummary();}});
+        }catch(CancellationException ignored){}catch(Exception e){compressionError(token,R.string.error);}});
+    }
+    private int kindTitle(UnifiedScan.Kind k){
+        switch(k){case IMAGE:return R.string.social_images;case VIDEO:return R.string.social_videos;case AUDIO:return R.string.social_audio;case DOCUMENT:return R.string.social_documents;default:return R.string.other_files;}
+    }
+    private int kindIcon(UnifiedScan.Kind k){
+        switch(k){case IMAGE:return R.drawable.dash_media;case VIDEO:return R.drawable.dash_video;case AUDIO:return R.drawable.dash_audio;default:return R.drawable.dash_files;}
+    }
+    private void unifiedSummary(){
+        advancedScreen=false;selectedRows.clear();screen();body.addView(text(getString(R.string.scan_results),22,GREEN));
+        body.addView(text(unified.rows.size()+" · "+size(unified.bytes(unified.rows)),18,TEXT));
+        if(!fullMedia()||folderUri()==null||unified.partial||unified.skipped>0)label(R.string.scan_scope_short);
+        for(UnifiedScan.Kind k:UnifiedScan.Kind.values()){
+            List<UnifiedScan.Row> list=new ArrayList<>();for(UnifiedScan.Row row:unified.rows)if(row.kind==k)list.add(row);
+            addResultTile(kindTitle(k),kindIcon(k),list.size()+" · "+size(unified.bytes(list)),()->unifiedList(getString(kindTitle(k)),list,0,false,true));
+        }
+        Map<String,List<UnifiedScan.Row>> groups=new TreeMap<>();
+        for(UnifiedScan.Row row:unified.rows)groups.computeIfAbsent(row.folder,k->new ArrayList<>()).add(row);
+        addResultTile(R.string.folder_groups,R.drawable.dash_folder,groups.size()+" · "+size(unified.bytes(unified.rows)),()->folderGroups(groups,0));
+        long appBytes=0,cacheBytes=0;int known=0;
+        for(UnifiedScan.App app:unified.apps){if(app.bytes>=0){appBytes+=app.bytes;known++;}if(app.cache>=0)cacheBytes+=app.cache;}
+        addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->appList(0));
+        action(R.string.quick_clean,this::quickClean);
+        action(R.string.recycle,this::scanUnifiedTrash);action(R.string.back,this::home);footer();
+    }
+    private void addResultTile(int title,int icon,String stats,Runnable run){
+        Button v=button(getString(title)+"\n"+stats,run);android.graphics.drawable.Drawable d=getDrawable(icon);if(d!=null){d.setBounds(0,0,dp(28),dp(28));v.setCompoundDrawablesRelative(d,null,null,null);v.setCompoundDrawablePadding(dp(12));}
+        v.setMinHeight(dp(64));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(6);body.addView(v,p);
+    }
+    private void folderGroups(Map<String,List<UnifiedScan.Row>> groups,int page){
+        screen();body.addView(text(getString(R.string.folder_groups),22,GREEN));
+        List<String> paths=new ArrayList<>(groups.keySet());int from=page*30,to=Math.min(paths.size(),from+30);
+        for(int i=from;i<to;i++){String path=paths.get(i);List<UnifiedScan.Row> list=groups.get(path);body.addView(button(path+"\n"+list.size()+" · "+size(unified.bytes(list)),()->unifiedList(path,list,0,false,true)));}
+        if(page>0)action(R.string.prev_page,()->folderGroups(groups,page-1));if(to<paths.size())action(R.string.next_page,()->folderGroups(groups,page+1));action(R.string.back,this::unifiedSummary);footer();
+    }
+    private void appList(int page){
+        screen();body.addView(text(getString(R.string.apps),22,GREEN));label(R.string.visible_apps);
+        int from=page*25,to=Math.min(unified.apps.size(),from+25);
+        for(int i=from;i<to;i++){
+            UnifiedScan.App app=unified.apps.get(i);
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(app.pkg));}catch(Exception ignored){}
+            row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));
+            Button v=button(app.name+" · "+size(app.bytes)+"\n"+getString(R.string.cache_label)+": "+size(app.cache),()->{
+                try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.pkg)));}catch(Exception e){error();}
+            });row.addView(v,new LinearLayout.LayoutParams(0,-2,1));body.addView(row);
+        }
+        if(page>0)action(R.string.prev_page,()->appList(page-1));if(to<unified.apps.size())action(R.string.next_page,()->appList(page+1));
+        action(R.string.system_storage,this::systemStorage);action(R.string.back,this::unifiedSummary);footer();
+    }
+    private void systemStorage(){
+        try{startActivity(new Intent(android.os.storage.StorageManager.ACTION_MANAGE_STORAGE));}
+        catch(Exception e){try{startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));}catch(Exception ignored){error();}}
+    }
+    private void quickClean(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        List<UnifiedScan.Row> candidates=new ArrayList<>();
+        for(UnifiedScan.Row row:unified.rows){CleanClassifier.Kind k=CleanClassifier.classify(row.item.name,row.item.bytes);if(k==CleanClassifier.Kind.TEMPORARY||k==CleanClassifier.Kind.LOG)candidates.add(row);}
+        unifiedList(getString(R.string.quick_clean),candidates,0,false,true);
+        action(R.string.system_storage,this::systemStorage);
+        action(R.string.own_cache_clean,this::confirmOwnCache);
+    }
+    private void confirmOwnCache(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        new AlertDialog.Builder(this).setTitle(R.string.delete_confirm).setMessage(R.string.own_cache_note).setNegativeButton(R.string.cancel,null)
+          .setPositiveButton(android.R.string.ok,(d,w)->{
+            if(!PremiumAccess.allowed(this))return;
+            int token=generation;worker.submit(()->{
+                long freed=0;java.io.File[] files=getCacheDir().listFiles();
+                if(files!=null)for(java.io.File file:files){
+                    if(Thread.currentThread().isInterrupted())break;
+                    String n=file.getName();
+                    if(file.isFile()&&(n.startsWith("arinmax-compress-")||n.startsWith("arinmax-av-")||n.startsWith("arinmax-archive-"))&&System.currentTimeMillis()-file.lastModified()>3600000L){
+                        long bytes=file.length();if(file.delete())freed+=bytes;
+                    }
+                }
+                final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed())Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();});
+            });
+          }).show();
+    }
+    private void unifiedList(String title,List<UnifiedScan.Row> rows,int page,boolean trash,boolean reset){
+        if(reset)selectedRows.clear();
+        advancedScreen=false;screen();final int serial=screenSerial;body.addView(text(title,22,GREEN));
+        body.addView(text(rows.size()+" · "+(unified!=null?size(unified.bytes(rows)):size(new UnifiedScan.Result().bytes(rows))),15,MUTED));
+        CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!rows.isEmpty()&&selectedRows.size()==rows.size());body.addView(all);
+        LinearLayout toolbar=new LinearLayout(this);
+        toolbar.addView(button("🗑 "+getString(R.string.delete_label),()->confirmBulk(trash?BulkMedia.PURGE:BulkMedia.TRASH)),new LinearLayout.LayoutParams(0,-2,1));
+        if(trash)toolbar.addView(button("↶ "+getString(R.string.restore),()->confirmBulk(BulkMedia.RESTORE)),new LinearLayout.LayoutParams(0,-2,1));
+        else{
+            toolbar.addView(button("↗ "+getString(R.string.file_move),()->selectedFileAction(2)),new LinearLayout.LayoutParams(0,-2,1));
+            toolbar.addView(button("ZIP",()->selectedFileAction(3)),new LinearLayout.LayoutParams(0,-2,1));
+        }
+        body.addView(toolbar);
+        TextView count=text(getString(R.string.file_select)+": "+selectedRows.size(),14,GREEN);body.addView(count);
+        List<CheckBox> visible=new ArrayList<>();int from=page*25,to=Math.min(rows.size(),from+25);
+        for(int i=from;i<to;i++){
+            UnifiedScan.Row entry=rows.get(i);LocalInventory.Item item=entry.item;
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+            CheckBox check=new CheckBox(this);check.setChecked(selectedRows.containsKey(item.uri));check.setContentDescription(item.name);line.addView(check,new LinearLayout.LayoutParams(-2,-2));visible.add(check);
+            ImageView image=new ImageView(this);image.setImageResource(kindIcon(entry.kind));image.setScaleType(ImageView.ScaleType.CENTER_CROP);line.addView(image,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            if(Build.VERSION.SDK_INT>=29&&(entry.kind==UnifiedScan.Kind.IMAGE||entry.kind==UnifiedScan.Kind.VIDEO)){
+                thumbs.submit(()->{if(serial!=screenSerial)return;try{
+                    android.graphics.Bitmap bm=getContentResolver().loadThumbnail(item.uri,new android.util.Size(96,96),null);
+                    runOnUiThread(()->{if(serial==screenSerial&&!isDestroyed())image.setImageBitmap(bm);else bm.recycle();});
+                }catch(Exception|OutOfMemoryError ignored){}});
+            }
+            TextView label=text(item.name+"\n"+size(item.bytes),14,TEXT);line.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            check.setOnCheckedChangeListener((v,on)->{if(on)selectedRows.put(item.uri,entry);else selectedRows.remove(item.uri);count.setText(getString(R.string.file_select)+": "+selectedRows.size());});
+            line.setOnClickListener(v->check.setChecked(!check.isChecked()));body.addView(line);
+        }
+        all.setOnCheckedChangeListener((v,on)->{
+            selectedRows.clear();if(on)for(UnifiedScan.Row entry:rows)selectedRows.put(entry.item.uri,entry);
+            for(CheckBox check:visible)check.setChecked(on);
+            count.setText(getString(R.string.file_select)+": "+selectedRows.size());
+        });
+        if(page>0)action(R.string.prev_page,()->unifiedList(title,rows,page-1,trash,false));
+        if(to<rows.size())action(R.string.next_page,()->unifiedList(title,rows,page+1,trash,false));
+        action(R.string.back,()->{if(unified!=null)unifiedSummary();else home();});footer();
+    }
+    private void selectedFileAction(int op){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(selectedRows.isEmpty()){toast(R.string.file_select);return;}
+        List<LocalInventory.Item> items=new ArrayList<>();
+        for(UnifiedScan.Row row:selectedRows.values()){
+            if(op==2&&row.media()){toast(R.string.move_folder_only);return;}
+            items.add(row.item);
+        }
+        if(op==2&&items.size()!=1){toast(R.string.move_one);return;}
+        if(op==2){boolean writable=false;Uri tree=folderUri();for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isWritePermission()&&grant.getUri().equals(tree))writable=true;if(!writable){toast(R.string.move_folder_only);return;}}
+        selectTarget(op,items);
+    }
+    private void scanUnifiedTrash(){
+        if(Build.VERSION.SDK_INT<30){toast(R.string.trash_unsupported);return;}
+        advancedScreen=false;cancelJob();int token=generation;screen();label(R.string.scanning);
+        job=worker.submit(()->{try{
+            LocalInventory.Result result=MediaTrash.trashed(this,()->Thread.currentThread().isInterrupted());List<UnifiedScan.Row> rows=new ArrayList<>();
+            for(LocalInventory.Item item:result.items)rows.add(new UnifiedScan.Row(item,"",-1));
+            runOnUiThread(()->{if(token==generation&&!isDestroyed())unifiedList(getString(R.string.recycle),rows,0,true,true);});
+        }catch(Exception e){compressionError(token,R.string.error);}});
+    }
+    private void confirmBulk(int mode){
+        if(Build.VERSION.SDK_INT<30){toast(R.string.trash_unsupported);return;}
+        if(mode==BulkMedia.TRASH&&!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(selectedRows.isEmpty()||bulkPending||bulkQueue!=null){toast(R.string.file_select);return;}
+        List<UnifiedScan.Row> list=new ArrayList<>(selectedRows.values());
+        new AlertDialog.Builder(this).setTitle(mode==BulkMedia.RESTORE?R.string.restore:mode==BulkMedia.PURGE?R.string.permanent_confirm:R.string.delete_confirm)
+          .setMessage(list.size()+" · "+getString(R.string.bulk_scope))
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
+            bulkQueue=list;bulkMode=mode;bulkOffset=bulkApproved=bulkSkipped=0;nextBulk();
+          }).show();
+    }
+    private void nextBulk(){
+        if(bulkQueue==null)return;
+        if(bulkOffset>=bulkQueue.size()||(bulkMode==BulkMedia.TRASH&&!PremiumAccess.allowed(this))){finishBulk();return;}
+        final int token=generation;int end=Math.min(bulkQueue.size(),bulkOffset+BulkMedia.MAX_BATCH);
+        List<UnifiedScan.Row> chunk=new ArrayList<>(bulkQueue.subList(bulkOffset,end));bulkOffset=end;int mode=bulkMode;
+        bulkPending=true;
+        worker.submit(()->{
+            try{
+                BulkMedia.Prepared prepared=BulkMedia.prepare(this,chunk,mode,()->Thread.currentThread().isInterrupted());
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing()||bulkQueue==null||token!=generation){bulkQueue=null;bulkPending=false;return;}
+                    bulkSkipped+=prepared.skipped;bulkCurrent=prepared.uris.size();
+                    if(bulkCurrent==0){bulkPending=false;nextBulk();return;}
+                    if(mode==BulkMedia.TRASH&&!PremiumAccess.allowed(this)){bulkPending=false;finishBulk();return;}
+                    try{PendingIntent request=BulkMedia.request(this,prepared.uris,mode);startIntentSenderForResult(request.getIntentSender(),51,null,0,0,0);}
+                    catch(Exception e){bulkSkipped+=bulkCurrent;bulkPending=false;finishBulk();}
+                });
+            }catch(Exception e){runOnUiThread(()->{bulkPending=false;finishBulk();});}
+        });
+    }
+    private void finishBulk(){
+        int mode=bulkMode,approved=bulkApproved,skipped=bulkSkipped;bulkQueue=null;bulkPending=false;selectedRows.clear();
+        new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.skipped)+": "+skipped)
+          .setPositiveButton(android.R.string.ok,(d,w)->{if(mode==BulkMedia.TRASH)scanUnified();else scanUnifiedTrash();}).setCancelable(false).show();
+    }
+    private void toolsPage(){
+        advancedScreen=false;setup=false;screen();
         TextView slogan=text(getString(R.string.slogan),14,MUTED);slogan.setGravity(Gravity.CENTER);body.addView(slogan);
         LinearLayout storage=new LinearLayout(this);storage.setOrientation(LinearLayout.VERTICAL);storage.setGravity(Gravity.CENTER);storage.setPadding(dp(14),dp(12),dp(14),dp(12));storage.setBackground(rounded(PANEL));
         StatFs fs=new StatFs(getFilesDir().getAbsolutePath());long total=fs.getTotalBytes(),available=fs.getAvailableBytes();
@@ -988,5 +1208,5 @@ public final class MainActivity extends Activity {
         }catch(Exception e){label(R.string.error);}
         action(R.string.back,this::home);footer();
     }
-    @Override public void onBackPressed(){cancelJob();if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(bulkPending||bulkQueue!=null){toast(R.string.bulk_busy);return;}cancelJob();if(setup&&!prefs().getBoolean("setup_done",false))super.onBackPressed();else if(setup||!atHome){home();}else super.onBackPressed();}
 }

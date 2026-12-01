@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">Dateien und Gerätepflege</string>
     <string name="dash_settings" formatted="false">Einstellungen und Berechtigungen</string>
     <string name="dash_required_ready" formatted="false">Erforderliche Einrichtung bereit</string>
+    <string name="one_permission" formatted="false">Berechtigungen erteilen</string>
+    <string name="scan_all" formatted="false">Scannen</string>
+    <string name="scan_results" formatted="false">Scanergebnisse</string>
+    <string name="scan_scope_short" formatted="false">Nur zugängliche Dateien. Für Dokumente Ordner wählen.</string>
+    <string name="folder_groups" formatted="false">Ordner</string>
+    <string name="quick_clean" formatted="false">Bereinigen</string>
+    <string name="visible_apps" formatted="false">Sichtbare Apps. Zum Verwalten antippen.</string>
+    <string name="cache_label" formatted="false">Cache</string>
+    <string name="system_storage" formatted="false">Systems Speicher / Cache</string>
+    <string name="select_all" formatted="false">Alle auswählen</string>
+    <string name="delete_label" formatted="false">Löschen</string>
+    <string name="move_folder_only" formatted="false">Verschieben benötigt einen beschreibbaren Ordner.</string>
+    <string name="move_one" formatted="false">Eine Datei zum Verschieben auswählen.</string>
+    <string name="permanent_confirm" formatted="false">Auswahl endgültig löschen?</string>
+    <string name="delete_confirm" formatted="false">Ausgewählte Dateien löschen?</string>
+    <string name="bulk_scope" formatted="false">Android bestätigt geeignete Medien gruppenweise. Geschützte und nicht unterstützte Dateien werden übersprungen.</string>
+    <string name="bulk_approved" formatted="false">Systembestätigte Dateien</string>
+    <string name="bulk_result" formatted="false">Vorgangsergebnis</string>
+    <string name="bulk_busy" formatted="false">Aktuelle Bestätigung zuerst abschließen oder abbrechen.</string>
+    <string name="own_cache_clean" formatted="false">ARINMAX-Temporärdateien bereinigen</string>
+    <string name="own_cache_note" formatted="false">Nur alte temporäre ARINMAX-Ausgaben werden entfernt.</string>
+    <string name="cache_removed" formatted="false">Entfernte temporäre Daten</string>
 </resources>

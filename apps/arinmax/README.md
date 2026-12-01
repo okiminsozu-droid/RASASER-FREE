@@ -30,3 +30,5 @@ Stage 8: local SAF file manager, name search, paginated inventory, verified copy
 Stage 9: opt-in local maintenance with Android JobScheduler, 1/7/30-day approximate intervals, optional notifications, configurable 80/90/95% storage thresholds and latest 30 aggregate reports. Premium expiry stops future automatic scans. No automatic file deletion.
 
 Stage 10: icon-based grouped native dashboard, real storage gauge, visible premium state, all existing module routes, adaptive launcher and six-locale permission progress. First full device-validation candidate; CI and runtime testing pending.
+
+Stage 11: single scan dashboard and tools/settings route, guided permission sequence, unified accessible file and visible app inventory, counts/known sizes, file thumbnails, paginated selection, OS-confirmed media trash/restore/purge, verified ZIP and authorized SAF single-file move, system storage and own stale-export cleanup. Protected caches and inaccessible documents are not directly deleted.

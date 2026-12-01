@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">الملفات والعناية بالجهاز</string>
     <string name="dash_settings" formatted="false">الإعدادات والأذونات</string>
     <string name="dash_required_ready" formatted="false">عناصر الإعداد المطلوبة جاهزة</string>
+    <string name="one_permission" formatted="false">منح الأذونات</string>
+    <string name="scan_all" formatted="false">فحص</string>
+    <string name="scan_results" formatted="false">نتائج الفحص</string>
+    <string name="scan_scope_short" formatted="false">الملفات المتاحة فقط. اختر مجلداً للمستندات.</string>
+    <string name="folder_groups" formatted="false">المجلدات</string>
+    <string name="quick_clean" formatted="false">تنظيف</string>
+    <string name="visible_apps" formatted="false">التطبيقات الظاهرة. اضغط للإدارة.</string>
+    <string name="cache_label" formatted="false">ذاكرة التخزين المؤقت</string>
+    <string name="system_storage" formatted="false">تخزين النظام / ذاكرة مؤقتة</string>
+    <string name="select_all" formatted="false">تحديد الكل</string>
+    <string name="delete_label" formatted="false">حذف</string>
+    <string name="move_folder_only" formatted="false">يتطلب النقل مجلداً قابلاً للكتابة.</string>
+    <string name="move_one" formatted="false">اختر ملفاً واحداً للنقل.</string>
+    <string name="permanent_confirm" formatted="false">حذف المحدد نهائياً؟</string>
+    <string name="delete_confirm" formatted="false">حذف الملفات المحددة؟</string>
+    <string name="bulk_scope" formatted="false">يؤكد أندرويد الوسائط المؤهلة على دفعات. تُتخطى الملفات المحمية والمستندات غير المدعومة.</string>
+    <string name="bulk_approved" formatted="false">ملفات وافق عليها النظام</string>
+    <string name="bulk_result" formatted="false">نتيجة العملية</string>
+    <string name="bulk_busy" formatted="false">أكمل التأكيد الحالي أو ألغِه أولاً.</string>
+    <string name="own_cache_clean" formatted="false">تنظيف ملفات ARINMAX المؤقتة</string>
+    <string name="own_cache_note" formatted="false">تُحذف فقط مخرجات ARINMAX المؤقتة القديمة.</string>
+    <string name="cache_removed" formatted="false">المساحة المؤقتة المحذوفة</string>
 </resources>

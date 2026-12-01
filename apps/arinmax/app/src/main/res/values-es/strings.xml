@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">Archivos y cuidado del dispositivo</string>
     <string name="dash_settings" formatted="false">Ajustes y permisos</string>
     <string name="dash_required_ready" formatted="false">Requisitos de configuración listos</string>
+    <string name="one_permission" formatted="false">Conceder permisos</string>
+    <string name="scan_all" formatted="false">Analizar</string>
+    <string name="scan_results" formatted="false">Resultados</string>
+    <string name="scan_scope_short" formatted="false">Solo archivos accesibles. Elige carpeta para documentos.</string>
+    <string name="folder_groups" formatted="false">Carpetas</string>
+    <string name="quick_clean" formatted="false">Limpiar</string>
+    <string name="visible_apps" formatted="false">Apps visibles. Toca para gestionar.</string>
+    <string name="cache_label" formatted="false">Caché</string>
+    <string name="system_storage" formatted="false">Almacenamiento / caché</string>
+    <string name="select_all" formatted="false">Seleccionar todo</string>
+    <string name="delete_label" formatted="false">Eliminar</string>
+    <string name="move_folder_only" formatted="false">Mover requiere una carpeta escribible.</string>
+    <string name="move_one" formatted="false">Selecciona un archivo para mover.</string>
+    <string name="permanent_confirm" formatted="false">¿Eliminar definitivamente la selección?</string>
+    <string name="delete_confirm" formatted="false">¿Eliminar archivos seleccionados?</string>
+    <string name="bulk_scope" formatted="false">Android confirma medios compatibles por grupos. Se omiten archivos protegidos y documentos no compatibles.</string>
+    <string name="bulk_approved" formatted="false">Archivos aprobados por el sistema</string>
+    <string name="bulk_result" formatted="false">Resultado</string>
+    <string name="bulk_busy" formatted="false">Termina o cancela la confirmación activa.</string>
+    <string name="own_cache_clean" formatted="false">Limpiar temporales de ARINMAX</string>
+    <string name="own_cache_note" formatted="false">Solo se eliminan exportaciones temporales antiguas de ARINMAX.</string>
+    <string name="cache_removed" formatted="false">Espacio temporal eliminado</string>
 </resources>

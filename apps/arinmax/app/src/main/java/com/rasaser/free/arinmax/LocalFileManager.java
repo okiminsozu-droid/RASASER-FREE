@@ -75,6 +75,13 @@ final class LocalFileManager {
    guard(c,stop);ok=true;return output.name;
   }finally{if(!ok&&out!=null)try{DocumentsContract.deleteDocument(c.getContentResolver(),out);}catch(Exception ignored){}}
  }
+ static Meta archiveSource(Context c,LocalInventory.Item item)throws Exception{
+  if(!"media".equals(item.uri.getAuthority()))return original(c,item,FilePolicy.MAX_ZIP);
+  try(Cursor q=c.getContentResolver().query(item.uri,new String[]{"_display_name","mime_type","_size","date_modified"},null,null,null)){
+   if(q==null||!q.moveToFirst()||q.isNull(2)||q.getLong(2)!=item.bytes||item.bytes<0||item.bytes>FilePolicy.MAX_ZIP||!Objects.equals(q.getString(0),item.name)||!Objects.equals(q.getString(1),item.mime))throw new Changed();
+   return new Meta(q.getString(0),q.getString(1),q.getLong(2),q.isNull(3)?-1:q.getLong(3),0);
+  }
+ }
  static String zip(Context c,List<LocalInventory.Item> items,Uri target,BooleanSupplier stop)throws Exception{
   if(items.isEmpty()||items.size()>FilePolicy.MAX_ZIP_FILES)throw new Unsupported();
   long total=0;for(LocalInventory.Item item:items){if(item.bytes<0||item.bytes>FilePolicy.MAX_ZIP-total)throw new Unsupported();total+=item.bytes;}
@@ -84,10 +91,10 @@ final class LocalFileManager {
    try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(temp)))){
     int index=0;
     for(LocalInventory.Item item:items){
-     guard(c,stop);Meta before=original(c,item,FilePolicy.MAX_ZIP);String name=FilePolicy.archiveName(item.name,++index);
+     guard(c,stop);Meta before=archiveSource(c,item);String name=FilePolicy.archiveName(item.name,++index);
      zip.putNextEntry(new ZipEntry(name));
      String hash;try(InputStream in=c.getContentResolver().openInputStream(item.uri)){hash=transfer(in,zip,before.size,stop);}
-     zip.closeEntry();unchanged(c,item,before,FilePolicy.MAX_ZIP);hashes.put(name,hash);
+     zip.closeEntry();if(archiveSource(c,item).modified!=before.modified)throw new Changed();hashes.put(name,hash);
     }
    }
    try(ZipFile check=new ZipFile(temp)){if(check.size()!=hashes.size())throw new VerifyFailed();for(Map.Entry<String,String> h:hashes.entrySet()){LocalInventory.check(stop);ZipEntry entry=check.getEntry(h.getKey());if(entry==null)throw new VerifyFailed();try(InputStream in=check.getInputStream(entry)){if(!h.getValue().equals(Hashing.sha256(in,stop)))throw new VerifyFailed();}}}

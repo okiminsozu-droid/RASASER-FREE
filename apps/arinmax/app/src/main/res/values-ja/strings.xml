@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">ファイルと端末管理</string>
     <string name="dash_settings" formatted="false">設定と権限</string>
     <string name="dash_required_ready" formatted="false">必要な設定の完了数</string>
+    <string name="one_permission" formatted="false">権限を付与</string>
+    <string name="scan_all" formatted="false">スキャン</string>
+    <string name="scan_results" formatted="false">スキャン結果</string>
+    <string name="scan_scope_short" formatted="false">アクセス可能なファイルのみ。文書用のフォルダを選択。</string>
+    <string name="folder_groups" formatted="false">フォルダ</string>
+    <string name="quick_clean" formatted="false">クリーンアップ</string>
+    <string name="visible_apps" formatted="false">表示可能なアプリ。タップして管理。</string>
+    <string name="cache_label" formatted="false">キャッシュ</string>
+    <string name="system_storage" formatted="false">システム容量・キャッシュ</string>
+    <string name="select_all" formatted="false">すべて選択</string>
+    <string name="delete_label" formatted="false">削除</string>
+    <string name="move_folder_only" formatted="false">移動には書き込み可能なフォルダが必要です。</string>
+    <string name="move_one" formatted="false">移動するファイルを1つ選択。</string>
+    <string name="permanent_confirm" formatted="false">選択したファイルを完全に削除しますか？</string>
+    <string name="delete_confirm" formatted="false">選択したファイルを削除しますか？</string>
+    <string name="bulk_scope" formatted="false">対応メディアをAndroidでグループごとに確認します。保護ファイルと非対応文書は除外します。</string>
+    <string name="bulk_approved" formatted="false">システム承認済みファイル</string>
+    <string name="bulk_result" formatted="false">処理結果</string>
+    <string name="bulk_busy" formatted="false">現在の確認を完了または中止してください。</string>
+    <string name="own_cache_clean" formatted="false">ARINMAX一時ファイルを削除</string>
+    <string name="own_cache_note" formatted="false">ARINMAXが作成した古い一時出力のみ削除します。</string>
+    <string name="cache_removed" formatted="false">削除した一時データ</string>
 </resources>

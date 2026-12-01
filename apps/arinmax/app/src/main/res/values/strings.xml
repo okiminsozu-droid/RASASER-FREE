@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">Files and device care</string>
     <string name="dash_settings" formatted="false">Settings and permissions</string>
     <string name="dash_required_ready" formatted="false">Required setup items ready</string>
+    <string name="one_permission" formatted="false">Grant permissions</string>
+    <string name="scan_all" formatted="false">Scan</string>
+    <string name="scan_results" formatted="false">Scan results</string>
+    <string name="scan_scope_short" formatted="false">Accessible files only. Select a folder for documents.</string>
+    <string name="folder_groups" formatted="false">Folders</string>
+    <string name="quick_clean" formatted="false">Clean</string>
+    <string name="visible_apps" formatted="false">Visible installed apps. Tap to manage in Android.</string>
+    <string name="cache_label" formatted="false">Cache</string>
+    <string name="system_storage" formatted="false">System storage / cache</string>
+    <string name="select_all" formatted="false">Select all</string>
+    <string name="delete_label" formatted="false">Delete</string>
+    <string name="move_folder_only" formatted="false">Move requires a writable selected folder.</string>
+    <string name="move_one" formatted="false">Select one file to move.</string>
+    <string name="permanent_confirm" formatted="false">Permanently delete selected files?</string>
+    <string name="delete_confirm" formatted="false">Delete selected files?</string>
+    <string name="bulk_scope" formatted="false">Android confirms eligible media in groups. Protected files and unsupported documents are skipped.</string>
+    <string name="bulk_approved" formatted="false">System-approved items</string>
+    <string name="bulk_result" formatted="false">Operation result</string>
+    <string name="bulk_busy" formatted="false">Finish or cancel the active confirmation first.</string>
+    <string name="own_cache_clean" formatted="false">Clean ARINMAX temporary files</string>
+    <string name="own_cache_note" formatted="false">Only stale temporary exports created by ARINMAX are removed.</string>
+    <string name="cache_removed" formatted="false">Temporary bytes removed</string>
 </resources>

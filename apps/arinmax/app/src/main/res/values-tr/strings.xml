@@ -195,4 +195,26 @@
     <string name="dash_device" formatted="false">Dosyalar ve cihaz bakımı</string>
     <string name="dash_settings" formatted="false">Ayarlar ve izinler</string>
     <string name="dash_required_ready" formatted="false">Hazır kurulum izinleri</string>
+    <string name="one_permission" formatted="false">İzinleri ver</string>
+    <string name="scan_all" formatted="false">Tara</string>
+    <string name="scan_results" formatted="false">Tarama sonuçları</string>
+    <string name="scan_scope_short" formatted="false">Yalnızca erişilebilir dosyalar. Belgeler için klasör seç.</string>
+    <string name="folder_groups" formatted="false">Klasörler</string>
+    <string name="quick_clean" formatted="false">Temizle</string>
+    <string name="visible_apps" formatted="false">Görünür uygulamalar. Yönetmek için dokun.</string>
+    <string name="cache_label" formatted="false">Önbellek</string>
+    <string name="system_storage" formatted="false">Sistem depolama / önbellek</string>
+    <string name="select_all" formatted="false">Hepsini seç</string>
+    <string name="delete_label" formatted="false">Sil</string>
+    <string name="move_folder_only" formatted="false">Taşıma için yazılabilir klasör seç.</string>
+    <string name="move_one" formatted="false">Taşımak için bir dosya seç.</string>
+    <string name="permanent_confirm" formatted="false">Seçilenleri kalıcı olarak silmek istiyor musun?</string>
+    <string name="delete_confirm" formatted="false">Seçilen dosyaları silmek istiyor musun?</string>
+    <string name="bulk_scope" formatted="false">Android uygun medyaları gruplar halinde onaylatır. Korumalı dosyalar ve desteklenmeyen belgeler atlanır.</string>
+    <string name="bulk_approved" formatted="false">Sistem onaylı dosyalar</string>
+    <string name="bulk_result" formatted="false">İşlem sonucu</string>
+    <string name="bulk_busy" formatted="false">Önce mevcut onayı tamamla veya iptal et.</string>
+    <string name="own_cache_clean" formatted="false">ARINMAX geçici dosyalarını temizle</string>
+    <string name="own_cache_note" formatted="false">Yalnızca ARINMAX\'in eski geçici çıktı dosyaları kaldırılır.</string>
+    <string name="cache_removed" formatted="false">Temizlenen geçici alan</string>
 </resources>
