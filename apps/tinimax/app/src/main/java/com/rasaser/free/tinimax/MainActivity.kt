@@ -65,6 +65,21 @@ class MainActivity : Activity() {
         setColor(fill);cornerRadius=dp(radius).toFloat()
         if(stroke!=0)setStroke(dp(1),stroke)
     }
+    private lateinit var sourceRow:LinearLayout
+    private lateinit var toolsRow:LinearLayout
+    private lateinit var electric:ElectricMusicView
+    private lateinit var trackClock:TextView
+    private var landscapeLayout=false
+    private var landscapeControls=true
+    private var audioOnly=false
+    private var classifiedUri:Uri?=null
+    private var lastToolAudio:Boolean?=null
+    private val uiPrefs by lazy {getSharedPreferences("player_ui",MODE_PRIVATE)}
+    private val hideLandscapeControls=Runnable {
+        if(landscapeLayout&&!audioOnly&&!dragging&&playback?.playing()==true&&!locked&&!fullscreen&&!isInPictureInPictureMode){
+            landscapeControls=false;applyChrome()
+        }
+    }
     private lateinit var brandHeader:LinearLayout
     private lateinit var quickLibrary:LinearLayout
     private lateinit var brandFooter:TextView
@@ -125,7 +140,21 @@ class MainActivity : Activity() {
             val service=playback
             if(service!=null){
                 val uri=service.active
+                if(classifiedUri!=uri){
+                    classifiedUri=uri
+                    audioOnly=uri?.let{u->
+                        val mime=runCatching{contentResolver.getType(u)}.getOrNull()
+                        val ext=service.title(u).substringAfterLast('.',"").lowercase(java.util.Locale.ROOT)
+                        mime?.startsWith("audio/")==true||(!mime.orEmpty().startsWith("video/")&&ext in setOf("mp3","wav","flac","ogg","opus","aac","m4a","wma","ape","alac","aiff","amr","dsf","dff","mid","midi","ac3","dts"))
+                    }?:false
+                    if(!audioOnly){landscapeControls=true;armLandscapeHide()}
+                    applyChrome()
+                }
                 idleLogo.visibility=if(uri==null)View.VISIBLE else View.GONE
+                electric.visibility=if(uri!=null&&audioOnly&&uiPrefs.getBoolean("electric",true)&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
+                electric.setPlaying(electric.visibility==View.VISIBLE&&service.playing())
+                if(lastToolAudio!=audioOnly){lastToolAudio=audioOnly;rebuildTools()}
+                trackClock.text=formatTime(position())+" / "+formatTime(duration())
                 val engine=when(service.engine){0->"Media3";1->"VLC HW";else->"VLC SW"}
                 val remaining=service.sleepRemaining()
                 val label=if(uri==null)loc("TINIMAX • Offline") else engine+" • "+service.title(uri)+"  "+formatTime(position())+" / "+formatTime(duration())
@@ -152,6 +181,7 @@ class MainActivity : Activity() {
         }
         root.addView(brandHeader)
         val source = LinearLayout(this)
+        sourceRow=source
         button(source,loc("Dosya / File")) { openFile() }
         button(source,loc("Müzik / Music")) { library(false) }
         button(source,loc("Video")) { library(true) }
@@ -163,7 +193,7 @@ class MainActivity : Activity() {
         button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) loc("Favoriye eklendi") else loc("Favoriden çıkarıldı")) } }
         button(libraryRow,loc("🔒 Kasa")){vault.open()}
         quickLibrary=libraryRow
-        root.addView(libraryRow)
+        // Library actions are now in the single settings panel, not a second permanent row.
         status = TextView(this).apply { setTextColor(0xFF67E8F9.toInt()); text = loc("TINIMAX • Offline"); gravity = 17; textSize=12f;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;setPadding(dp(8),dp(3),dp(8),dp(3)) }
         root.addView(status)
         video = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -175,6 +205,8 @@ class MainActivity : Activity() {
         video.addView(pictureLayer,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
         idleLogo=ImageView(this).apply{setImageResource(R.drawable.tinimax_logo);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="TINIMAX"}
         video.addView(idleLogo,FrameLayout.LayoutParams(dp(96),dp(96),Gravity.CENTER))
+        electric=ElectricMusicView(this).apply{visibility=View.GONE;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}
+        video.addView(electric,FrameLayout.LayoutParams(-1,-1))
         shade=View(this).apply{setBackgroundColor(0x55000000);visibility=View.GONE}
         video.addView(shade,FrameLayout.LayoutParams(-1,-1))
         val touch=View(this).apply{contentDescription=loc("Video gestures")}
@@ -190,7 +222,7 @@ class MainActivity : Activity() {
             override fun setBrightness(value:Float){window.attributes=window.attributes.apply{screenBrightness=value}}
             override fun zoom(factor:Float){this@MainActivity.zoom=(this@MainActivity.zoom*factor).coerceIn(1f,4f);applyTransform();feedback("Zoom "+(this@MainActivity.zoom*100).toInt()+"%")}
             override fun feedback(value:String)=showFeedback(value)
-            override fun tap(){if(active!=null)toggleFullscreen()}
+            override fun tap(){if(landscapeLayout&&!fullscreen&&!locked){landscapeControls=!landscapeControls;applyChrome();armLandscapeHide()}else if(active!=null)toggleFullscreen()}
             override fun locked()=this@MainActivity.locked
         }))
         feedbackLabel=TextView(this).apply{setTextColor(Color.WHITE);setBackgroundColor(0xCC161B2B.toInt());textSize=20f;gravity=Gravity.CENTER;setPadding(24,14,24,14);visibility=View.GONE}
@@ -201,10 +233,12 @@ class MainActivity : Activity() {
         root.addView(video, LinearLayout.LayoutParams(-1,0,1f))
         controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         seek = SeekBar(this).apply { max = 1000; setOnSeekBarChangeListener(object: SeekBar.OnSeekBarChangeListener {
-            override fun onStartTrackingTouch(s: SeekBar) { dragging = true }
-            override fun onStopTrackingTouch(s: SeekBar) { if(duration()>0) seekTo(duration()*s.progress/1000); dragging=false }
+            override fun onStartTrackingTouch(s: SeekBar) { dragging = true;handler.removeCallbacks(hideLandscapeControls) }
+            override fun onStopTrackingTouch(s: SeekBar) { if(duration()>0) seekTo(duration()*s.progress/1000); dragging=false;armLandscapeHide() }
             override fun onProgressChanged(s: SeekBar,p:Int,user:Boolean) {}
         }) }
+        trackClock=TextView(this).apply{gravity=Gravity.CENTER;textSize=11f;setTextColor(0xFFE2E8F0.toInt());text="0:00 / 0:00"}
+        controls.addView(trackClock)
         controls.addView(seek)
         val row=LinearLayout(this)
         button(row,"|◀"){playback?.previous()}.contentDescription=loc("Previous")
@@ -215,18 +249,16 @@ class MainActivity : Activity() {
         button(row,"+10s"){seekTo(position()+10000)}
         button(row,"▶|"){playback?.next()}.contentDescription=loc("Next")
         controls.addView(row)
-        val toolsRow=LinearLayout(this)
-        button(toolsRow,"♪ "+loc("Ses / Sound")){soundOptions()}
-        button(toolsRow,"CC"){subtitleOptions()}.contentDescription=loc("Altyazı / Subtitles")
-        button(toolsRow,"⚙ "+loc("Video")){videoOptions()}
-        button(toolsRow,"⋯"){moreOptions()}.contentDescription=loc("Dosya işlemleri / File actions")
+        toolsRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         controls.addView(toolsRow)
+        rebuildTools()
         root.addView(controls)
         brandFooter=TextView(this).apply{text="RaSaSeR APPS & TECHNOLOGY";gravity=17;textSize=10f;setTextColor(0xFF94A3B8.toInt());setPadding(0,dp(4),0,dp(4))}
         root.addView(brandFooter)
         root.layoutDirection=if(UiLanguage.code(this)=="ar")View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         setContentView(root)
-        root.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->compactChrome()}
+        root.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->updateResponsiveLayout()}
+        root.post{updateResponsiveLayout()}
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
@@ -253,35 +285,146 @@ class MainActivity : Activity() {
             setTextColor(0xFFE2E8F0.toInt());maxLines=2;gravity=Gravity.CENTER
             setPadding(dp(3),dp(2),dp(3),dp(2));minimumHeight=0;minHeight=0;minimumWidth=0;minWidth=0
             background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3367E8F9),rounded(0xFF171F30.toInt(),0xFF29364A.toInt()),null)
-            setOnClickListener{action()}
+            setOnClickListener{action();armLandscapeHide()}
             row.addView(this,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(dp(2),dp(2),dp(2),dp(2))})
         }
-    private fun compactChrome(){
-        if(!::brandFooter.isInitialized||locked||fullscreen||isInPictureInPictureMode)return
-        val compact=resources.configuration.screenHeightDp<480
-        val visibility=if(compact)View.GONE else View.VISIBLE
-        for(view in listOf(brandHeader,quickLibrary,brandFooter))if(view.visibility!=visibility)view.visibility=visibility
+    private data class Tool(val id:String,val icon:String,val label:String,val action:()->Unit)
+    private fun musicTools()=listOf(
+        Tool("eq","≋",loc("Ekolayzer / Equalizer")){equalizer()},
+        Tool("shuffle","⇄",loc("Karıştır")){playback?.queue?.let{it.toggleShuffle();toast(loc(if(it.shuffled)"Shuffle ON" else "Shuffle OFF"))}},
+        Tool("repeat","↻",loc("Tekrar")){playback?.queue?.let{it.cycleRepeat();toast(loc("Repeat: ")+loc(it.repeat.name))}},
+        Tool("sleep","◷",loc("Uyku zamanlayıcısı / Sleep timer")){selectSleep()},
+        Tool("audio_track","♫",loc("Ses kanalı / Audio track")){selectAudioTrack()},
+        Tool("audio_sync","±",loc("Ses gecikmesi / Audio sync")){audioSync()},
+        Tool("music_speed","×",loc("Hız / Speed")){selectSpeed()},
+        Tool("electric","ϟ",loc("Blue electricity")){uiPrefs.edit().putBoolean("electric",!uiPrefs.getBoolean("electric",true)).apply()}
+    )
+    private fun videoTools()=listOf(
+        Tool("fullscreen","⛶",loc("Tam ekran / Fullscreen")){toggleFullscreen()},
+        Tool("ratio","▣",loc("Ekran oranı / Aspect ratio")){selectFit()},
+        Tool("subtitles","CC",loc("Altyazı / Subtitles")){subtitleOptions()},
+        Tool("orientation","↷",loc("Ekran yönü / Orientation")){selectOrientation()},
+        Tool("speed","×",loc("Hız / Speed")){selectSpeed()},
+        Tool("ab","A-B","A-B"){loopPoint()},
+        Tool("pip","▱","PiP"){if(active!=null&&playback?.isPrivate()!=true)runCatching{enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build())}},
+        Tool("mirror","⇋",loc("Aynala / Mirror")){mirrored=!mirrored;applyTransform();showFeedback(loc(if(mirrored)"Mirror ON" else "Mirror OFF"))},
+        Tool("zoom","⊕",loc("Yakınlaştırmayı sıfırla / Reset zoom")){zoom=1f;applyTransform()},
+        Tool("lock","🔒",loc("Ekranı kilitle / Lock")){setLocked(true)},
+        Tool("night","☾",loc("Gece modu / Night")){night=!night;shade.visibility=if(night)View.VISIBLE else View.GONE},
+        Tool("mute","♪",loc("Sessiz / Mute")){playback?.let{showFeedback(loc(if(it.toggleMute())"Mute ON" else "Mute OFF"))}},
+        Tool("frame","▧",loc("Video karesi kaydet / Save frame")){captureFrame()},
+        Tool("brightness","☀",loc("Parlaklığı sıfırla / Reset brightness")){window.attributes=window.attributes.apply{screenBrightness=-1f}},
+        Tool("video_audio","≋",loc("Ses / Sound")){soundOptions()}
+    )
+    private fun generalTools()=listOf(
+        Tool("file","▤",loc("Dosya / File")){openFile()},
+        Tool("music","♫",loc("Müzik / Music")){library(false)},
+        Tool("video","▣",loc("Video")){library(true)},
+        Tool("storage","▥","SD / USB"){fileManager.browse()},
+        Tool("favorites","♥",loc("Favoriler")){showSaved(local.favorites(),loc("Favoriler"))},
+        Tool("favorite_add","♡+",loc("♥ Favoriler")){active?.takeUnless{it.authority==packageName+".vault"}?.let{toast(loc(if(local.toggleFavorite(it))"Favoriye eklendi" else "Favoriden çıkarıldı"))}},
+        Tool("playlists","☷",loc("Listeler / Playlists")){showPlaylists()},
+        Tool("playlist_add","＋",loc("Listeye ekle / Add to playlist")){addPlaylist()},
+        Tool("vault","🔒",loc("🔒 Kasa")){vault.open()},
+        Tool("engine","⚙",loc("Motor / Engine")){selectEngine()},
+        Tool("file_actions","▤",loc("Dosya işlemleri / File actions")){active?.let{fileManager.menu(it)}?:toast(loc("Önce medya seç / Select media"))},
+        Tool("widget","▦",loc("Widget tema / Theme")){widgetTheme()},
+        Tool("language","◎",loc("Language")){selectLanguage()}
+    )
+    private fun shown(tool:Tool)=uiPrefs.getBoolean("shortcut_"+tool.id,tool.id in setOf("eq","shuffle","repeat","sleep","fullscreen","ratio","subtitles","orientation"))
+    private fun selected(tool:Tool):Boolean=when(tool.id){
+        "eq"->playback?.sound?.enabled==true
+        "shuffle"->playback?.queue?.shuffled==true
+        "repeat"->playback?.queue?.repeat?.name?.let{it!="OFF"}==true
+        "electric"->uiPrefs.getBoolean("electric",true)
+        "mirror"->mirrored
+        "night"->night
+        "fullscreen"->fullscreen
+        "lock"->locked
+        else->false
+    }
+    private fun rebuildTools(){
+        if(!::toolsRow.isInitialized)return
+        toolsRow.removeAllViews()
+        val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;fillViewport=false}
+        val icons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        val items=(if(audioOnly)musicTools()else videoTools())+generalTools()
+        items.filter{shown(it)}.forEach{tool->
+            val v=button(icons,tool.icon){tool.action();handler.post{rebuildTools()}}
+            v.layoutParams=LinearLayout.LayoutParams(dp(48),dp(48)).apply{setMargins(dp(2),dp(2),dp(2),dp(2))}
+            v.textSize=18f;v.contentDescription=tool.label;v.tooltipText=tool.label
+            if(selected(tool))v.background=rounded(0xFF155E75.toInt(),0xFF67E8F9.toInt())
+        }
+        horizontal.addView(icons)
+        toolsRow.addView(horizontal,LinearLayout.LayoutParams(0,-2,1f))
+        val settings=button(toolsRow,"⚙"){moreOptions()}
+        settings.layoutParams=LinearLayout.LayoutParams(dp(52),dp(48)).apply{setMargins(dp(2),dp(2),dp(2),dp(2))}
+        settings.textSize=23f;settings.contentDescription=loc("Settings");settings.tooltipText=loc("Settings")
+    }
+    private fun selectAudioTrack(){
+        val choices=playback?.audioChoices().orEmpty()
+        if(choices.isEmpty())toast(loc("Ses kanalı bulunamadı / No audio tracks"))
+        else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,i->choices[i].select()}.show()
     }
     private fun moreOptions(){
-        val entries=listOf<Pair<String,()->Unit>>(
-            loc("Motor / Engine") to {selectEngine()},
-            loc("Hız / Speed") to {selectSpeed()},
-            "A-B" to {loopPoint()},
-            loc("Ekran oranı / Aspect ratio") to {selectFit()},
-            "PiP" to {if(active!=null&&playback?.isPrivate()!=true)runCatching{enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build())};Unit},
-            loc("Karıştır") to {playback?.queue?.let{it.toggleShuffle();toast(loc(if(it.shuffled)"Shuffle ON" else "Shuffle OFF"))};Unit},
-            loc("Tekrar") to {playback?.queue?.let{it.cycleRepeat();toast(loc("Repeat: ")+loc(it.repeat.name))};Unit},
-            loc("Favoriler") to {showSaved(local.favorites(),loc("Favoriler"))},
-            "♥ +" to {active?.takeUnless{it.authority==packageName+".vault"}?.let{toast(loc(if(local.toggleFavorite(it))"Favoriye eklendi" else "Favoriden çıkarıldı"))};Unit},
-            loc("Listeler / Playlists") to {showPlaylists()},
-            loc("Listeye ekle / Add to playlist") to {addPlaylist()},
-            loc("🔒 Kasa") to {vault.open()},
-            loc("Uyku zamanlayıcısı / Sleep timer") to {selectSleep()},
-            loc("Dosya işlemleri / File actions") to {active?.let{fileManager.menu(it)}?:toast(loc("Önce medya seç / Select media"));Unit},
-            loc("Widget tema / Theme") to {widgetTheme()},
-            "🌐 "+loc("Language") to {selectLanguage()}
-        )
-        AlertDialog.Builder(this).setTitle("TINIMAX").setItems(entries.map{it.first}.toTypedArray()){_,i->entries[i].second()}.setNegativeButton(loc("Kapat / Close"),null).show()
+        handler.removeCallbacks(hideLandscapeControls)
+        val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(8),dp(12),dp(8))}
+        panel.addView(TextView(this).apply{text=loc("Shortcut hint");textSize=12f;setTextColor(0xFF94A3B8.toInt());setPadding(0,0,0,dp(8))})
+        var dialog:AlertDialog?=null
+        val groups=listOf(loc("Müzik / Music") to musicTools(),loc("Video") to videoTools(),loc("General settings") to generalTools())
+        for((title,items)in groups){
+            panel.addView(TextView(this).apply{text=title;textSize=16f;setTextColor(0xFF67E8F9.toInt());setPadding(0,dp(14),0,dp(6))})
+            for(tool in items){
+                val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+                val action=TextView(this).apply{text=tool.icon+"   "+tool.label;textSize=14f;setTextColor(if(selected(tool))0xFF67E8F9.toInt()else Color.WHITE);setPadding(dp(8),dp(12),dp(4),dp(12));isClickable=true;isFocusable=true;setOnClickListener{dialog?.dismiss();tool.action();handler.post{rebuildTools()}}}
+                row.addView(action,LinearLayout.LayoutParams(0,-2,1f))
+                row.addView(CheckBox(this).apply{isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();rebuildTools()}})
+                panel.addView(row)
+            }
+        }
+        val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
+        dialog=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
+        dialog.setOnDismissListener{armLandscapeHide()}
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
+    }
+    private fun armLandscapeHide(){
+        handler.removeCallbacks(hideLandscapeControls)
+        if(landscapeLayout&&!audioOnly&&active!=null&&landscapeControls)handler.postDelayed(hideLandscapeControls,4000)
+    }
+    private fun updateResponsiveLayout(){
+        if(!::brandFooter.isInitialized||root.width<=0||root.height<=0)return
+        val next=root.width>root.height
+        if(next!=landscapeLayout){
+            landscapeLayout=next;landscapeControls=true
+            (controls.parent as? ViewGroup)?.removeView(controls)
+            if(next){
+                controls.background=rounded(0xD9090B12.toInt(),0x553B82F6,12)
+                video.addView(controls,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+            }else{
+                controls.background=null
+                root.addView(controls,root.indexOfChild(brandFooter),LinearLayout.LayoutParams(-1,-2))
+            }
+            armLandscapeHide()
+        }
+        applyChrome()
+    }
+    private fun applyChrome(){
+        if(!::brandFooter.isInitialized)return
+        val hidden=locked||fullscreen||isInPictureInPictureMode
+        val small=root.height>0&&root.height<dp(480)
+        val mainVisible=!hidden&&!landscapeLayout
+        brandHeader.visibility=if(mainVisible&&!small)View.VISIBLE else View.GONE
+        sourceRow.visibility=if(mainVisible)View.VISIBLE else View.GONE
+        status.visibility=if(mainVisible)View.VISIBLE else View.GONE
+        brandFooter.visibility=if(mainVisible&&!small)View.VISIBLE else View.GONE
+        controls.visibility=if(!hidden&&(!landscapeLayout||landscapeControls||audioOnly))View.VISIBLE else View.GONE
+        unlock.visibility=if(locked&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
+        if(unlock.visibility==View.VISIBLE)unlock.bringToFront()
+    }
+    override fun onConfigurationChanged(newConfig:android.content.res.Configuration){
+        super.onConfigurationChanged(newConfig)
+        root.post{updateResponsiveLayout();applyFit()}
     }
     private fun openFile() {
         val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type="*/*"; addCategory(Intent.CATEGORY_OPENABLE); putExtra(Intent.EXTRA_MIME_TYPES,arrayOf("audio/*","video/*")); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) }
@@ -478,12 +621,7 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun updateChrome(){
         val hidden=locked||fullscreen||isInPictureInPictureMode
-        for(i in 0 until root.childCount){
-            val child=root.getChildAt(i)
-            if(child!==video)child.visibility=if(hidden)View.GONE else View.VISIBLE
-        }
-        unlock.visibility=if(locked&&!isInPictureInPictureMode)View.VISIBLE else View.GONE
-        if(!hidden)compactChrome()
+        applyChrome()
         if(Build.VERSION.SDK_INT>=30){
             window.insetsController?.let{controller->
                 if(hidden){controller.systemBarsBehavior=WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;controller.hide(WindowInsets.Type.systemBars())}
@@ -740,6 +878,8 @@ class MainActivity : Activity() {
     }
     override fun onStop(){
         vault.lock()
+        electric.setPlaying(false)
+        handler.removeCallbacks(hideLandscapeControls)
         handler.removeCallbacks(tick)
         if(bound){playback?.detach();unbindService(connection);bound=false;playback=null}
         super.onStop()
