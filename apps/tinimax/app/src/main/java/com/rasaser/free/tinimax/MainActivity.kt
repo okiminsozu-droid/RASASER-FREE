@@ -73,6 +73,7 @@ class MainActivity : Activity() {
     private lateinit var seek: SeekBar
     private lateinit var toggle: Button
     private var playback: PlaybackService? = null
+    private val vault by lazy { VaultUi(this,{uri->start(uri)},{playback?.stopPrivate()}) }
     private var bound = false
     private var pendingUri: Uri? = null
     private var subtitleTarget: Uri? = null
@@ -129,7 +130,8 @@ class MainActivity : Activity() {
         val libraryRow = LinearLayout(this)
         button(libraryRow,"♥ Favoriler") { showSaved(local.favorites(),"Favoriler") }
         button(libraryRow,"Listeler / Lists") { showPlaylists() }
-        button(libraryRow,"♥ +") { active?.let { toast(if(local.toggleFavorite(it)) "Favoriye eklendi" else "Favoriden çıkarıldı") } }
+        button(libraryRow,"♥ +") { active?.takeUnless{it.authority==packageName+".vault"}?.let { toast(if(local.toggleFavorite(it)) "Favoriye eklendi" else "Favoriden çıkarıldı") } }
+        button(libraryRow,"🔒 Kasa"){vault.open()}
         root.addView(libraryRow)
         status = TextView(this).apply { setTextColor(Color.CYAN); text = "TINIMAX • Offline"; gravity = 17 }
         root.addView(status)
@@ -175,7 +177,7 @@ class MainActivity : Activity() {
         button(row,"−10s"){ seekTo((position()-10000).coerceAtLeast(0)) }
         toggle = button(row,"▶"){ if(playback?.wantsPlay()==true) pause() else play() }
         button(row,"+10s"){ seekTo(position()+10000) }
-        button(row,"PiP"){ if(active!=null) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build()) } }
+        button(row,"PiP"){ if(active!=null && playback?.isPrivate()!=true) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16,9)).build()) } }
         controls.addView(row)
         val row2 = LinearLayout(this)
         button(row2,"Motor"){ selectEngine() }
@@ -206,7 +208,7 @@ class MainActivity : Activity() {
             }
             insets
         }
-        pendingUri=intent.data?.takeIf{it.scheme=="content"||it.scheme=="file"}
+        pendingUri=intent.data?.takeIf{(it.scheme=="content"||it.scheme=="file")&&it.authority!=packageName+".vault"}
         if(state!=null)pendingUri=null
     }
     override fun onStart(){
@@ -216,7 +218,7 @@ class MainActivity : Activity() {
     }
     override fun onNewIntent(intent:Intent){
         super.onNewIntent(intent);setIntent(intent)
-        intent.data?.takeIf{it.scheme=="content"||it.scheme=="file"}?.let{start(it)}
+        intent.data?.takeIf{(it.scheme=="content"||it.scheme=="file")&&it.authority!=packageName+".vault"}?.let{start(it)}
     }
     private fun button(row: LinearLayout, label: String, action: () -> Unit): Button =
         Button(this).apply { text=label; isAllCaps=false; textSize=12f; setOnClickListener { action() }; row.addView(this,LinearLayout.LayoutParams(0,-2,1f)) }
@@ -226,6 +228,7 @@ class MainActivity : Activity() {
     }
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==31||requestCode==32){vault.result(requestCode,resultCode,data?.data);return}
         if(requestCode==13||requestCode==14){
             if(resultCode==RESULT_OK)data?.data?.let{uri->
                 runCatching{contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}
@@ -320,6 +323,7 @@ class MainActivity : Activity() {
     }
     private fun addPlaylist(){
         val uri=active?:return
+        if(uri.authority==packageName+".vault"){toast("Özel dosya / Private media");return}
         val input=EditText(this).apply{hint="Liste adı / Playlist name";setSingleLine()}
         AlertDialog.Builder(this).setTitle("Listeye ekle / Add to playlist").setView(input).setPositiveButton("Kaydet / Save"){_,_->if(input.text.isNotBlank()){local.addToPlaylist(input.text.toString(),uri);toast("Kaydedildi / Saved")}}.setNegativeButton("İptal / Cancel",null).show()
     }
@@ -430,6 +434,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Ekran yönü / Orientation").setItems(arrayOf("Otomatik / Auto","Yatay / Landscape","Dikey / Portrait")){_,i->requestedOrientation=values[i]}.show()
     }
     private fun captureFrame(){
+        if(playback?.isPrivate()==true){toast("Özel medya korunuyor / Private media protected");return}
         if(active==null){toast("Video yok / No video");return}
         val surface=if(playback?.engine==0)exoView.videoSurfaceView else findSurface(vlcView)
         if(surface==null||surface.width<=0||surface.height<=0){toast("Video karesi yok / No frame");return}
@@ -451,6 +456,7 @@ class MainActivity : Activity() {
     }
     private fun subtitleOptions(){
         val service=playback?:return
+        if(service.isPrivate()){toast("Özel medya / Private media");return}
         AlertDialog.Builder(this).setTitle("Altyazı / Subtitles").setItems(arrayOf("Altyazı dili / Track","Dosya aç / Open file","Klasörde eşleştir / Find in folder","Zaman kaydırma / Sync","Görünüm / Appearance")){_,i->
             when(i){
                 0->{val choices=service.subtitleChoices();AlertDialog.Builder(this).setTitle("Subtitles").setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()}
@@ -646,6 +652,7 @@ class MainActivity : Activity() {
         }.show()
     }
     override fun onStop(){
+        vault.lock()
         handler.removeCallbacks(tick)
         if(bound){playback?.detach();unbindService(connection);bound=false;playback=null}
         super.onStop()
@@ -653,5 +660,5 @@ class MainActivity : Activity() {
     override fun onPictureInPictureModeChanged(inPip:Boolean,config:android.content.res.Configuration){
         super.onPictureInPictureModeChanged(inPip,config);updateChrome()
     }
-    override fun onDestroy(){ pendingSnapshot?.recycle();pendingSnapshot=null;scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onDestroy(){ vault.destroy();pendingSnapshot?.recycle();pendingSnapshot=null;scanGeneration++; scanner.shutdownNow(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 }
