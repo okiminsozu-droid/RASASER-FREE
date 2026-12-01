@@ -151,6 +151,7 @@ class PlaybackService : Service() {
     }
     fun isPrivate(uri:Uri?=active)=uri?.authority==packageName+".vault"
     fun stopPrivate(){if(isPrivate())stopPlayback()}
+    fun stopIfActive(uri:Uri){if(active==uri)stopPlayback()}
     fun open(uri:Uri,resetQueue:Boolean=true){
         if(uri.scheme!="content" && uri.scheme!="file")return
         if(isPrivate(uri)&&!VaultKeys.unlocked())return
