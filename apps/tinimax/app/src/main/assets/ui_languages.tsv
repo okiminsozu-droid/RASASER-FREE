@@ -153,3 +153,86 @@ Playing|Oynatılıyor|Playing|Wiedergabe|Reproduciendo|قيد التشغيل|再
 Paused|Duraklatıldı|Paused|Pausiert|En pausa|متوقف مؤقتاً|一時停止中
 Private media|Özel medya|Private media|Private Medien|Medios privados|وسائط خاصة|プライベートメディア
 TINIMAX playback|TINIMAX oynatma|TINIMAX playback|TINIMAX-Wiedergabe|Reproducción TINIMAX|تشغيل TINIMAX|TINIMAX 再生
+Özel kasa / Private vault|Özel kasa|Private vault|Privater Tresor|Caja privada|الخزنة الخاصة|プライベート保管庫
+Biyometrik doğrulama / Biometrics|Biyometrik doğrulama|Biometrics|Biometrie|Biometría|التحقق البيومتري|生体認証
+6–12 rakam / digits|6–12 rakam|6–12 digits|6–12 Ziffern|6–12 dígitos|6–12 رقماً|6～12桁
+PIN tekrar / Confirm PIN|PIN tekrar|Confirm PIN|PIN bestätigen|Confirmar PIN|تأكيد PIN|PIN の確認
+Kasa PIN oluştur / Create PIN|Kasa PIN oluştur|Create vault PIN|Tresor-PIN erstellen|Crear PIN de caja|إنشاء رمز الخزنة|保管庫 PIN を作成
+Kasa kilidini aç / Unlock|Kasa kilidini aç|Unlock vault|Tresor entsperren|Desbloquear caja|فتح الخزنة|保管庫のロック解除
+PIN kaybolursa erişim kaybedilebilir. / Lost PIN may mean lost access.|PIN unutulursa erişim kaybedilebilir.|A lost PIN may mean lost access.|Bei vergessenem PIN kann der Zugriff verloren gehen.|Si olvidas el PIN, puedes perder el acceso.|قد تفقد الوصول إذا نسيت الرمز.|PIN を忘れるとアクセスできなくなる場合があります。
+PIN geçersiz / Invalid PIN|PIN geçersiz|Invalid PIN|Ungültige PIN|PIN no válido|رمز PIN غير صالح|無効な PIN
+Unlock failed|Kilit açılamadı|Unlock failed|Entsperren fehlgeschlagen|Error al desbloquear|فشل فتح القفل|ロック解除に失敗しました
+Biometrics requires Android 9+|Biyometri Android 9+ gerektirir|Biometrics requires Android 9+|Biometrie erfordert Android 9+|La biometría requiere Android 9+|تتطلب البصمة Android 9 أو أحدث|生体認証には Android 9 以上が必要です
+TINIMAX • Private vault|TINIMAX • Özel kasa|TINIMAX • Private vault|TINIMAX • Privater Tresor|TINIMAX • Caja privada|TINIMAX • الخزنة الخاصة|TINIMAX • 保管庫
+Biometric unavailable; use PIN|Biyometri kullanılamıyor; PIN kullan|Biometrics unavailable; use PIN|Biometrie nicht verfügbar; PIN verwenden|Biometría no disponible; usa PIN|التحقق البيومتري غير متاح، استخدم PIN|生体認証を利用できません。PIN を使用してください
+Dosya ekle / Import copy|Dosya ekle (kopya)|Import copy|Kopie importieren|Importar copia|استيراد نسخة|コピーを取り込む
+Özel dosyalar / Private files|Özel dosyalar|Private files|Private Dateien|Archivos privados|ملفات خاصة|プライベートファイル
+Kilitle / Lock|Kilitle|Lock|Sperren|Bloquear|قفل|ロック
+Biyometrik giriş kur / Set up biometrics|Biyometrik giriş kur|Set up biometrics|Biometrie einrichten|Configurar biometría|إعداد التحقق البيومتري|生体認証を設定
+TINIMAX • Özel kasa|TINIMAX • Özel kasa|TINIMAX • Private vault|TINIMAX • Privater Tresor|TINIMAX • Caja privada|TINIMAX • الخزنة الخاصة|TINIMAX • 保管庫
+Biometric enabled|Biyometri etkin|Biometrics enabled|Biometrie aktiviert|Biometría activada|تم تفعيل التحقق البيومتري|生体認証を有効にしました
+Kasa boş / Vault empty|Kasa boş|Vault empty|Tresor leer|Caja vacía|الخزنة فارغة|保管庫は空です
+Vault unavailable|Kasa kullanılamıyor|Vault unavailable|Tresor nicht verfügbar|Caja no disponible|الخزنة غير متاحة|保管庫を利用できません
+Dışa aktar / Export|Dışa aktar|Export|Exportieren|Exportar|تصدير|エクスポート
+Kasadan sil / Delete|Kasadan sil|Delete from vault|Aus Tresor löschen|Eliminar de la caja|حذف من الخزنة|保管庫から削除
+Şifreli kopya kalıcı silinsin mi? / Permanently delete encrypted copy?|Şifreli kopya kalıcı silinsin mi?|Permanently delete encrypted copy?|Verschlüsselte Kopie endgültig löschen?|¿Eliminar permanentemente la copia cifrada?|حذف النسخة المشفرة نهائياً؟|暗号化コピーを完全に削除しますか？
+Silindi / Deleted|Silindi|Deleted|Gelöscht|Eliminado|تم الحذف|削除しました
+Delete failed|Silinemedi|Delete failed|Löschen fehlgeschlagen|Error al eliminar|فشل الحذف|削除に失敗しました
+Şifreleniyor; ekranı açık tut / Keep app open|Şifreleniyor; uygulamayı açık tut|Encrypting; keep app open|Verschlüsselung läuft; App offen lassen|Cifrando; mantén abierta la app|جارٍ التشفير، أبق التطبيق مفتوحاً|暗号化中。アプリを開いたままにしてください
+Şifreli kopya eklendi. Asıl dosya duruyor. / Original retained.|Şifreli kopya eklendi. Asıl dosya korundu.|Encrypted copy added. Original retained.|Verschlüsselte Kopie hinzugefügt. Original bleibt erhalten.|Copia cifrada añadida. Original conservado.|تمت إضافة نسخة مشفرة. تم الاحتفاظ بالأصل.|暗号化コピーを追加しました。元のファイルは残っています。
+Dışa aktarıldı / Exported|Dışa aktarıldı|Exported|Exportiert|Exportado|تم التصدير|エクスポートしました
+Export failed; destination may be partial|Dışa aktarma başarısız; hedef eksik olabilir|Export failed; destination may be partial|Export fehlgeschlagen; Zieldatei möglicherweise unvollständig|Error de exportación; destino posiblemente incompleto|فشل التصدير، قد يكون الملف الناتج ناقصاً|エクスポートに失敗しました。出力が不完全な場合があります
+Import failed|İçe aktarma başarısız|Import failed|Import fehlgeschlagen|Error de importación|فشل الاستيراد|インポートに失敗しました
+File operation failed|Dosya işlemi başarısız|File operation failed|Dateiaktion fehlgeschlagen|Error de archivo|فشلت عملية الملف|ファイル操作に失敗しました
+İşlem sürüyor / Operation in progress|İşlem sürüyor|Operation in progress|Vorgang läuft|Operación en curso|العملية جارية|処理中
+Yeni klasör / Choose folder|Yeni klasör seç|Choose new folder|Neuen Ordner auswählen|Elegir otra carpeta|اختر مجلداً جديداً|新しいフォルダを選択
+Dosyalar • SD / USB|Dosyalar • SD / USB|Files • SD / USB|Dateien • SD / USB|Archivos • SD / USB|الملفات • SD / USB|ファイル • SD / USB
+Choose folder again|Klasörü yeniden seç|Choose folder again|Ordner erneut auswählen|Vuelve a elegir carpeta|اختر المجلد مجدداً|フォルダを選び直してください
+Dosyalar / Files|Dosyalar|Files|Dateien|Archivos|الملفات|ファイル
+Üst klasör / Up|Üst klasör|Parent folder|Übergeordneter Ordner|Carpeta superior|المجلد الأعلى|親フォルダ
+Private or unsupported file|Özel veya desteklenmeyen dosya|Private or unsupported file|Private oder nicht unterstützte Datei|Archivo privado o no compatible|ملف خاص أو غير مدعوم|非公開または未対応のファイル
+Bilgiler / Details|Bilgiler|Details|Details|Detalles|التفاصيل|詳細
+Paylaş / Share|Paylaş|Share|Teilen|Compartir|مشاركة|共有
+Yeniden adlandır / Rename|Yeniden adlandır|Rename|Umbenennen|Renombrar|إعادة تسمية|名前を変更
+Kopyala / Copy|Kopyala|Copy|Kopieren|Copiar|نسخ|コピー
+Taşı / Move|Taşı|Move|Verschieben|Mover|نقل|移動
+Medya bilgileri / Media details|Medya bilgileri|Media details|Mediendetails|Detalles del archivo|تفاصيل الوسائط|メディア情報
+Geri / Back|Geri|Back|Zurück|Atrás|رجوع|戻る
+Sharing unavailable|Paylaşım kullanılamıyor|Sharing unavailable|Teilen nicht verfügbar|Compartir no disponible|المشاركة غير متاحة|共有できません
+Yeni ad / New name|Yeni ad|New name|Neuer Name|Nuevo nombre|اسم جديد|新しい名前
+Invalid filename|Geçersiz dosya adı|Invalid filename|Ungültiger Dateiname|Nombre no válido|اسم ملف غير صالح|無効なファイル名
+Ad değiştirildi / Renamed|Ad değiştirildi|Renamed|Umbenannt|Renombrado|تم تغيير الاسم|名前を変更しました
+Write permission unavailable; choose a writable folder|Yazma izni yok; yazılabilir klasör seç|Write permission unavailable; choose a writable folder|Schreibrecht fehlt; beschreibbaren Ordner wählen|Sin permiso de escritura; elige carpeta escribible|إذن الكتابة غير متاح؛ اختر مجلداً قابلاً للكتابة|書き込み可能なフォルダを選択してください
+Rename failed|Ad değiştirilemedi|Rename failed|Umbenennen fehlgeschlagen|Error al renombrar|فشلت إعادة التسمية|名前の変更に失敗しました
+Bu dosya kalıcı olarak silinsin mi? / Permanently delete this file?|Bu dosya kalıcı olarak silinsin mi?|Permanently delete this file?|Diese Datei endgültig löschen?|¿Eliminar permanentemente este archivo?|حذف هذا الملف نهائياً؟|このファイルを完全に削除しますか？
+Delete permission unavailable|Silme izni yok|Delete permission unavailable|Löschberechtigung fehlt|Sin permiso de eliminación|إذن الحذف غير متاح|削除権限がありません
+Permission request failed|İzin isteği başarısız|Permission request failed|Berechtigungsanfrage fehlgeschlagen|Error al solicitar permiso|فشل طلب الإذن|権限の要求に失敗しました
+Folder unavailable|Klasör kullanılamıyor|Folder unavailable|Ordner nicht verfügbar|Carpeta no disponible|المجلد غير متاح|フォルダを利用できません
+Kopyalanıyor ve doğrulanıyor / Copying and verifying|Kopyalanıyor ve doğrulanıyor|Copying and verifying|Kopieren und prüfen|Copiando y verificando|جارٍ النسخ والتحقق|コピーと検証中
+Doğrulanmış kopya oluşturuldu / Verified copy created|Doğrulanmış kopya oluşturuldu|Verified copy created|Geprüfte Kopie erstellt|Copia verificada creada|تم إنشاء نسخة متحقق منها|検証済みコピーを作成しました
+Taşıma / Move|Taşıma|Move|Verschieben|Mover|نقل|移動
+Kopya SHA-256 ile doğrulandı. Taşımayı tamamlamak için kaynak dosyayı silmek ister misiniz? / Verified copy exists. Delete original to finish move?|Kopya doğrulandı. Taşımayı tamamlamak için asıl dosya silinsin mi?|Copy verified. Delete original to finish move?|Kopie geprüft. Original zum Verschieben löschen?|Copia verificada. ¿Eliminar el original para mover?|تم التحقق من النسخة. حذف الأصل لإكمال النقل؟|コピーを検証しました。移動を完了するため元のファイルを削除しますか？
+İki kopyayı koru / Keep both|İki kopyayı koru|Keep both|Beide behalten|Conservar ambas|الاحتفاظ بالنسختين|両方残す
+Kaynağı sil / Delete source|Kaynağı sil|Delete source|Quelle löschen|Eliminar origen|حذف المصدر|元のファイルを削除
+Audio focus unavailable|Ses odağı kullanılamıyor|Audio focus unavailable|Audiofokus nicht verfügbar|Foco de audio no disponible|تركيز الصوت غير متاح|オーディオフォーカスを取得できません
+Cannot decode media|Medya çözümlenemedi|Cannot decode media|Medien können nicht dekodiert werden|No se puede decodificar el archivo|تعذر فك ترميز الوسائط|メディアをデコードできません
+External subtitle could not be loaded|Harici altyazı yüklenemedi|External subtitle could not be loaded|Externe Untertitel konnten nicht geladen werden|No se pudieron cargar los subtítulos|تعذر تحميل الترجمة الخارجية|外部字幕を読み込めません
+Open TINIMAX to resume|Devam etmek için TINIMAX'i aç|Open TINIMAX to resume|TINIMAX zum Fortsetzen öffnen|Abre TINIMAX para continuar|افتح TINIMAX للمتابعة|TINIMAX を開いて再開
+Waiting for audio session|Ses oturumu bekleniyor|Waiting for audio session|Warte auf Audiositzung|Esperando sesión de audio|بانتظار جلسة الصوت|音声セッションを待機中
+EQ unavailable|Ekolayzer kullanılamıyor|EQ unavailable|Equalizer nicht verfügbar|Ecualizador no disponible|معادل الصوت غير متاح|イコライザーを利用できません
+VLC EQ unavailable|VLC ekolayzer kullanılamıyor|VLC EQ unavailable|VLC-Equalizer nicht verfügbar|Ecualizador VLC no disponible|معادل VLC غير متاح|VLC イコライザーを利用できません
+Media|Medya|Media|Medien|Medios|وسائط|メディア
+Flat|Düz|Flat|Neutral|Plano|مسطح|フラット
+Rock|Rock|Rock|Rock|Rock|روك|ロック
+Pop|Pop|Pop|Pop|Pop|بوب|ポップ
+Jazz|Caz|Jazz|Jazz|Jazz|جاز|ジャズ
+Classical|Klasik|Classical|Klassik|Clásica|كلاسيكية|クラシック
+Bass|Bas|Bass|Bass|Graves|جهير|低音
+Vocal|Vokal|Vocal|Gesang|Vocal|غناء|ボーカル
+Cinema|Sinema|Cinema|Kino|Cine|سينما|シネマ
+Electronic|Elektronik|Electronic|Elektronisch|Electrónica|إلكترونية|エレクトロニック
+OFF|Kapalı|Off|Aus|Desactivado|إيقاف|オフ
+ALL|Tümü|All|Alle|Todos|الكل|すべて
+ONE|Tek parça|One track|Ein Titel|Una pista|مسار واحد|1曲
+Repeat: |Tekrar: |Repeat: |Wiederholen: |Repetir: |تكرار: |リピート: 
+Timer: |Zamanlayıcı: |Timer: |Timer: |Temporizador: |المؤقت: |タイマー: 
