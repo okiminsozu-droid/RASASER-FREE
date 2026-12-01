@@ -26,11 +26,11 @@ final class UnifiedScan {
  }
  static final class Result {
   final List<Row> rows=new ArrayList<>();final List<App> apps=new ArrayList<>();
-  int skipped;boolean partial;
+  int skipped;boolean partial;final Set<String> sources=new HashSet<>();
   long bytes(Collection<Row> list){long n=0;for(Row r:list)if(r.item.bytes>=0&&Long.MAX_VALUE-n>=r.item.bytes)n+=r.item.bytes;return n;}
  }
  static Result scan(Context c,List<Uri> trees,Set<String> sources,boolean usage,BooleanSupplier stop){
-  Result r=new Result();Map<String,Row> paths=new HashMap<>();Set<Uri> seen=new HashSet<>();
+  Result r=new Result();r.sources.addAll(sources);Map<String,Row> paths=new HashMap<>();Set<Uri> seen=new HashSet<>();
   Set<String> volumes=Build.VERSION.SDK_INT>=29?MediaStore.getExternalVolumeNames(c):Collections.singleton("external");
   for(String volume:volumes){
    if(!sources.contains(volume.equals("external_primary")||volume.equals("external")?"primary":volume.toLowerCase(Locale.ROOT)))continue;
@@ -72,7 +72,7 @@ final class UnifiedScan {
     }
    }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
   }
-  if(!sources.contains("primary"))return r;
+  if(!sources.contains("primary")){r.rows.sort((a,b)->Long.compare(b.item.bytes,a.item.bytes));return r;}
   PackageManager pm=c.getPackageManager();
   Map<String,ApplicationInfo> visible=new LinkedHashMap<>();
   try{
