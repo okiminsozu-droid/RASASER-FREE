@@ -57,7 +57,8 @@ class MainActivity : Activity() {
         val selected=UiLanguage.codes.indexOf(UiLanguage.selected(this))+1
         AlertDialog.Builder(this).setTitle(loc("Language")).setSingleChoiceItems(options.toTypedArray(),selected){dialog,index->
             val code=if(index==0)"" else UiLanguage.codes[index-1]
-            UiLanguage.set(this,code);playback?.refreshLanguage();WidgetState.refresh(this);dialog.dismiss();recreate()
+            dialog.dismiss()
+            if(code!=UiLanguage.selected(this)){UiLanguage.set(this,code);playback?.refreshLanguage();WidgetState.refresh(this);recreate()}
         }.setNegativeButton(loc("Kapat / Close"),null).show()
     }
     private fun dp(value:Int)=(value*resources.displayMetrics.density+.5f).toInt()
@@ -177,7 +178,16 @@ class MainActivity : Activity() {
             setPadding(dp(12),dp(6),dp(12),dp(6))
             addView(ImageView(this@MainActivity).apply{setImageResource(R.drawable.tinimax_logo);contentDescription="TINIMAX";scaleType=ImageView.ScaleType.FIT_CENTER},LinearLayout.LayoutParams(dp(56),dp(56)))
             val copy=LinearLayout(this@MainActivity).apply{orientation=LinearLayout.VERTICAL;setPaddingRelative(dp(12),0,0,0)}
-            copy.addView(TextView(this@MainActivity).apply{text="TINIMAX";textSize=25f;setTypeface(null,android.graphics.Typeface.BOLD);setTextColor(0xFF67E8F9.toInt())})
+            val heading=LinearLayout(this@MainActivity).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            heading.addView(TextView(this@MainActivity).apply{text="TINIMAX";textSize=23f;setTypeface(null,android.graphics.Typeface.BOLD);setTextColor(0xFF67E8F9.toInt())},LinearLayout.LayoutParams(0,-2,1f))
+            heading.addView(Button(this@MainActivity).apply{
+                text="🌐 "+UiLanguage.code(this@MainActivity).uppercase(java.util.Locale.ROOT)+" ▾"
+                tag="tinimax_language";contentDescription=loc("Language");isAllCaps=false;textSize=11f
+                setPadding(dp(5),0,dp(5),0);minWidth=0;minimumWidth=0;minHeight=0;minimumHeight=0
+                setTextColor(0xFF67E8F9.toInt());background=rounded(0xFF171F30.toInt(),0xFF29364A.toInt())
+                setOnClickListener{selectLanguage()}
+            },LinearLayout.LayoutParams(dp(66),dp(40)))
+            copy.addView(heading)
             copy.addView(TextView(this@MainActivity).apply{text=loc("Gördüklerin ve duydukların ruhunu etkiler.");textSize=12f;maxLines=2;setTextColor(0xFFE2E8F0.toInt())})
             addView(copy,LinearLayout.LayoutParams(0,-2,1f))
         }
@@ -340,6 +350,7 @@ class MainActivity : Activity() {
     }
     private fun rebuildTools(){
         if(!::toolsRow.isInitialized)return
+        if(settingsOpen){shortcutsDirty=true;return}
         toolsRow.removeAllViews()
         val horizontal=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;isFillViewport=false}
         val icons=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
@@ -362,9 +373,10 @@ class MainActivity : Activity() {
         else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,i->choices[i].select()}.show()
     }
     private var settingsOpen=false
+    private var shortcutsDirty=false
     private fun moreOptions(){
         if(settingsOpen)return
-        settingsOpen=true
+        settingsOpen=true;shortcutsDirty=false
         handler.removeCallbacks(hideLandscapeControls);landscapeHideArmed=false
         val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(8),dp(12),dp(8))}
         panel.addView(TextView(this).apply{text=loc("Shortcut hint");textSize=12f;setTextColor(0xFF94A3B8.toInt());setPadding(0,0,0,dp(8))})
@@ -376,14 +388,14 @@ class MainActivity : Activity() {
                 val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
                 val action=TextView(this).apply{text=tool.icon+"   "+tool.label;textSize=14f;setTextColor(if(selected(tool))0xFF67E8F9.toInt()else Color.WHITE);setPadding(dp(8),dp(12),dp(4),dp(12));isClickable=true;isFocusable=true;setOnClickListener{dialog?.dismiss();tool.action();handler.post{rebuildTools()}}}
                 row.addView(action,LinearLayout.LayoutParams(0,-2,1f))
-                row.addView(CheckBox(this).apply{isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();rebuildTools()}})
+                row.addView(CheckBox(this).apply{isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();shortcutsDirty=true}})
                 panel.addView(row)
             }
         }
         val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
         val popup=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
         dialog=popup
-        popup.setOnDismissListener{settingsOpen=false;armLandscapeHide()}
+        popup.setOnDismissListener{settingsOpen=false;if(shortcutsDirty){shortcutsDirty=false;handler.post{if(!isFinishing&&!isDestroyed)rebuildTools()}};armLandscapeHide()}
         popup.show()
         popup.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
     }
@@ -677,11 +689,13 @@ class MainActivity : Activity() {
     private fun subtitleOptions(){
         val service=playback?:return
         if(service.isPrivate()){toast(loc("Özel medya / Private media"));return}
-        AlertDialog.Builder(this).setTitle(loc("Altyazı / Subtitles")).setItems(arrayOf(loc("Altyazı dili / Track"),loc("Dosya aç / Open file"),loc("Klasörde eşleştir / Find in folder"),loc("Zaman kaydırma / Sync"),loc("Görünüm / Appearance"))){_,i->
+        if(service.active==null||audioOnly){toast(loc("Önce video seç / Select video"));return}
+        val choices=service.subtitleChoices()
+        val labels=arrayOf(loc("Altyazı dili / Track")+(if(choices.size>1)" ("+(choices.size-1)+")" else " · "+loc("No subtitle track")),loc("Add subtitle file"),loc("Klasörde eşleştir / Find in folder"),loc("Zaman kaydırma / Sync"),loc("Görünüm / Appearance"))
+        AlertDialog.Builder(this).setTitle(loc("Altyazı / Subtitles")).setItems(labels){_,i->
             when(i){
-                0->{val choices=service.subtitleChoices();AlertDialog.Builder(this).setTitle(loc("Subtitles")).setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}.show()}
-                1->{subtitleTarget=service.active;if(subtitleTarget==null){toast(loc("Önce video seç / Select video"));return@setItems}
-                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="*/*";addCategory(Intent.CATEGORY_OPENABLE);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)},13)}
+                0->chooseSubtitleTrack()
+                1->pickSubtitleFile()
                 2->{subtitleTarget=service.active;if(subtitleTarget==null){toast(loc("Önce video seç / Select video"));return@setItems}
                     val saved=subtitleFolder.getString("tree",null)
                     AlertDialog.Builder(this).setItems(if(saved!=null)arrayOf(loc("Kayıtlı klasör / Saved folder"),loc("Klasör seç / Choose folder")) else arrayOf(loc("Klasör seç / Choose folder"))){_,n->
@@ -692,6 +706,26 @@ class MainActivity : Activity() {
                 4->subtitleAppearance()
             }
         }.show()
+    }
+    private fun pickSubtitleFile(){
+        subtitleTarget=playback?.active?:return
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
+            type="*/*";addCategory(Intent.CATEGORY_OPENABLE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        },13)
+    }
+    private fun chooseSubtitleTrack(){
+        val service=playback?:return
+        val choices=service.subtitleChoices()
+        if(choices.size<=1){
+            AlertDialog.Builder(this).setTitle(loc("Subtitles")).setMessage(loc("No embedded subtitles. Add a local subtitle file."))
+                .setPositiveButton(loc("Add subtitle file")){_,_->pickSubtitleFile()}
+                .setNeutralButton(loc("Klasörde eşleştir / Find in folder")){_,_->
+                    subtitleTarget=service.active
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),14)
+                }.setNegativeButton(loc("Kapat / Close"),null).show()
+        }else AlertDialog.Builder(this).setTitle(loc("Subtitles")).setItems(choices.map{it.label}.toTypedArray()){_,n->choices[n].select()}
+            .setNeutralButton(loc("Add subtitle file")){_,_->pickSubtitleFile()}.show()
     }
     private fun subtitleResult(code:Int,uri:Uri){
         val target=subtitleTarget?:playback?.active?:return
