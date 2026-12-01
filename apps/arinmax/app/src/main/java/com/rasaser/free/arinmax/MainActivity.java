@@ -357,10 +357,11 @@ public final class MainActivity extends Activity {
         Map<String,List<UnifiedScan.Row>> groups=new TreeMap<>();
         for(UnifiedScan.Row row:unified.rows)groups.computeIfAbsent(row.folder,k->new ArrayList<>()).add(row);
         addResultTile(R.string.folder_groups,R.drawable.dash_folder,groups.size()+" · "+size(unified.bytes(unified.rows)),()->folderGroups(groups,0));
-        long appBytes=0,cacheBytes=0;int known=0,cacheKnown=0;
-        for(UnifiedScan.App app:unified.apps){if(app.bytes>=0){appBytes+=app.bytes;known++;}if(app.cache>=0){cacheBytes+=app.cache;cacheKnown++;}}
+        long appBytes=0;int known=0;Set<String> groupsSeen=new HashSet<>();
+        for(UnifiedScan.App app:unified.apps)if(app.bytes>=0&&groupsSeen.add(app.key)){appBytes+=app.bytes;known++;}
+        CacheReport.Totals caches=CacheReport.totals(unified.apps);
         addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->{cacheOnly=false;selectedApps.clear();appList(0);});
-        addResultTile(R.string.cache_label,R.drawable.dash_clean,cacheKnown>0?cacheKnown+" · "+size(cacheBytes):getString(R.string.unknown),()->{cacheOnly=true;selectedApps.clear();appList(0);});
+        addResultTile(R.string.cache_label,R.drawable.dash_clean,caches.known>0?size(caches.total):getString(R.string.unknown),()->{cacheOnly=true;selectedApps.clear();appList(0);});
         action(R.string.quick_clean,this::quickClean);
 
     }
