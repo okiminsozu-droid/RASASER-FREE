@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">تعذر جدولة الصيانة.</string>
     <string name="maint_warning" formatted="false">التخزين شبه ممتلئ</string>
     <string name="maint_done" formatted="false">اكتمل فحص الصيانة</string>
+    <string name="dash_clean" formatted="false">التنظيف والتخزين</string>
+    <string name="dash_media" formatted="false">تحسين الوسائط</string>
+    <string name="dash_device" formatted="false">الملفات والعناية بالجهاز</string>
+    <string name="dash_settings" formatted="false">الإعدادات والأذونات</string>
+    <string name="dash_required_ready" formatted="false">عناصر الإعداد المطلوبة جاهزة</string>
 </resources>

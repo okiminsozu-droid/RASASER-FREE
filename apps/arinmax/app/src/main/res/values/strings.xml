@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">The system could not schedule maintenance.</string>
     <string name="maint_warning" formatted="false">Storage is nearly full</string>
     <string name="maint_done" formatted="false">Maintenance check completed</string>
+    <string name="dash_clean" formatted="false">Cleaning and storage</string>
+    <string name="dash_media" formatted="false">Media optimization</string>
+    <string name="dash_device" formatted="false">Files and device care</string>
+    <string name="dash_settings" formatted="false">Settings and permissions</string>
+    <string name="dash_required_ready" formatted="false">Required setup items ready</string>
 </resources>

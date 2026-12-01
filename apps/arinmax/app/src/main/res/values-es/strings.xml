@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">El sistema no pudo programar el mantenimiento.</string>
     <string name="maint_warning" formatted="false">Almacenamiento casi lleno</string>
     <string name="maint_done" formatted="false">Revisión de mantenimiento completada</string>
+    <string name="dash_clean" formatted="false">Limpieza y almacenamiento</string>
+    <string name="dash_media" formatted="false">Optimización multimedia</string>
+    <string name="dash_device" formatted="false">Archivos y cuidado del dispositivo</string>
+    <string name="dash_settings" formatted="false">Ajustes y permisos</string>
+    <string name="dash_required_ready" formatted="false">Requisitos de configuración listos</string>
 </resources>

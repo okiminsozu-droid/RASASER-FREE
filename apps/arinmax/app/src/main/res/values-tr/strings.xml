@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">Sistem bakım zamanlamasını oluşturamadı.</string>
     <string name="maint_warning" formatted="false">Depolama dolmak üzere</string>
     <string name="maint_done" formatted="false">Bakım kontrolü tamamlandı</string>
+    <string name="dash_clean" formatted="false">Temizlik ve depolama</string>
+    <string name="dash_media" formatted="false">Medya optimizasyonu</string>
+    <string name="dash_device" formatted="false">Dosyalar ve cihaz bakımı</string>
+    <string name="dash_settings" formatted="false">Ayarlar ve izinler</string>
+    <string name="dash_required_ready" formatted="false">Hazır kurulum izinleri</string>
 </resources>

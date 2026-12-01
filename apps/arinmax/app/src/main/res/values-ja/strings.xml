@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">メンテナンスを予約できませんでした。</string>
     <string name="maint_warning" formatted="false">空き容量が少なくなっています</string>
     <string name="maint_done" formatted="false">メンテナンス確認が完了しました</string>
+    <string name="dash_clean" formatted="false">クリーンアップと容量</string>
+    <string name="dash_media" formatted="false">メディア最適化</string>
+    <string name="dash_device" formatted="false">ファイルと端末管理</string>
+    <string name="dash_settings" formatted="false">設定と権限</string>
+    <string name="dash_required_ready" formatted="false">必要な設定の完了数</string>
 </resources>

@@ -7,10 +7,10 @@ EN: Clean your device, renew its power.
 - Independent Android project: apps/arinmax/
 - Branch: feature/arinmax-device-care-v1
 - Package: com.rasaser.free.arinmax
-- Version 0.9.0 / code 9; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
+- Version 0.10.0 / code 10; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
 - First implementation: local permission setup, six resource locales, real filesystem statistics, MediaStore and local SAF folder inventory, read-only SHA-256 duplicate groups, battery/device details and last seven days of reported app usage.
 - 15-day trial from first launch of v0.2.0; basic media inventory, storage and device/battery data remain available. Duplicate detection, folder scans and usage reports require trial or owner premium. Existing shared RaSaSeR owner promotion uses explicit HTTPS activation only; no code/hash in source, no media transfer, no ads, no payment SDK. Activated premium works offline.
-- Logo currently a temporary vector; generated final artwork remains to be packaged. No assertion of production readiness.
+- Original generated logo and icon artwork incorporated as verified optimized WebP derivatives. No assertion of production readiness.
 - Build: gradle --project-dir apps/arinmax --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
 See PROJECT_PLAN.md, SECURITY.md and DEVELOPMENT.md.
@@ -28,3 +28,5 @@ Stage 7: local Media3 Transformer 1.8.0 export of supported single-track video/a
 Stage 8: local SAF file manager, name search, paginated inventory, verified copy, same-volume provider-supported move/rename, selected-file ZIP, explicit Android share chooser. Source and destination folder grants are user-selected; cloud providers excluded. No overwrite or copy-and-delete move fallback.
 
 Stage 9: opt-in local maintenance with Android JobScheduler, 1/7/30-day approximate intervals, optional notifications, configurable 80/90/95% storage thresholds and latest 30 aggregate reports. Premium expiry stops future automatic scans. No automatic file deletion.
+
+Stage 10: icon-based grouped native dashboard, real storage gauge, visible premium state, all existing module routes, adaptive launcher and six-locale permission progress. First full device-validation candidate; CI and runtime testing pending.

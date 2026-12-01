@@ -82,9 +82,8 @@ public final class MainActivity extends Activity {
             return insets;
         });scroll.requestApplyInsets();
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.arinmax_mark);mark.setContentDescription("ARINMAX");header.addView(mark,new LinearLayout.LayoutParams(dp(50),dp(50)));
-        TextView name=text("ARINMAX",24,GREEN);name.setTypeface(null,Typeface.BOLD);header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        Button lang=button("🌐 "+getResources().getConfiguration().getLocales().get(0).getLanguage().toUpperCase(Locale.ROOT)+" ▾",this::chooseLanguage);lang.setContentDescription(getString(R.string.language));header.addView(lang,new LinearLayout.LayoutParams(-2,-2));body.addView(header);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.arinmax_wordmark);mark.setScaleType(ImageView.ScaleType.FIT_START);mark.setContentDescription("ARINMAX");header.addView(mark,new LinearLayout.LayoutParams(0,dp(66),1));
+        Button lang=button(getResources().getConfiguration().getLocales().get(0).getLanguage().toUpperCase(Locale.ROOT)+" ▾",this::chooseLanguage);lang.setContentDescription(getString(R.string.language));header.addView(lang,new LinearLayout.LayoutParams(-2,-2));body.addView(header);
     }
     private void footer(){TextView t=text("RaSaSeR APPS & TECHNOLOGY",12,MUTED);t.setGravity(Gravity.CENTER);body.addView(t);}
     private void chooseLanguage(){
@@ -143,6 +142,8 @@ public final class MainActivity extends Activity {
     }
     private void showSetup(){
         advancedScreen=false;setup=true;screen();body.addView(text(getString(R.string.setup),23,GREEN));label(R.string.setup_info);
+        int ready=(fullMedia()?1:0)+(usageAllowed()?1:0)+(folderUri()!=null?1:0);
+        body.addView(text(getString(R.string.dash_required_ready)+": "+ready+" / 3",17,GREEN));
         permissionLine(R.string.media,fullMedia(),this::requestMedia);
         permissionLine(R.string.usage,usageAllowed(),this::usageSettings);
         permissionLine(R.string.folder,folderUri()!=null,this::pickFolder);
@@ -154,34 +155,77 @@ public final class MainActivity extends Activity {
         footer();
     }
     private void finishSetup(){prefs().edit().putBoolean("setup_done",true).apply();setup=false;home();}
+    private static class DashItem {
+        final int title,icon;final boolean premium;final Runnable run;
+        DashItem(int title,int icon,boolean premium,Runnable run){this.title=title;this.icon=icon;this.premium=premium;this.run=run;}
+    }
+    private DashItem tile(int title,int icon,boolean premium,Runnable run){return new DashItem(title,icon,premium,run);}
+    private void dashSection(int title,DashItem... tiles){
+        TextView heading=text(getString(title),17,GREEN);heading.setTypeface(null,Typeface.BOLD);heading.setPadding(0,dp(14),0,dp(6));body.addView(heading);
+        Configuration cfg=getResources().getConfiguration();
+        int columns=cfg.fontScale>1.25f?1:cfg.screenWidthDp>=600?4:cfg.screenWidthDp>=390&&cfg.fontScale<=1.1f?3:2;
+        boolean unlocked=PremiumAccess.allowed(this);
+        for(int from=0;from<tiles.length;from+=columns){
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.TOP);
+            for(int col=0;col<columns;col++){
+                int index=from+col;LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1f);p.setMargins(dp(3),dp(3),dp(3),dp(3));
+                if(index>=tiles.length){row.addView(new Space(this),p);continue;}
+                DashItem item=tiles[index];boolean locked=item.premium&&!unlocked;
+                String label=getString(item.title)+(locked?"  🔒":"");
+                Button v=button(label,()->{if(item.premium&&!PremiumAccess.allowed(this)){premiumDialog();return;}item.run.run();});
+                v.setMinHeight(dp(104));v.setMinimumWidth(0);v.setMinWidth(0);v.setGravity(Gravity.CENTER);
+                v.setTextSize(14);v.setSingleLine(false);v.setPadding(dp(6),dp(10),dp(6),dp(10));
+                android.graphics.drawable.Drawable drawable=getDrawable(item.icon);
+                if(drawable!=null){drawable.setBounds(0,0,dp(30),dp(30));v.setCompoundDrawables(null,drawable,null,null);v.setCompoundDrawablePadding(dp(8));}
+                v.setContentDescription(getString(item.title)+(locked?" · "+getString(R.string.trial_expired):""));
+                v.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3334d399),rounded(PANEL),null));
+                row.addView(v,p);
+            }
+            body.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        }
+    }
     private void home(){
-        advancedScreen=false;setup=false;screen();atHome=true;label(R.string.slogan);
-        StatFs fs=new StatFs(getFilesDir().getAbsolutePath());
-        body.addView(text(getString(R.string.storage),18,GREEN));
-        body.addView(text(getString(R.string.free)+": "+size(fs.getAvailableBytes())+" / "+getString(R.string.total)+": "+size(fs.getTotalBytes()),15,TEXT));
-        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(fs.getTotalBytes()>0?(int)(100.0*(fs.getTotalBytes()-fs.getAvailableBytes())/fs.getTotalBytes()):0);body.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
-        if(!fullMedia())label(R.string.partial);
-        action(R.string.scan,()->startScan(false,null));
-        premiumAction(R.string.clean_review,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);});
-        premiumAction(R.string.media_review,this::scanMediaReview);
-        premiumAction(R.string.photo_analysis,this::scanPhotos);
-        premiumAction(R.string.compress_photo,this::chooseCompressionPhoto);
-        premiumAction(R.string.compress_video,()->chooseAv(true));
-        premiumAction(R.string.compress_audio,()->chooseAv(false));
-        premiumAction(R.string.social_review,this::chooseSocialSource);
-        premiumAction(R.string.file_manager,this::chooseFileTree);
-        action(R.string.maintenance,this::maintenancePage);
-        action(R.string.recycle,this::scanTrash);
-        premiumAction(R.string.duplicates,()->{
-            if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
-            else startScan(true,null);
-        });
-        premiumAction(R.string.folder_scan,()->{Uri u=folderUri();if(u==null)pickFolder();else startScan(false,u);});
-        action(R.string.folder,this::pickFolder);action(R.string.device,this::device);
-        premiumAction(R.string.apps,this::apps);action(R.string.permissions,this::showSetup);
+        advancedScreen=false;setup=false;screen();atHome=true;
+        TextView slogan=text(getString(R.string.slogan),14,MUTED);slogan.setGravity(Gravity.CENTER);body.addView(slogan);
+        LinearLayout storage=new LinearLayout(this);storage.setOrientation(LinearLayout.VERTICAL);storage.setGravity(Gravity.CENTER);storage.setPadding(dp(14),dp(12),dp(14),dp(12));storage.setBackground(rounded(PANEL));
+        StatFs fs=new StatFs(getFilesDir().getAbsolutePath());long total=fs.getTotalBytes(),available=fs.getAvailableBytes();
+        int used=MaintenancePolicy.percent(total,available);
+        TextView heading=text(getString(R.string.storage),18,TEXT);heading.setTypeface(null,Typeface.BOLD);heading.setGravity(Gravity.CENTER);storage.addView(heading);
+        StorageGauge ring=new StorageGauge(this,used);storage.addView(ring,new LinearLayout.LayoutParams(dp(138),dp(138)));
+        TextView usage=text(getString(R.string.maint_used)+": "+(used<0?getString(R.string.unknown):used+"%"),14,MUTED);usage.setGravity(Gravity.CENTER);storage.addView(usage);
+        TextView values=text(getString(R.string.free)+": "+size(available)+"  /  "+getString(R.string.total)+": "+size(total),15,TEXT);values.setGravity(Gravity.CENTER);storage.addView(values);
+        body.addView(storage,new LinearLayout.LayoutParams(-1,-2));
         boolean owner=PremiumAccess.owner(this);int days=PremiumAccess.days(this);
-        body.addView(text(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),15,GREEN));
-        action(R.string.premium_settings,this::premiumDialog);label(R.string.offline);footer();
+        Button status=button(owner?getString(R.string.premium_active):days>0?getString(R.string.trial_remaining)+": "+days:getString(R.string.trial_expired),this::premiumDialog);
+        status.setTextColor(GREEN);status.setMinHeight(dp(48));
+        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);statusParams.topMargin=dp(10);body.addView(status,statusParams);
+        Button scan=button(getString(R.string.scan),()->startScan(false,null));scan.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),rounded(0xff14563f),null));scan.setTypeface(null,Typeface.BOLD);
+        LinearLayout.LayoutParams scanParams=new LinearLayout.LayoutParams(-1,-2);scanParams.topMargin=dp(8);body.addView(scan,scanParams);
+        if(!fullMedia())label(R.string.partial);
+        dashSection(R.string.dash_clean,
+            tile(R.string.clean_review,R.drawable.dash_clean,true,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);}),
+            tile(R.string.media_review,R.drawable.dash_media,true,this::scanMediaReview),
+            tile(R.string.duplicates,R.drawable.dash_duplicate,true,()->{
+                if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
+                else startScan(true,null);}),
+            tile(R.string.folder_scan,R.drawable.dash_folder,true,()->{Uri u=folderUri();if(u==null)pickFolder();else startScan(false,u);}),
+            tile(R.string.social_review,R.drawable.dash_social,true,this::chooseSocialSource),
+            tile(R.string.recycle,R.drawable.dash_trash,false,this::scanTrash));
+        dashSection(R.string.dash_media,
+            tile(R.string.photo_analysis,R.drawable.dash_media,true,this::scanPhotos),
+            tile(R.string.compress_photo,R.drawable.dash_photo,true,this::chooseCompressionPhoto),
+            tile(R.string.compress_video,R.drawable.dash_video,true,()->chooseAv(true)),
+            tile(R.string.compress_audio,R.drawable.dash_audio,true,()->chooseAv(false)));
+        dashSection(R.string.dash_device,
+            tile(R.string.file_manager,R.drawable.dash_files,true,this::chooseFileTree),
+            tile(R.string.device,R.drawable.dash_device,false,this::device),
+            tile(R.string.apps,R.drawable.dash_apps,true,this::apps),
+            tile(R.string.maintenance,R.drawable.dash_calendar,false,this::maintenancePage));
+        dashSection(R.string.dash_settings,
+            tile(R.string.permissions,R.drawable.dash_shield,false,this::showSetup),
+            tile(R.string.folder,R.drawable.dash_folder,false,this::pickFolder),
+            tile(R.string.premium_settings,R.drawable.dash_premium,false,this::premiumDialog));
+        label(R.string.offline);footer();
     }
     private void premiumAction(int res,Runnable f){
         boolean unlocked=PremiumAccess.allowed(this);

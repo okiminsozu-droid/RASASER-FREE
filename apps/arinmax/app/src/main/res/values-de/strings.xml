@@ -190,4 +190,9 @@
     <string name="maint_schedule_error" formatted="false">Das System konnte keine Wartung planen.</string>
     <string name="maint_warning" formatted="false">Speicher fast voll</string>
     <string name="maint_done" formatted="false">Wartungsprüfung abgeschlossen</string>
+    <string name="dash_clean" formatted="false">Bereinigung und Speicher</string>
+    <string name="dash_media" formatted="false">Medienoptimierung</string>
+    <string name="dash_device" formatted="false">Dateien und Gerätepflege</string>
+    <string name="dash_settings" formatted="false">Einstellungen und Berechtigungen</string>
+    <string name="dash_required_ready" formatted="false">Erforderliche Einrichtung bereit</string>
 </resources>
