@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">Eine Datei zum Verschieben auswählen.</string>
     <string name="permanent_confirm" formatted="false">Auswahl endgültig löschen?</string>
     <string name="delete_confirm" formatted="false">Ausgewählte Dateien löschen?</string>
-    <string name="bulk_scope" formatted="false">Android bestätigt geeignete Medien gruppenweise. Geschützte und nicht unterstützte Dateien werden übersprungen.</string>
+    <string name="bulk_scope" formatted="false">Android bestätigt geeignete Medien gruppenweise. Beschreibbare Dokumente werden vor Entfernung gesichert und geprüft. Geschützte Dateien können übersprungen werden.</string>
     <string name="bulk_approved" formatted="false">Systembestätigte Dateien</string>
     <string name="bulk_result" formatted="false">Vorgangsergebnis</string>
     <string name="bulk_busy" formatted="false">Aktuelle Bestätigung zuerst abschließen oder abbrechen.</string>
     <string name="own_cache_clean" formatted="false">ARINMAX-Temporärdateien bereinigen</string>
     <string name="own_cache_note" formatted="false">Nur alte temporäre ARINMAX-Ausgaben werden entfernt.</string>
     <string name="cache_removed" formatted="false">Entfernte temporäre Daten</string>
+    <string name="file_check_locations_short" formatted="false">Bei übersprungenen Vorgängen Quelle und Ziel prüfen.</string>
+    <string name="system_media_trash" formatted="false">Medienpapierkorb</string>
+    <string name="doc_recovery" formatted="false">Dokumentpapierkorb</string>
+    <string name="doc_trash_note" formatted="false">Sicherungskopien belegen Platz. Vor Wiederherstellung ARINMAX nicht deinstallieren oder App-Daten löschen.</string>
+    <string name="doc_prepared" formatted="false">Sicherung; Quellstatus unklar</string>
+    <string name="doc_restore_note" formatted="false">In den ursprünglichen beschreibbaren Ordner wiederherstellen. Kein Überschreiben.</string>
+    <string name="doc_purge_note" formatted="false">Diese Sicherungskopien werden endgültig entfernt.</string>
+    <string name="doc_completed" formatted="false">Abgeschlossen</string>
 </resources>

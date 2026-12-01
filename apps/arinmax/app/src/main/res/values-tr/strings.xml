@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">Taşımak için bir dosya seç.</string>
     <string name="permanent_confirm" formatted="false">Seçilenleri kalıcı olarak silmek istiyor musun?</string>
     <string name="delete_confirm" formatted="false">Seçilen dosyaları silmek istiyor musun?</string>
-    <string name="bulk_scope" formatted="false">Android uygun medyaları gruplar halinde onaylatır. Korumalı dosyalar ve desteklenmeyen belgeler atlanır.</string>
+    <string name="bulk_scope" formatted="false">Android uygun medyaları gruplar halinde onaylatır. Yazılabilir belgeler kaldırılmadan önce yedeklenir ve doğrulanır. Korumalı dosyalar atlanabilir.</string>
     <string name="bulk_approved" formatted="false">Sistem onaylı dosyalar</string>
     <string name="bulk_result" formatted="false">İşlem sonucu</string>
     <string name="bulk_busy" formatted="false">Önce mevcut onayı tamamla veya iptal et.</string>
     <string name="own_cache_clean" formatted="false">ARINMAX geçici dosyalarını temizle</string>
     <string name="own_cache_note" formatted="false">Yalnızca ARINMAX\'in eski geçici çıktı dosyaları kaldırılır.</string>
     <string name="cache_removed" formatted="false">Temizlenen geçici alan</string>
+    <string name="file_check_locations_short" formatted="false">Atlanan taşımalar için kaynak ve hedefi kontrol et.</string>
+    <string name="system_media_trash" formatted="false">Medya çöp kutusu</string>
+    <string name="doc_recovery" formatted="false">Belge çöp kutusu</string>
+    <string name="doc_trash_note" formatted="false">Kurtarma kopyaları yer kaplar. Gerekli belgeleri geri yüklemeden ARINMAX\'i kaldırma veya verilerini silme.</string>
+    <string name="doc_prepared" formatted="false">Kurtarma kopyası; kaynak durumu belirsiz</string>
+    <string name="doc_restore_note" formatted="false">Orijinal yazılabilir klasöre geri yükle. Üzerine yazılmaz.</string>
+    <string name="doc_purge_note" formatted="false">Bu kurtarma kopyaları kalıcı olarak kaldırılacak.</string>
+    <string name="doc_completed" formatted="false">Tamamlanan</string>
 </resources>

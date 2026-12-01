@@ -24,12 +24,13 @@ public final class MainActivity extends Activity {
     private static final int BG=0xff071914, PANEL=0xff102b24, GREEN=0xff34d399, TEXT=0xffe7f5ee, MUTED=0xffa8c7bd;
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private Future<?> job; private int generation=0;
+    private Future<?> job; private volatile int generation=0;
     private int setupStep=-1;private volatile int screenSerial=0;
     private UnifiedScan.Result unified;
     private final LinkedHashMap<Uri,UnifiedScan.Row> selectedRows=new LinkedHashMap<>();
     private List<UnifiedScan.Row> bulkQueue;
-    private int bulkMode,bulkOffset,bulkApproved,bulkSkipped,bulkCurrent;
+    private int bulkMode,bulkOffset,bulkApproved,bulkSkipped,bulkCurrent,bulkDocDone;
+    private final LinkedHashMap<String,DocumentTrash.Record> selectedDocs=new LinkedHashMap<>();
     private boolean bulkPending=false;
     private final ExecutorService thumbs=Executors.newSingleThreadExecutor();
     private boolean maintenanceScreen=false;
@@ -251,7 +252,7 @@ public final class MainActivity extends Activity {
         for(UnifiedScan.App app:unified.apps){if(app.bytes>=0){appBytes+=app.bytes;known++;}if(app.cache>=0)cacheBytes+=app.cache;}
         addResultTile(R.string.apps,R.drawable.dash_apps,unified.apps.size()+" · "+(known>0?size(appBytes):getString(R.string.unknown)),()->appList(0));
         action(R.string.quick_clean,this::quickClean);
-        action(R.string.recycle,this::scanUnifiedTrash);action(R.string.back,this::home);footer();
+        action(R.string.recycle,this::trashCenter);action(R.string.back,this::home);footer();
     }
     private void addResultTile(int title,int icon,String stats,Runnable run){
         Button v=button(getString(title)+"\n"+stats,run);android.graphics.drawable.Drawable d=getDrawable(icon);if(d!=null){d.setBounds(0,0,dp(28),dp(28));v.setCompoundDrawablesRelative(d,null,null,null);v.setCompoundDrawablePadding(dp(12));}
@@ -345,19 +346,76 @@ public final class MainActivity extends Activity {
         });
         if(page>0)action(R.string.prev_page,()->unifiedList(title,rows,page-1,trash,false));
         if(to<rows.size())action(R.string.next_page,()->unifiedList(title,rows,page+1,trash,false));
-        action(R.string.back,()->{if(unified!=null)unifiedSummary();else home();});footer();
+        action(R.string.back,()->{if(trash)trashCenter();else if(unified!=null)unifiedSummary();else home();});footer();
     }
     private void selectedFileAction(int op){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
         if(selectedRows.isEmpty()){toast(R.string.file_select);return;}
         List<LocalInventory.Item> items=new ArrayList<>();
         for(UnifiedScan.Row row:selectedRows.values()){
-            if(op==2&&row.media()){toast(R.string.move_folder_only);return;}
-            items.add(row.item);
+            if(op==2&&row.media()){if(row.localAlias==null){toast(R.string.move_folder_only);return;}items.add(row.localAlias);}
+            else items.add(row.item);
         }
-        if(op==2&&items.size()!=1){toast(R.string.move_one);return;}
+        if(op==2&&items.size()>100){toast(R.string.file_limits);return;}
         if(op==2){boolean writable=false;Uri tree=folderUri();for(UriPermission grant:getContentResolver().getPersistedUriPermissions())if(grant.isWritePermission()&&grant.getUri().equals(tree))writable=true;if(!writable){toast(R.string.move_folder_only);return;}}
         selectTarget(op,items);
+    }
+    private void trashCenter(){
+        advancedScreen=false;screen();body.addView(text(getString(R.string.recycle),22,GREEN));
+        action(R.string.system_media_trash,this::scanUnifiedTrash);
+        action(R.string.doc_recovery,this::scanDocTrash);
+        action(R.string.back,()->{if(unified!=null)unifiedSummary();else home();});footer();
+    }
+    private void scanDocTrash(){
+        advancedScreen=false;cancelJob();int token=generation;screen();label(R.string.scanning);
+        job=worker.submit(()->{try{
+            List<DocumentTrash.Record> records=DocumentTrash.list(this);
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()){selectedDocs.clear();docTrashPage(records,0);}});
+        }catch(Exception e){compressionError(token,R.string.error);}});
+    }
+    private void docTrashPage(List<DocumentTrash.Record> records,int page){
+        advancedScreen=false;screen();body.addView(text(getString(R.string.doc_recovery),22,GREEN));
+        label(R.string.doc_trash_note);
+        long bytes=0;for(DocumentTrash.Record r:records)bytes+=r.bytes;
+        body.addView(text(records.size()+" · "+size(bytes),16,TEXT));
+        CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!records.isEmpty()&&selectedDocs.size()==records.size());body.addView(all);
+        LinearLayout actions=new LinearLayout(this);
+        actions.addView(button("🗑 "+getString(R.string.delete_label),()->confirmDocAction(false)),new LinearLayout.LayoutParams(0,-2,1));
+        actions.addView(button("↶ "+getString(R.string.restore),()->confirmDocAction(true)),new LinearLayout.LayoutParams(0,-2,1));body.addView(actions);
+        List<CheckBox> checks=new ArrayList<>();int from=page*30,to=Math.min(records.size(),from+30);
+        for(int i=from;i<to;i++){
+            DocumentTrash.Record record=records.get(i);CheckBox check=new CheckBox(this);
+            check.setText(record.name+" · "+size(record.bytes)+("trashed".equals(record.state)?"":" · "+getString(R.string.doc_prepared)));
+            check.setChecked(selectedDocs.containsKey(record.id));
+            check.setOnCheckedChangeListener((v,on)->{if(on)selectedDocs.put(record.id,record);else selectedDocs.remove(record.id);});
+            checks.add(check);body.addView(check);
+        }
+        all.setOnCheckedChangeListener((v,on)->{selectedDocs.clear();if(on)for(DocumentTrash.Record record:records)selectedDocs.put(record.id,record);for(CheckBox check:checks)check.setChecked(on);});
+        if(page>0)action(R.string.prev_page,()->docTrashPage(records,page-1));
+        if(to<records.size())action(R.string.next_page,()->docTrashPage(records,page+1));
+        action(R.string.back,this::trashCenter);footer();
+    }
+    private void confirmDocAction(boolean restore){
+        if(selectedDocs.isEmpty()){toast(R.string.file_select);return;}
+        List<DocumentTrash.Record> records=new ArrayList<>(selectedDocs.values());
+        new AlertDialog.Builder(this).setTitle(restore?R.string.restore:R.string.permanent_confirm)
+          .setMessage(records.size()+" · "+getString(restore?R.string.doc_restore_note:R.string.doc_purge_note))
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
+            cancelJob();int token=generation;screen();label(R.string.file_working);
+            job=worker.submit(()->{
+                int done=0,failed=0;
+                for(DocumentTrash.Record record:records){
+                    if(Thread.currentThread().isInterrupted())break;
+                    try{if(restore)DocumentTrash.restore(this,record,()->Thread.currentThread().isInterrupted());else DocumentTrash.purge(this,record);done++;}
+                    catch(Exception e){failed++;}
+                }
+                final int completed=done,skipped=failed;
+                runOnUiThread(()->{if(token==generation&&!isDestroyed()){
+                    new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.doc_completed)+": "+completed+"\n"+getString(R.string.skipped)+": "+skipped)
+                      .setPositiveButton(android.R.string.ok,(di,wi)->scanDocTrash()).setCancelable(false).show();
+                }});
+            });
+          }).show();
     }
     private void scanUnifiedTrash(){
         if(Build.VERSION.SDK_INT<30){toast(R.string.trash_unsupported);return;}
@@ -369,14 +427,14 @@ public final class MainActivity extends Activity {
         }catch(Exception e){compressionError(token,R.string.error);}});
     }
     private void confirmBulk(int mode){
-        if(Build.VERSION.SDK_INT<30){toast(R.string.trash_unsupported);return;}
+        if(Build.VERSION.SDK_INT<30&&mode!=BulkMedia.TRASH){toast(R.string.trash_unsupported);return;}
         if(mode==BulkMedia.TRASH&&!PremiumAccess.allowed(this)){premiumDialog();return;}
         if(selectedRows.isEmpty()||bulkPending||bulkQueue!=null){toast(R.string.file_select);return;}
         List<UnifiedScan.Row> list=new ArrayList<>(selectedRows.values());
         new AlertDialog.Builder(this).setTitle(mode==BulkMedia.RESTORE?R.string.restore:mode==BulkMedia.PURGE?R.string.permanent_confirm:R.string.delete_confirm)
           .setMessage(list.size()+" · "+getString(R.string.bulk_scope))
           .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
-            bulkQueue=list;bulkMode=mode;bulkOffset=bulkApproved=bulkSkipped=0;nextBulk();
+            bulkQueue=list;bulkMode=mode;bulkOffset=bulkApproved=bulkSkipped=bulkDocDone=0;nextBulk();
           }).show();
     }
     private void nextBulk(){
@@ -387,10 +445,18 @@ public final class MainActivity extends Activity {
         bulkPending=true;
         worker.submit(()->{
             try{
-                BulkMedia.Prepared prepared=BulkMedia.prepare(this,chunk,mode,()->Thread.currentThread().isInterrupted());
+                List<UnifiedScan.Row> media=new ArrayList<>();int localDone=0,localSkipped=0;
+                for(UnifiedScan.Row row:chunk){
+                    if(row.media()){media.add(row);continue;}
+                    if(mode!=BulkMedia.TRASH||!PremiumAccess.allowed(this)){localSkipped++;continue;}
+                    try{if(DocumentTrash.trash(this,row.item,()->Thread.currentThread().isInterrupted()||token!=generation))localDone++;else localSkipped++;}
+                    catch(Exception e){localSkipped++;}
+                }
+                BulkMedia.Prepared prepared;if(media.isEmpty()||Build.VERSION.SDK_INT<30){prepared=new BulkMedia.Prepared();prepared.skipped=media.size();}else prepared=BulkMedia.prepare(this,media,mode,()->Thread.currentThread().isInterrupted());
+                final int docDone=localDone,docSkipped=localSkipped;
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing()||bulkQueue==null||token!=generation){bulkQueue=null;bulkPending=false;return;}
-                    bulkSkipped+=prepared.skipped;bulkCurrent=prepared.uris.size();
+                    bulkDocDone+=docDone;bulkSkipped+=prepared.skipped+docSkipped;bulkCurrent=prepared.uris.size();
                     if(bulkCurrent==0){bulkPending=false;nextBulk();return;}
                     if(mode==BulkMedia.TRASH&&!PremiumAccess.allowed(this)){bulkPending=false;finishBulk();return;}
                     try{PendingIntent request=BulkMedia.request(this,prepared.uris,mode);startIntentSenderForResult(request.getIntentSender(),51,null,0,0,0);}
@@ -400,8 +466,8 @@ public final class MainActivity extends Activity {
         });
     }
     private void finishBulk(){
-        int mode=bulkMode,approved=bulkApproved,skipped=bulkSkipped;bulkQueue=null;bulkPending=false;selectedRows.clear();
-        new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.skipped)+": "+skipped)
+        int mode=bulkMode,approved=bulkApproved,skipped=bulkSkipped,documents=bulkDocDone;bulkQueue=null;bulkPending=false;selectedRows.clear();
+        new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.doc_recovery)+": "+documents+"\n"+getString(R.string.skipped)+": "+skipped)
           .setPositiveButton(android.R.string.ok,(d,w)->{if(mode==BulkMedia.TRASH)scanUnified();else scanUnifiedTrash();}).setCancelable(false).show();
     }
     private void toolsPage(){
@@ -430,7 +496,7 @@ public final class MainActivity extends Activity {
                 else startScan(true,null);}),
             tile(R.string.folder_scan,R.drawable.dash_folder,true,()->{Uri u=folderUri();if(u==null)pickFolder();else startScan(false,u);}),
             tile(R.string.social_review,R.drawable.dash_social,true,this::chooseSocialSource),
-            tile(R.string.recycle,R.drawable.dash_trash,false,this::scanTrash));
+            tile(R.string.recycle,R.drawable.dash_trash,false,this::trashCenter));
         dashSection(R.string.dash_media,
             tile(R.string.photo_analysis,R.drawable.dash_media,true,this::scanPhotos),
             tile(R.string.compress_photo,R.drawable.dash_photo,true,this::chooseCompressionPhoto),
@@ -717,7 +783,7 @@ public final class MainActivity extends Activity {
         if(req==41){fileTree=uri;fileWritable=write;scanFileTree();return;}
         if(!write||files==null||files.isEmpty()){toast(R.string.file_write_needed);return;}
         if(op==2){
-            new AlertDialog.Builder(this).setTitle(R.string.file_move).setMessage(files.get(0).name+"\n\n"+getString(R.string.file_move_info))
+            new AlertDialog.Builder(this).setTitle(R.string.file_move).setMessage(files.size()+" · "+getString(R.string.file_move_info))
               .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.file_move,(d,w)->runFileOperation(op,files,uri,null)).show();
         }else runFileOperation(op,files,uri,null);
     }
@@ -829,7 +895,7 @@ public final class MainActivity extends Activity {
                 String output;
                 switch(op){
                     case 1:output=LocalFileManager.copy(this,items.get(0),target,stop);break;
-                    case 2:output=LocalFileManager.move(this,items.get(0),target,stop);break;
+                    case 2:{int done=0,failed=0;for(LocalInventory.Item item:items){if(stop.getAsBoolean()||!PremiumAccess.allowed(this))break;try{LocalFileManager.move(this,item,target,stop);done++;}catch(CancellationException e){break;}catch(Exception e){failed++;}}output=getString(R.string.doc_completed)+": "+done+" / "+items.size()+" · "+getString(R.string.skipped)+": "+failed;break;}
                     case 3:output=LocalFileManager.zip(this,items,target,stop);break;
                     case 4:output=LocalFileManager.rename(this,items.get(0),rename,stop);break;
                     default:throw new IllegalArgumentException();
@@ -837,8 +903,8 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(token!=generation||isDestroyed()||isFinishing())return;
                     screen();body.addView(text(getString(R.string.file_done),22,GREEN));body.addView(text(output,16,TEXT));
-                    label(op==1||op==3?R.string.file_original_kept:R.string.file_provider_changed);
-                    action(R.string.file_manager,this::scanFileTree);action(R.string.back,this::home);footer();
+                    label(op==1||op==3?R.string.file_original_kept:op==2?R.string.file_check_locations_short:R.string.file_provider_changed);
+                    action(R.string.file_manager,this::scanFileTree);action(R.string.scan_all,this::scanUnified);action(R.string.back,this::home);footer();
                 });
             }catch(CancellationException ignored){compressionError(token,R.string.cancelled);}
             catch(LocalFileManager.Conflict e){compressionError(token,R.string.file_conflict);}

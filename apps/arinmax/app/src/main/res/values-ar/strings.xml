@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">اختر ملفاً واحداً للنقل.</string>
     <string name="permanent_confirm" formatted="false">حذف المحدد نهائياً؟</string>
     <string name="delete_confirm" formatted="false">حذف الملفات المحددة؟</string>
-    <string name="bulk_scope" formatted="false">يؤكد أندرويد الوسائط المؤهلة على دفعات. تُتخطى الملفات المحمية والمستندات غير المدعومة.</string>
+    <string name="bulk_scope" formatted="false">يؤكد أندرويد الوسائط على دفعات. تُنسخ المستندات القابلة للكتابة وتُتحقق قبل إزالتها. قد تتخطى العناصر المحمية.</string>
     <string name="bulk_approved" formatted="false">ملفات وافق عليها النظام</string>
     <string name="bulk_result" formatted="false">نتيجة العملية</string>
     <string name="bulk_busy" formatted="false">أكمل التأكيد الحالي أو ألغِه أولاً.</string>
     <string name="own_cache_clean" formatted="false">تنظيف ملفات ARINMAX المؤقتة</string>
     <string name="own_cache_note" formatted="false">تُحذف فقط مخرجات ARINMAX المؤقتة القديمة.</string>
     <string name="cache_removed" formatted="false">المساحة المؤقتة المحذوفة</string>
+    <string name="file_check_locations_short" formatted="false">افحص المصدر والوجهة للملفات المتخطاة.</string>
+    <string name="system_media_trash" formatted="false">سلة الوسائط</string>
+    <string name="doc_recovery" formatted="false">سلة المستندات</string>
+    <string name="doc_trash_note" formatted="false">تشغل نسخ الاسترداد مساحة. لا تحذف التطبيق أو بياناته قبل استعادة المستندات المطلوبة.</string>
+    <string name="doc_prepared" formatted="false">نسخة استرداد؛ حالة المصدر غير مؤكدة</string>
+    <string name="doc_restore_note" formatted="false">استعادة إلى المجلد الأصلي القابل للكتابة دون استبدال.</string>
+    <string name="doc_purge_note" formatted="false">ستحذف نسخ الاسترداد هذه نهائياً.</string>
+    <string name="doc_completed" formatted="false">مكتمل</string>
 </resources>

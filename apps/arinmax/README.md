@@ -32,3 +32,5 @@ Stage 9: opt-in local maintenance with Android JobScheduler, 1/7/30-day approxim
 Stage 10: icon-based grouped native dashboard, real storage gauge, visible premium state, all existing module routes, adaptive launcher and six-locale permission progress. First full device-validation candidate; CI and runtime testing pending.
 
 Stage 11: single scan dashboard and tools/settings route, guided permission sequence, unified accessible file and visible app inventory, counts/known sizes, file thumbnails, paginated selection, OS-confirmed media trash/restore/purge, verified ZIP and authorized SAF single-file move, system storage and own stale-export cleanup. Protected caches and inaccessible documents are not directly deleted.
+
+Stage 12: writable local document recovery with durable verified backups before source deletion, separate document and media trash within one center, select-all restore/purge, and same-volume provider move for up to 100 selected files when authorized. Recovery files use storage until permanent purge; app data removal destroys app-private recovery copies.

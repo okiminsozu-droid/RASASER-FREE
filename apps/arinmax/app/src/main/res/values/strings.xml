@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">Select one file to move.</string>
     <string name="permanent_confirm" formatted="false">Permanently delete selected files?</string>
     <string name="delete_confirm" formatted="false">Delete selected files?</string>
-    <string name="bulk_scope" formatted="false">Android confirms eligible media in groups. Protected files and unsupported documents are skipped.</string>
+    <string name="bulk_scope" formatted="false">Android confirms eligible media in groups. Writable documents are backed up and verified before removal. Protected items may be skipped.</string>
     <string name="bulk_approved" formatted="false">System-approved items</string>
     <string name="bulk_result" formatted="false">Operation result</string>
     <string name="bulk_busy" formatted="false">Finish or cancel the active confirmation first.</string>
     <string name="own_cache_clean" formatted="false">Clean ARINMAX temporary files</string>
     <string name="own_cache_note" formatted="false">Only stale temporary exports created by ARINMAX are removed.</string>
     <string name="cache_removed" formatted="false">Temporary bytes removed</string>
+    <string name="file_check_locations_short" formatted="false">Check the source and destination before retrying skipped moves.</string>
+    <string name="system_media_trash" formatted="false">Media recycle bin</string>
+    <string name="doc_recovery" formatted="false">Document recovery</string>
+    <string name="doc_trash_note" formatted="false">Local recovery copies use space. Do not uninstall ARINMAX or clear its data before restoring needed documents.</string>
+    <string name="doc_prepared" formatted="false">Recovery copy; source state uncertain</string>
+    <string name="doc_restore_note" formatted="false">Restore to the original writable folder. Existing files are not overwritten.</string>
+    <string name="doc_purge_note" formatted="false">These recovery copies will be permanently removed.</string>
+    <string name="doc_completed" formatted="false">Completed</string>
 </resources>

@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 final class UnifiedScan {
  enum Kind { IMAGE, VIDEO, AUDIO, DOCUMENT, OTHER }
  static final class Row {
-  final LocalInventory.Item item;final String folder;final Kind kind;final long modified;
+  final LocalInventory.Item item;final String folder;final Kind kind;final long modified;LocalInventory.Item localAlias;
   Row(LocalInventory.Item i,String f,long m){item=i;folder=f;modified=m;kind=kind(i.mime,i.name);}
   boolean media(){return "media".equals(item.uri.getAuthority());}
  }
@@ -30,7 +30,7 @@ final class UnifiedScan {
   long bytes(Collection<Row> list){long n=0;for(Row r:list)if(r.item.bytes>=0&&Long.MAX_VALUE-n>=r.item.bytes)n+=r.item.bytes;return n;}
  }
  static Result scan(Context c,Uri tree,boolean usage,BooleanSupplier stop){
-  Result r=new Result();Set<String> paths=new HashSet<>();Set<Uri> seen=new HashSet<>();
+  Result r=new Result();Map<String,Row> paths=new HashMap<>();Set<Uri> seen=new HashSet<>();
   Set<String> volumes=Build.VERSION.SDK_INT>=29?MediaStore.getExternalVolumeNames(c):Collections.singleton("external");
   for(String volume:volumes){
    Uri[] collections={MediaStore.Images.Media.getContentUri(volume),MediaStore.Video.Media.getContentUri(volume),MediaStore.Audio.Media.getContentUri(volume)};
@@ -46,8 +46,9 @@ final class UnifiedScan {
       if(Build.VERSION.SDK_INT<29&&path!=null){int slash=path.lastIndexOf('/');path=slash<0?"":path.substring(0,slash+1);}
       String vol=volume.equals("external_primary")?"primary":volume;
       String folder=vol+":"+(path==null?"":path);
-      if(Build.VERSION.SDK_INT>=29&&path!=null&&name!=null)paths.add((folder+name).toLowerCase(Locale.ROOT));
-      r.rows.add(new Row(new LocalInventory.Item(u,name,q.getString(2),q.isNull(3)?-1:q.getLong(3)),folder,q.isNull(5)?-1:q.getLong(5)));
+      Row row=new Row(new LocalInventory.Item(u,name,q.getString(2),q.isNull(3)?-1:q.getLong(3)),folder,q.isNull(5)?-1:q.getLong(5));
+      if(Build.VERSION.SDK_INT>=29&&path!=null&&name!=null)paths.put(folder+name,row);
+      r.rows.add(row);
      }
     }catch(CancellationException e){throw e;}catch(Exception e){r.skipped++;}
    }
@@ -58,7 +59,7 @@ final class UnifiedScan {
     for(LocalInventory.Item item:local.items){
      LocalInventory.check(stop);if(r.rows.size()>=LocalInventory.LIMIT){r.partial=true;break;}
      String id=DocumentsContract.getDocumentId(item.uri);Kind k=kind(item.mime,item.name);
-     if(paths.contains(id.toLowerCase(Locale.ROOT)))continue;
+     Row matched=paths.get(id);if(matched!=null){if(matched.item.bytes==item.bytes&&matched.item.name.equals(item.name))matched.localAlias=item;continue;}
      // On older Android the same media may lack a reliable cross-provider path; keep the sources disjoint.
      if(Build.VERSION.SDK_INT<29&&(k==Kind.IMAGE||k==Kind.VIDEO||k==Kind.AUDIO))continue;
      if(!seen.add(item.uri))continue;

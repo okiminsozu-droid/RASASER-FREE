@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">Selecciona un archivo para mover.</string>
     <string name="permanent_confirm" formatted="false">¿Eliminar definitivamente la selección?</string>
     <string name="delete_confirm" formatted="false">¿Eliminar archivos seleccionados?</string>
-    <string name="bulk_scope" formatted="false">Android confirma medios compatibles por grupos. Se omiten archivos protegidos y documentos no compatibles.</string>
+    <string name="bulk_scope" formatted="false">Android confirma medios por grupos. Los documentos escribibles se respaldan y verifican antes de quitarse. Se pueden omitir elementos protegidos.</string>
     <string name="bulk_approved" formatted="false">Archivos aprobados por el sistema</string>
     <string name="bulk_result" formatted="false">Resultado</string>
     <string name="bulk_busy" formatted="false">Termina o cancela la confirmación activa.</string>
     <string name="own_cache_clean" formatted="false">Limpiar temporales de ARINMAX</string>
     <string name="own_cache_note" formatted="false">Solo se eliminan exportaciones temporales antiguas de ARINMAX.</string>
     <string name="cache_removed" formatted="false">Espacio temporal eliminado</string>
+    <string name="file_check_locations_short" formatted="false">Comprueba origen y destino de los movimientos omitidos.</string>
+    <string name="system_media_trash" formatted="false">Papelera multimedia</string>
+    <string name="doc_recovery" formatted="false">Papelera de documentos</string>
+    <string name="doc_trash_note" formatted="false">Las copias ocupan espacio. No desinstales ARINMAX ni borres sus datos antes de restaurar.</string>
+    <string name="doc_prepared" formatted="false">Copia de recuperación; origen incierto</string>
+    <string name="doc_restore_note" formatted="false">Restaura en la carpeta original escribible. Sin sobrescribir.</string>
+    <string name="doc_purge_note" formatted="false">Estas copias de recuperación se eliminarán definitivamente.</string>
+    <string name="doc_completed" formatted="false">Completados</string>
 </resources>

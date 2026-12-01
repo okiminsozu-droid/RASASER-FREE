@@ -210,11 +210,19 @@
     <string name="move_one" formatted="false">移動するファイルを1つ選択。</string>
     <string name="permanent_confirm" formatted="false">選択したファイルを完全に削除しますか？</string>
     <string name="delete_confirm" formatted="false">選択したファイルを削除しますか？</string>
-    <string name="bulk_scope" formatted="false">対応メディアをAndroidでグループごとに確認します。保護ファイルと非対応文書は除外します。</string>
+    <string name="bulk_scope" formatted="false">Androidがメディアをグループごとに確認します。書き込み可能な文書はバックアップと検証後に除去します。保護項目はスキップされる場合があります。</string>
     <string name="bulk_approved" formatted="false">システム承認済みファイル</string>
     <string name="bulk_result" formatted="false">処理結果</string>
     <string name="bulk_busy" formatted="false">現在の確認を完了または中止してください。</string>
     <string name="own_cache_clean" formatted="false">ARINMAX一時ファイルを削除</string>
     <string name="own_cache_note" formatted="false">ARINMAXが作成した古い一時出力のみ削除します。</string>
     <string name="cache_removed" formatted="false">削除した一時データ</string>
+    <string name="file_check_locations_short" formatted="false">スキップされた移動は元と保存先を確認してください。</string>
+    <string name="system_media_trash" formatted="false">メディアごみ箱</string>
+    <string name="doc_recovery" formatted="false">文書ごみ箱</string>
+    <string name="doc_trash_note" formatted="false">復元用コピーは容量を使います。必要な文書を復元する前にアプリやデータを削除しないでください。</string>
+    <string name="doc_prepared" formatted="false">復元用コピー・元ファイル状態未確認</string>
+    <string name="doc_restore_note" formatted="false">元の書き込み可能なフォルダに復元します。上書きしません。</string>
+    <string name="doc_purge_note" formatted="false">これらの復元用コピーを完全に削除します。</string>
+    <string name="doc_completed" formatted="false">完了</string>
 </resources>
