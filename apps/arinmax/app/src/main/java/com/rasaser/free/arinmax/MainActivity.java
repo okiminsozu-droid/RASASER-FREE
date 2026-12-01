@@ -234,7 +234,7 @@ public final class MainActivity extends Activity {
             body.addView(text((granted[i]?"✓  ":"○  ")+getString(labels[i]),15,granted[i]?GREEN:TEXT));
         }
         action(R.string.one_permission,()->{if(setupStep<0){setupStep=0;continueSetup();}});
-        action(fullMedia()&&usageAllowed()&&folderUri()!=null?R.string.begin:R.string.limited_start,this::finishSetup);
+        action(fullMedia()&&usageAllowed()&&storageReady()?R.string.begin:R.string.limited_start,this::finishSetup);
         footer();
     }
     private void finishSetup(){prefs().edit().putBoolean("setup_done",true).apply();setup=false;home();}
@@ -303,6 +303,7 @@ public final class MainActivity extends Activity {
         LinearLayout storage=new LinearLayout(this);storage.setGravity(Gravity.CENTER_VERTICAL);storage.setPadding(dp(12),dp(10),dp(12),dp(10));storage.setBackground(raised(false));storage.setElevation(dp(4));
         StorageGauge ring=new StorageGauge(this,MaintenancePolicy.percent(total,free));storage.addView(ring,new LinearLayout.LayoutParams(dp(94),dp(94)));
         LinearLayout details=new LinearLayout(this);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(10),0,0,0);details.addView(text(getString(R.string.storage),18,TEXT));details.addView(text(getString(R.string.free)+": "+size(free),15,GREEN));details.addView(text(getString(R.string.total)+": "+size(total),14,MUTED));storage.addView(details,new LinearLayout.LayoutParams(0,-2,1));body.addView(storage);
+        Button clean=button(getString(R.string.quick_clean),this::quickClean);clean.setMinHeight(dp(64));clean.setBackground(raised(true));body.addView(clean,new LinearLayout.LayoutParams(-1,-2));
         Map<String,String> mounted=removableVolumes();
         LinearLayout sources=new LinearLayout(this);sources.setGravity(Gravity.TOP);
         sourceCard(sources,R.string.source_phone,R.drawable.dash_device,phoneSource,()->{phoneSource=!phoneSource;saveSources();home();});
@@ -311,7 +312,6 @@ public final class MainActivity extends Activity {
         body.addView(sources);
         if(usbSource&&mounted.containsKey(usbId))body.addView(text(getString(R.string.source_usb)+": "+mounted.get(usbId),12,MUTED));
         if(sdSource&&mounted.containsKey(sdId))body.addView(text(getString(R.string.source_sd)+": "+mounted.get(sdId),12,MUTED));
-        Button clean=button(getString(R.string.quick_clean),this::quickClean);clean.setMinHeight(dp(64));clean.setBackground(raised(true));body.addView(clean,new LinearLayout.LayoutParams(-1,-2));
         Button scan=button(getString(R.string.scan_all),this::scanUnified);scan.setMinHeight(dp(56));scan.setBackground(raised(true));body.addView(scan,new LinearLayout.LayoutParams(-1,-2));
         resultGridRow=null;resultGridCount=0;
         if(unified!=null)renderResults();else renderEmptyResults();
@@ -421,7 +421,7 @@ public final class MainActivity extends Activity {
     private void confirmSystemCaches(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
         if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
-        if(Build.VERSION.SDK_INT<30){confirmOwnCache();return;}
+        if(Build.VERSION.SDK_INT<30){runLocalQuickClean();return;}
         if(!SharedStorage.allowed()){
             try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())),16);}
             catch(Exception ex){try{startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),16);}catch(Exception ignored){toast(R.string.cache_grant_needed);}}
@@ -433,7 +433,9 @@ public final class MainActivity extends Activity {
             try{
                 List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
                 runOnUiThread(()->{
-                    if(token!=generation||isDestroyed()||isFinishing()||!PremiumAccess.allowed(this)||!SharedStorage.allowed()){cacheBusy=false;return;}
+                    if(token!=generation||isDestroyed()||isFinishing()){cacheBusy=false;return;}
+                    if(!PremiumAccess.allowed(this)){cacheBusy=false;home();toast(R.string.trial_expired);return;}
+                    if(!SharedStorage.allowed()){cacheBusy=false;runLocalQuickClean();return;}
                     beforeCache=before;
                     try{startActivityForResult(new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE),15);}
                     catch(Exception ex){cacheBusy=false;runLocalQuickClean();}
@@ -484,7 +486,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     cacheBusy=false;if(token!=generation||isDestroyed()||isFinishing())return;
                     unified=null;home();
-                    Toast.makeText(this,getString(result.partial?R.string.widget_clean_partial:R.string.cache_local_result)+" · "+size(result.bytes),Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,getString(result.partial?R.string.widget_clean_partial:R.string.cache_removed)+": "+size(result.bytes),Toast.LENGTH_LONG).show();
                 });
             }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()&&!isFinishing()){home();toast(R.string.error);}});}
         });
@@ -514,18 +516,6 @@ public final class MainActivity extends Activity {
                         .setPositiveButton(android.R.string.ok,(di,wi)->scanUnified()).setCancelable(false).show();
                   });
               });
-          }).show();
-    }
-    private void confirmOwnCache(){
-        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
-        new AlertDialog.Builder(this).setTitle(R.string.delete_confirm).setMessage(R.string.own_cache_note).setNegativeButton(R.string.cancel,null)
-          .setPositiveButton(android.R.string.ok,(d,w)->{
-            if(!PremiumAccess.allowed(this))return;
-            int token=generation;worker.submit(()->{
-                List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
-                long freed=WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
-                final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed()){beforeCache=before;Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();refreshCacheResult(true,false);}});
-            });
           }).show();
     }
     private void unifiedList(String title,List<UnifiedScan.Row> rows,int page,boolean trash,boolean reset){
