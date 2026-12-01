@@ -373,6 +373,7 @@ class MainActivity : Activity() {
         else AlertDialog.Builder(this).setTitle(loc("Audio track")).setItems(choices.map{it.label}.toTypedArray()){_,i->choices[i].select()}.show()
     }
     private var settingsOpen=false
+    private var settingsDialog:AlertDialog?=null
     private var shortcutsDirty=false
     private fun moreOptions(){
         if(settingsOpen)return
@@ -388,14 +389,14 @@ class MainActivity : Activity() {
                 val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
                 val action=TextView(this).apply{text=tool.icon+"   "+tool.label;textSize=14f;setTextColor(if(selected(tool))0xFF67E8F9.toInt()else Color.WHITE);setPadding(dp(8),dp(12),dp(4),dp(12));isClickable=true;isFocusable=true;setOnClickListener{dialog?.dismiss();tool.action();handler.post{rebuildTools()}}}
                 row.addView(action,LinearLayout.LayoutParams(0,-2,1f))
-                row.addView(CheckBox(this).apply{isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();shortcutsDirty=true}})
+                row.addView(CheckBox(this).apply{tag="shortcut_"+tool.id;isChecked=shown(tool);contentDescription=loc("Shortcut hint")+" "+tool.label;setOnCheckedChangeListener{_,value->uiPrefs.edit().putBoolean("shortcut_"+tool.id,value).apply();shortcutsDirty=true}})
                 panel.addView(row)
             }
         }
         val scroll=ScrollView(this).apply{addView(panel);isFillViewport=false}
         val popup=AlertDialog.Builder(this).setTitle("⚙ "+loc("Settings")).setView(scroll).setPositiveButton(loc("Kapat / Close"),null).create()
-        dialog=popup
-        popup.setOnDismissListener{settingsOpen=false;if(shortcutsDirty){shortcutsDirty=false;handler.post{if(!isFinishing&&!isDestroyed)rebuildTools()}};armLandscapeHide()}
+        dialog=popup;settingsDialog=popup
+        popup.setOnDismissListener{settingsDialog=null;settingsOpen=false;if(shortcutsDirty){shortcutsDirty=false;handler.post{if(!isFinishing&&!isDestroyed)rebuildTools()}};armLandscapeHide()}
         popup.show()
         popup.window?.setBackgroundDrawable(rounded(0xFF101827.toInt(),0xFF29364A.toInt(),18))
     }
