@@ -204,6 +204,7 @@ class MainActivity : Activity() {
         controls.addView(sleepRow)
         val fileRow=LinearLayout(this)
         button(fileRow,"Dosya işlemleri / File actions"){active?.let{fileManager.menu(it)}?:toast("Önce medya seç / Select media")}
+        button(fileRow,"Widget"){widgetTheme()}
         controls.addView(fileRow)
         root.addView(controls)
         root.addView(TextView(this).apply { text="RaSaSeR APPS & TECHNOLOGY"; gravity=17; setTextColor(Color.LTGRAY) })
@@ -670,6 +671,12 @@ class MainActivity : Activity() {
         }})
         apply()
         AlertDialog.Builder(this).setTitle("TINIMAX • Equalizer").setView(scroll).setPositiveButton("Tamam / OK"){_,_->apply()}.show()
+    }
+    private fun widgetTheme(){
+        AlertDialog.Builder(this).setTitle("Widget tema / Theme")
+            .setSingleChoiceItems(arrayOf("Siyah / Black","Neon","Şeffaf / Transparent"),WidgetState.theme(this)){dialog,index->
+                WidgetState.setTheme(this,index);dialog.dismiss()
+            }.setNegativeButton("Kapat / Close",null).show()
     }
     private fun selectSleep(){
         val minutes=intArrayOf(0,5,10,15,30,45,60,90,120)
