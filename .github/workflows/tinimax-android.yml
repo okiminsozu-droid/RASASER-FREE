@@ -1,0 +1,104 @@
+name: TINIMAX Android
+on:
+  push:
+    branches: [feature/tinimax-media-player-v1]
+    paths: ['apps/tinimax/**', '.github/workflows/tinimax-android.yml']
+  pull_request:
+    branches: [main]
+    paths: ['apps/tinimax/**', '.github/workflows/tinimax-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tinimax-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/tinimax
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - name: Verify Android SDK
+        run: test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+      - name: Build debug
+        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Verify packaged native engines and alignment
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/.*vlc.*\.so'
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$APK" | grep -q "lib/$abi/libvlc.so" || exit 1
+          done
+          python3 ci/check_native.py "$APK"
+          python3 ci/apk_inventory.py "$APK" | tee app/build/outputs/apk/debug/apk-inventory.json
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > app/build/outputs/apk/debug/apk-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" > /tmp/tinimax-permissions.txt
+          grep -q android.permission.INTERNET /tmp/tinimax-permissions.txt # explicit owner-code activation exception
+          if grep -q android.permission.RECORD_AUDIO /tmp/tinimax-permissions.txt; then cat /tmp/tinimax-permissions.txt; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TINIMAX-debug
+          path: |
+            apps/tinimax/app/build/outputs/apk/debug/app-debug.apk
+            apps/tinimax/app/build/outputs/apk/debug/apk-inventory.json
+            apps/tinimax/app/build/outputs/apk/debug/apk-badging.txt
+          if-no-files-found: error
+  runtime-smoke:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - name: Generate synthetic local media
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          cd apps/tinimax
+          bash ci/generate_media_fixtures.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run offline Android instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: apps/tinimax
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TINIMAX-runtime-test-results
+          path: |
+            apps/tinimax/app/build/outputs/androidTest-results/
+            apps/tinimax/app/build/reports/androidTests/
+          if-no-files-found: warn

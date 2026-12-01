@@ -1,0 +1,7 @@
+<resources>
+    <style name="TinimaxLaunchTheme" parent="TinimaxTheme">
+        <item name="android:windowSplashScreenBackground">#090B12</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/tinimax_adaptive</item>
+        <item name="android:windowSplashScreenAnimationDuration">200</item>
+    </style>
+</resources>

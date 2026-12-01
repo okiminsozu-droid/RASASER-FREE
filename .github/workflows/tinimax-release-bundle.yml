@@ -1,0 +1,55 @@
+name: TINIMAX release bundle
+on:
+  push:
+    branches: [feature/tinimax-media-player-v1]
+    paths: ['.github/workflows/tinimax-release-bundle.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/tinimax-release-bundle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/tinimax
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73cf72b61c2b08a92d18654246d9fa5f6f75158c
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - name: Build frozen release bundle
+        run: gradle --no-daemon :app:bundleRelease :app:testReleaseUnitTest
+      - name: Validate release bundle
+        run: |
+          set -euo pipefail
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          curl -fLsS --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o /tmp/bundletool.jar
+          java -jar /tmp/bundletool.jar validate --bundle="$AAB"
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$AAB" --module=base > app/build/outputs/bundle/release/manifest.xml
+          java -jar /tmp/bundletool.jar dump config --bundle="$AAB" > app/build/outputs/bundle/release/bundle-config.txt
+          grep 'com.rasaser.free.tinimax' app/build/outputs/bundle/release/manifest.xml
+          sha256sum "$AAB" > app/build/outputs/bundle/release/sha256.txt
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$AAB" | grep -F "base/lib/$abi/libvlc.so"
+          done
+          git rev-parse HEAD > app/build/outputs/bundle/release/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TINIMAX-v0.15.0-unsigned-release
+          path: apps/tinimax/app/build/outputs/bundle/release/
+          if-no-files-found: error
