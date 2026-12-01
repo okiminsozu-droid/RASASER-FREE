@@ -129,6 +129,17 @@
 - APK inventory reports SHA-256, size per ABI, native libraries, signature verification and badging. No release signature or measured battery/RAM improvement claimed.
 - See TEST_MATRIX.md for remaining physical, format, security, performance and license gates.
 
+## 0.12.0 CI result
+- Debug build, unit tests, native checks and APK inventory succeeded in run 187 (46580384493).
+- Android runtime smoke job failed: Media3 sample.mp4 did not advance on emulator and VLC software tone.flac resume failed. Do not mark these passed. Device screenshots supplied for v0.11 show actual MP4 playback in portrait and MP3 progress, not complete codec compatibility.
+
+## 0.13.0 — device-feedback UI fixes
+- Landscape video occupies the available root area; controls are reparented into a bottom overlay, rather than reducing the measured video height. Responsive decision based on actual measured root dimensions and configuration-change callback. Tap video to show/hide overlay, with 4-second timeout during active video. Portrait retains fit mode and unobstructed weighted video area. No default stretching/cropping added.
+- One gear menu: music, video and general sections; checkboxes persist icon visibility; label taps perform existing actions. Context-sensitive horizontally scrollable quick icon strip; defaults four icons per mode and always-visible settings gear. Old permanent library row removed; favorites, lists, vault and file operations remain in settings.
+- Blue electric animation for identified audio files, 30 fps while playing, freezes while paused and stops in background. Decorative, not amplitude-driven; no microphone or new permissions. Toggle available in music settings. Track clock in control strip.
+- Translation keys for new settings in all six languages. Existing decoder and service implementation unchanged from v0.12.0 by this UI patch.
+- Acceptance: actual portrait/landscape video, auto-hide and restore controls, settings scrolling and checkboxes across restart, music animation, PiP, vault privacy, regressions. Build/device verification pending; two previous runtime failures remain open.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
