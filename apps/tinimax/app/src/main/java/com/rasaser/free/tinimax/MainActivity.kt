@@ -426,7 +426,7 @@ class MainActivity : Activity() {
         val hidden=locked||fullscreen||isInPictureInPictureMode
         val small=root.height>0&&root.height<dp(480)
         val mainVisible=!hidden&&!landscapeLayout
-        brandHeader.visibility=if(mainVisible&&!small)View.VISIBLE else View.GONE
+        brandHeader.visibility=if(mainVisible)View.VISIBLE else View.GONE
         sourceRow.visibility=if(mainVisible)View.VISIBLE else View.GONE
         status.visibility=if(mainVisible)View.VISIBLE else View.GONE
         brandFooter.visibility=if(mainVisible&&!small)View.VISIBLE else View.GONE
@@ -489,7 +489,7 @@ class MainActivity : Activity() {
                 if (!isFinishing && !isDestroyed && generation==scanGeneration) {
                     status.text=active?.let { name(it) } ?: loc("TINIMAX • Offline")
                     result.onSuccess { items -> showLibrary(items,if(isVideo) loc("Video") else loc("Müzik / Music")) }
-                        .onFailure { toast("Media access: "+it.message) }
+                        .onFailure { toast(loc("Media access")+": "+it.message) }
                 }
             }
         }
@@ -907,8 +907,8 @@ class MainActivity : Activity() {
     }
     private fun selectSleep(){
         val minutes=intArrayOf(0,5,10,15,30,45,60,90,120)
-        AlertDialog.Builder(this).setTitle(loc("Uyku zamanlayıcısı / Sleep timer")).setItems(minutes.map{if(it==0)loc("Kapalı / Off") else it.toString()+" min"}.toTypedArray()){_,i->
-            playback?.setSleep(minutes[i]);toast(if(minutes[i]==0)loc("Timer off") else loc("Timer: ")+minutes[i]+" min")
+        AlertDialog.Builder(this).setTitle(loc("Uyku zamanlayıcısı / Sleep timer")).setItems(minutes.map{if(it==0)loc("Kapalı / Off") else it.toString()+" "+loc("min")}.toTypedArray()){_,i->
+            playback?.setSleep(minutes[i]);toast(if(minutes[i]==0)loc("Timer off") else loc("Timer: ")+minutes[i]+" "+loc("min"))
         }.show()
     }
     override fun onStop(){
