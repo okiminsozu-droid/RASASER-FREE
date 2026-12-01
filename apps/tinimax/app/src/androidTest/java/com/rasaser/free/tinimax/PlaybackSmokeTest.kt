@@ -37,8 +37,11 @@ class PlaybackSmokeTest {
         inst.context.assets.open(name).use{input->file.outputStream().use{input.copyTo(it)}}
         return file
     }
-    private fun withPlayer(block:(PlaybackService)->Unit){
-        ActivityScenario.launch(MainActivity::class.java).use{
+    private fun withPlayer(block:(PlaybackService)->Unit)=withPlayerUi{service,_->block(service)}
+    private fun withPlayerUi(block:(PlaybackService,MainActivity)->Unit){
+        ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            lateinit var activity:MainActivity
+            scenario.onActivity{activity=it}
             val ready=CountDownLatch(1)
             var service:PlaybackService?=null
             val connection=object:ServiceConnection{
@@ -51,7 +54,7 @@ class PlaybackSmokeTest {
             assertTrue("Service binding",bound)
             try{
                 assertTrue("Service ready",ready.await(15,TimeUnit.SECONDS))
-                block(requireNotNull(service))
+                block(requireNotNull(service),activity)
             }finally{
                 main{service?.active?.let{service?.stopIfActive(it)};target.unbindService(connection)}
             }
@@ -89,6 +92,47 @@ class PlaybackSmokeTest {
                 main{assertTrue(p.setSubtitleDelay(500));p.pause()}
                 waitFor("Pause after subtitle"){!p.playing()}
             }finally{main{p.stopIfActive(uri)};file.delete();subtitle.delete()}
+        }
+    }
+    @Test fun responsiveVideoArea(){
+        ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            lateinit var activity:MainActivity
+            scenario.onActivity{activity=it;it.requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE}
+            fun root()=activity.findViewById<android.view.ViewGroup>(android.R.id.content).findViewWithTag<android.view.ViewGroup>("tinimax_root")
+            try{
+                waitFor("Landscape video must occupy most of the root",20000){
+                    val root=root();val video=root.findViewWithTag<android.view.View>("tinimax_video")
+                    val controls=root.findViewWithTag<android.view.View>("tinimax_controls")
+                    root.width>root.height&&video.height>root.height*0.75&&controls.parent===video
+                }
+                main{activity.requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT}
+                waitFor("Portrait video must have a separate control row",20000){
+                    val root=root();val video=root.findViewWithTag<android.view.View>("tinimax_video")
+                    val controls=root.findViewWithTag<android.view.View>("tinimax_controls")
+                    root.height>root.width&&video.height>0&&controls.parent===root
+                }
+            }finally{main{activity.requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED}}
+        }
+    }
+    @Test fun musicAnimationAndVideoMode(){
+        withPlayerUi{p,activity->
+            val audio=fixture("tone.mp3");val video=fixture("sample.mp4")
+            val prefs=target.getSharedPreferences("player_ui",Context.MODE_PRIVATE)
+            val old=prefs.getBoolean("electric",true)
+            try{
+                prefs.edit().putBoolean("electric",true).commit()
+                val view=main{activity.findViewById<android.view.ViewGroup>(android.R.id.content).findViewWithTag<ElectricMusicView>("tinimax_electric")}
+                main{p.open(Uri.fromFile(audio))}
+                waitFor("Music animation visible"){view.visibility==android.view.View.VISIBLE}
+                main{p.pause()}
+                waitFor("Playback paused"){!p.wantsPlay()}
+                main{p.open(Uri.fromFile(video))}
+                waitFor("Animation must be hidden for video"){view.visibility==android.view.View.GONE}
+            }finally{
+                main{p.active?.let{p.stopIfActive(it)}}
+                prefs.edit().putBoolean("electric",old).commit()
+                audio.delete();video.delete()
+            }
         }
     }
     @Test fun packagedBrandAndLanguages(){
