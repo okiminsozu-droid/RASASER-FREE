@@ -134,7 +134,7 @@ class MainActivity : Activity() {
             if(service!=null && lastVisualEngine!=service.engine){lastVisualEngine=service.engine;applyTransform();applyFit()}
             toggle.text = if (service?.wantsPlay()==true) "❚❚" else "▶"
             toggle.contentDescription=loc(if(service?.wantsPlay()==true)"Pause" else "Play")
-            handler.postDelayed(this, 300)
+            handler.postDelayed(this, if(service?.active!=null)300L else 1000L)
         }
     }
     override fun onCreate(state: Bundle?) {
