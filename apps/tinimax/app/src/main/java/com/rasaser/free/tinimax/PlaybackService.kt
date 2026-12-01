@@ -32,6 +32,7 @@ import org.videolan.libvlc.util.VLCVideoLayout
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlaybackService : Service() {
+    private fun loc(key:String)=UiLanguage.text(this,key)
     inner class LocalBinder : Binder() { val service get() = this@PlaybackService }
     private val binder = LocalBinder()
     private val handler = Handler(Looper.getMainLooper())
@@ -113,7 +114,7 @@ class PlaybackService : Service() {
             override fun onPlaybackStateChanged(state:Int){if(engine==0 && state==Player.STATE_ENDED)ended()}
         })
         val manager=requireNotNull(getSystemService(NotificationManager::class.java))
-        manager.createNotificationChannel(NotificationChannel(CHANNEL,"TINIMAX playback",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,loc("TINIMAX playback"),NotificationManager.IMPORTANCE_LOW))
         session=MediaSession(this,"TINIMAX").apply {
             setCallback(object:MediaSession.Callback(){
                 override fun onPlay(){play()}
@@ -168,7 +169,7 @@ class PlaybackService : Service() {
             if(!foreground)startService(Intent(this,PlaybackService::class.java).setAction("start"))
             promote()
         } catch(e:Exception){ requestedPlay=false;message="Foreground playback: "+e.message }
-        if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
+        if(requestedPlay && !requestFocus()){requestedPlay=false;message=loc("Audio focus unavailable")}
         val failure=message
         switch(uri,0,if(isPrivate(uri))0 else prefs.getLong(uri.toString(),0))
         oldSubtitle?.delete()
@@ -206,7 +207,7 @@ class PlaybackService : Service() {
                 player.setEventListener{event->
                     if(vlc===player)when(event.type){
                         MediaPlayer.Event.Playing->{pendingSeek?.let{if(it>0)player.setTime(it)};pendingSeek=null;player.setRate(speed);player.setAudioDelay(audioDelayMs*1000);applyNativeSubtitle(player);applySound();if(!requestedPlay)player.pause()}
-                        MediaPlayer.Event.EncounteredError->handler.post{if(vlc===player){if(mode==1)switch(uri,2,maxOf(lastPosition,position()))else fail("Cannot decode media")}}
+                        MediaPlayer.Event.EncounteredError->handler.post{if(vlc===player){if(mode==1)switch(uri,2,maxOf(lastPosition,position()))else fail(loc("Cannot decode media"))}}
                         MediaPlayer.Event.EndReached->handler.post{if(vlc===player)ended()}
                         else->Unit
                     }
@@ -260,7 +261,7 @@ class PlaybackService : Service() {
         sound.persist()
         if(engine==0){
             val id=exo.audioSessionId
-            if(id<=0){soundStatus="Waiting for audio session";return}
+            if(id<=0){soundStatus=loc("Waiting for audio session");return}
             if(effectSession!=id){releaseEffects();effectSession=id
                 androidEq=runCatching{Equalizer(0,id)}.getOrNull()
                 androidBass=runCatching{BassBoost(0,id)}.getOrNull()
@@ -276,7 +277,7 @@ class PlaybackService : Service() {
             }.getOrDefault(false)
             val bassOk=runCatching{val effect=androidBass?:return@runCatching false;effect.setStrength((sound.bass*10).toShort());effect.enabled=sound.enabled&&sound.bass>0;true}.getOrDefault(false)
             val spatialOk=runCatching{val effect=androidSpatial?:return@runCatching false;effect.setStrength((sound.spatial*10).toShort());effect.enabled=sound.enabled&&sound.spatial>0;true}.getOrDefault(false)
-            soundStatus="Media3: "+(if(eqOk)androidEq?.numberOfBands.toString()+" native bands" else "EQ unavailable")+"; Bass "+(if(bassOk)"OK" else "EQ fallback")+"; Spatial "+(if(spatialOk)"OK" else "unavailable")
+            soundStatus="Media3: "+(if(eqOk)androidEq?.numberOfBands.toString()+" native bands" else loc("EQ unavailable"))+"; Bass "+(if(bassOk)"OK" else "EQ fallback")+"; Spatial "+(if(spatialOk)"OK" else "unavailable")
         }else{
             releaseEffects()
             val p=vlc?:return
@@ -291,7 +292,7 @@ class PlaybackService : Service() {
                     p.setEqualizer(eq)
                 }
             }.getOrDefault(false)
-            soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else "VLC EQ unavailable"
+            soundStatus=if(ok)"VLC: native EQ / bass / treble; spatial unavailable" else loc("VLC EQ unavailable")
         }
     }
     private fun applyNativeSubtitle(player:MediaPlayer){
@@ -299,7 +300,7 @@ class PlaybackService : Service() {
             subtitleApplied=true
             externalSubtitle?.let{file->
                 val ok=player.addSlave(0,Uri.fromFile(file),!subtitlesOff)
-                if(!ok)message="External subtitle could not be loaded"
+                if(!ok)message=loc("External subtitle could not be loaded")
             }
         }
         if(subtitlesOff)player.setSpuTrack(-1)
@@ -321,7 +322,7 @@ class PlaybackService : Service() {
         return if(engine!=0)vlc?.setSpuDelay(subtitleDelayMs*1000)==true else true
     }
     fun subtitleChoices():List<AudioChoice>{
-        val result=mutableListOf(AudioChoice("Kapalı / Off"){
+        val result=mutableListOf(AudioChoice(loc("Kapalı / Off")){
             subtitlesOff=true
             if(engine==0)exo.trackSelectionParameters=exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true).build()
             else vlc?.setSpuTrack(-1)
@@ -410,9 +411,9 @@ class PlaybackService : Service() {
     fun play(){
         if(active==null)return
         if(!foreground){
-            try{startService(Intent(this,PlaybackService::class.java).setAction("start"));promote()}catch(e:Exception){message="Open TINIMAX to resume";return}
+            try{startService(Intent(this,PlaybackService::class.java).setAction("start"));promote()}catch(e:Exception){message=loc("Open TINIMAX to resume");return}
         }
-        if(!requestFocus()){message="Audio focus unavailable";return}
+        if(!requestFocus()){message=loc("Audio focus unavailable");return}
         requestedPlay=true;pausedSince=0;resumeAfterFocus=false
         if(engine==0)exo.play()else vlc?.play()
         publish(true)
@@ -466,11 +467,11 @@ class PlaybackService : Service() {
         }
     }
     fun title(uri:Uri):String {
-        if(isPrivate(uri))return "Private media"
+        if(isPrivate(uri))return loc("Private media")
         if(cachedUri==uri)return cachedTitle
         val value=runCatching{
             contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}
-        }.getOrNull()?:uri.lastPathSegment?:"Media"
+        }.getOrNull()?:uri.lastPathSegment?:loc("Media")
         cachedUri=uri;cachedTitle=value
         return value
     }
@@ -479,13 +480,13 @@ class PlaybackService : Service() {
     private fun notification():Notification{
         val play=requestedPlay
         return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(active?.let{title(it)}?:"TINIMAX").setContentText("TINIMAX • Offline")
+            .setContentTitle(active?.let{title(it)}?:"TINIMAX").setContentText(loc("TINIMAX • Offline"))
             .setContentIntent(openApp()).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_TRANSPORT).setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_previous,"Previous",action("previous")).build())
-            .addAction(Notification.Action.Builder(if(play)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,if(play)"Pause" else "Play",action(if(play)"pause" else "play")).build())
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_next,"Next",action("next")).build())
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("stop")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_previous,loc("Previous"),action("previous")).build())
+            .addAction(Notification.Action.Builder(if(play)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,if(play)loc("Pause") else loc("Play"),action(if(play)"pause" else "play")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_next,loc("Next"),action("next")).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,loc("Stop"),action("stop")).build())
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0,1,2))
             .build()
     }
