@@ -43,13 +43,19 @@ jobs:
             unzip -Z1 "$APK" | grep -q "lib/$abi/libvlc.so" || exit 1
           done
           python3 ci/check_native.py "$APK"
+          python3 ci/apk_inventory.py "$APK" | tee app/build/outputs/apk/debug/apk-inventory.json
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > app/build/outputs/apk/debug/apk-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" > /tmp/tinimax-permissions.txt
           if grep -q android.permission.INTERNET /tmp/tinimax-permissions.txt; then cat /tmp/tinimax-permissions.txt; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: TINIMAX-debug
-          path: apps/tinimax/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            apps/tinimax/app/build/outputs/apk/debug/app-debug.apk
+            apps/tinimax/app/build/outputs/apk/debug/apk-inventory.json
+            apps/tinimax/app/build/outputs/apk/debug/apk-badging.txt
           if-no-files-found: error
   runtime-smoke:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
