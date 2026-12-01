@@ -70,6 +70,8 @@ class PlaybackService : Service() {
     private var cachedUri: Uri? = null
     private var cachedTitle = ""
     private var lastSavedAt = 0L
+    private var lastPublishedAt = 0L
+    private var switchGeneration = 0L
     private var sleepUntil = 0L
     private var pausedSince = 0L
     private var a: Long? = null
@@ -110,7 +112,13 @@ class PlaybackService : Service() {
         exo.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT,false)
         exo.addListener(object:Player.Listener{
             override fun onAudioSessionIdChanged(audioSessionId:Int){if(engine==0)applySound()}
-            override fun onPlayerError(error:PlaybackException){if(engine==0)active?.let{switch(it,1,maxOf(position(),lastPosition))}}
+            override fun onPlayerError(error:PlaybackException){
+                val uri=active?:return
+                val generation=switchGeneration
+                if(engine==0)handler.post{
+                    if(engine==0&&active==uri&&switchGeneration==generation)switch(uri,1,maxOf(position(),lastPosition))
+                }
+            }
             override fun onPlaybackStateChanged(state:Int){if(engine==0 && state==Player.STATE_ENDED)ended()}
         })
         val manager=requireNotNull(getSystemService(NotificationManager::class.java))
@@ -128,7 +136,6 @@ class PlaybackService : Service() {
             isActive=true
         }
         WidgetState.publish(this,null,"",false);WidgetState.refresh(this)
-        handler.post(tick)
     }
     override fun onBind(intent:Intent?):IBinder=binder
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
@@ -178,6 +185,7 @@ class PlaybackService : Service() {
         val failure=message
         switch(uri,0,if(isPrivate(uri))0 else prefs.getLong(uri.toString(),0))
         oldSubtitle?.delete()
+        scheduleTick()
         if(!requestedPlay){pausedSince=SystemClock.elapsedRealtime();if(failure.isNotBlank())message=failure}
     }
     private fun requestFocus():Boolean{
@@ -187,7 +195,7 @@ class PlaybackService : Service() {
     }
     fun chooseEngine(value:Int){active?.let{switch(it,value,position())}}
     private fun switch(uri:Uri,mode:Int,at:Long){
-        engine=mode;lastPosition=at;message="";subtitleApplied=false;releaseEffects();exo.stop();releaseVlc()
+        switchGeneration++;engine=mode;lastPosition=at;pendingSeek=null;message="";subtitleApplied=false;releaseEffects();exo.stop();releaseVlc()
         if(mode==0){
             val item=MediaItem.Builder().setUri(uri)
             externalSubtitle?.let{file->
@@ -246,14 +254,14 @@ class PlaybackService : Service() {
         old?.let{runCatching{it.setEventListener(null);it.stop();it.release()}}
         lib?.release();lib=null
     }
-    fun position():Long=if(engine==0)exo.currentPosition.coerceAtLeast(0) else vlc?.time?.coerceAtLeast(0)?:lastPosition
+    fun position():Long=if(engine==0)exo.currentPosition.coerceAtLeast(0) else pendingSeek?:vlc?.time?.coerceAtLeast(0)?:lastPosition
     fun duration():Long=if(engine==0)exo.duration.coerceAtLeast(0) else vlc?.length?.coerceAtLeast(0)?:0
     fun playing():Boolean=if(engine==0)exo.isPlaying else vlc?.isPlaying==true
     fun wantsPlay():Boolean=requestedPlay
     fun seekTo(ms:Long){
         val value=if(duration()>0)ms.coerceIn(0,duration()) else ms.coerceAtLeast(0)
         lastPosition=value
-        if(engine==0)exo.seekTo(value)else vlc?.setTime(value)
+        if(engine==0)exo.seekTo(value)else if(pendingSeek!=null)pendingSeek=value else vlc?.setTime(value)
         publish()
     }
     private fun releaseEffects(){
@@ -264,6 +272,7 @@ class PlaybackService : Service() {
     }
     fun applySound(){
         sound.persist()
+        if(!sound.enabled){releaseEffects();if(engine!=0)runCatching{vlc?.setEqualizer(null)};soundStatus=loc("Kapalı / Off");return}
         if(engine==0){
             val id=exo.audioSessionId
             if(id<=0){soundStatus=loc("Waiting for audio session");return}
@@ -411,6 +420,7 @@ class PlaybackService : Service() {
     fun changeSpeed(value:Float){speed=value;if(engine==0)exo.setPlaybackSpeed(value)else vlc?.setRate(value);publish()}
     fun loopPoint():String{
         when{a==null->a=position();b==null&&position()>(a?:0)->b=position();else->{a=null;b=null}}
+        scheduleTick()
         return "A: "+(a?:"—")+" B: "+(b?:"—")
     }
     fun play(){
@@ -421,12 +431,13 @@ class PlaybackService : Service() {
         if(!requestFocus()){message=loc("Audio focus unavailable");return}
         requestedPlay=true;pausedSince=0;resumeAfterFocus=false
         if(engine==0)exo.play()else vlc?.play()
-        publish(true)
+        scheduleTick();publish(true)
     }
     fun pause(){resumeAfterFocus=false;pauseInternal(true)}
     private fun pauseInternal(abandon:Boolean){
         requestedPlay=false;pausedSince=SystemClock.elapsedRealtime()
         exo.pause();vlc?.pause()
+        if(wake.isHeld)wake.release()
         if(abandon&&hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         save();publish(true)
     }
@@ -447,7 +458,8 @@ class PlaybackService : Service() {
         active?.let{uri->val d=duration();val p=position();val e=prefs.edit();if(d>0&&p>=d-1000)e.remove(uri.toString())else e.putLong(uri.toString(),p);e.apply()}
     }
     private fun stopPlayback(){
-        save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null
+        save();requestedPlay=false;resumeAfterFocus=false;sleepUntil=0;active=null;switchGeneration++
+        handler.removeCallbacks(tick)
         releaseEffects();exo.stop();exo.clearMediaItems();releaseVlc();externalSubtitle?.delete();externalSubtitle=null
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         lastNotification="";cachedUri=null
@@ -455,6 +467,7 @@ class PlaybackService : Service() {
         if(wake.isHeld)wake.release()
         foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.setMetadata(null);session.isActive=false;stopSelf()
     }
+    private fun scheduleTick(){handler.removeCallbacks(tick);if(active!=null)handler.post(tick)}
     private val tick=object:Runnable{
         override fun run(){
             val now=SystemClock.elapsedRealtime()
@@ -466,9 +479,9 @@ class PlaybackService : Service() {
                 if(sleepUntil>0&&now>=sleepUntil){sleepUntil=0;pause()}
                 if(now-lastSavedAt>=15000){save();lastSavedAt=now}
                 if(!requestedPlay&&pausedSince>0&&now-pausedSince>=600000){stopPlayback()}
-                if(active!=null)publish()
+                if(active!=null&&now-lastPublishedAt>=1000){publish();lastPublishedAt=now}
             }
-            handler.postDelayed(this,1000)
+            if(active!=null)handler.postDelayed(this,if(requestedPlay&&a!=null&&b!=null)200L else 1000L)
         }
     }
     fun title(uri:Uri):String {
