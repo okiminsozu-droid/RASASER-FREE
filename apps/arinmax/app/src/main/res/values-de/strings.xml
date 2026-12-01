@@ -214,8 +214,8 @@
     <string name="bulk_approved" formatted="false">Systembestätigte Dateien</string>
     <string name="bulk_result" formatted="false">Vorgangsergebnis</string>
     <string name="bulk_busy" formatted="false">Aktuelle Bestätigung zuerst abschließen oder abbrechen.</string>
-    <string name="own_cache_clean" formatted="false">ARINMAX-Temporärdateien bereinigen</string>
-    <string name="own_cache_note" formatted="false">Nur alte temporäre ARINMAX-Ausgaben werden entfernt.</string>
+    <string name="own_cache_clean" formatted="false">Alte ARINMAX-Cache-Dateien bereinigen</string>
+    <string name="own_cache_note" formatted="false">Nur alte Dateien in ARINMAX-eigenen internen und externen Cache-Ordnern werden entfernt. Persönliche Dateien, Sicherungen und neue Exporte bleiben erhalten.</string>
     <string name="cache_removed" formatted="false">Entfernte temporäre Daten</string>
     <string name="file_check_locations_short" formatted="false">Bei übersprungenen Vorgängen Quelle und Ziel prüfen.</string>
     <string name="system_media_trash" formatted="false">Medienpapierkorb</string>
@@ -264,4 +264,7 @@
     <string name="widget_local_cache">ARINMAX-Cache</string>
     <string name="widget_clean_running">Lokaler Cache wird bereinigt…</string>
     <string name="widget_clean_partial">Teilbereinigung</string>
+    <string name="temp_permanent" formatted="false">Ausgewählte temporäre Dateien endgültig löschen</string>
+    <string name="temp_permanent_note" formatted="false">Nur ausgewählte zugängliche .tmp- und .temp-Dateien älter als 24 Stunden sind geeignet. Dateinamen garantieren keine Sicherheit. Auswahl prüfen. Endgültig, ohne Papierkorb; geänderte oder geschützte Dateien werden übersprungen.</string>
+    <string name="trash_space_note" formatted="false">Sicherungskopien im Papierkorb belegen bis zur endgültigen Löschung Speicher.</string>
 </resources>

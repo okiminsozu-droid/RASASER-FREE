@@ -214,8 +214,8 @@
     <string name="bulk_approved" formatted="false">システム承認済みファイル</string>
     <string name="bulk_result" formatted="false">処理結果</string>
     <string name="bulk_busy" formatted="false">現在の確認を完了または中止してください。</string>
-    <string name="own_cache_clean" formatted="false">ARINMAX一時ファイルを削除</string>
-    <string name="own_cache_note" formatted="false">ARINMAXが作成した古い一時出力のみ削除します。</string>
+    <string name="own_cache_clean" formatted="false">ARINMAXの古いキャッシュを消去</string>
+    <string name="own_cache_note" formatted="false">ARINMAX自身の内部・外部キャッシュ内の古いファイルのみ削除します。個人ファイル、復元用コピー、最近の出力は保持します。</string>
     <string name="cache_removed" formatted="false">削除した一時データ</string>
     <string name="file_check_locations_short" formatted="false">スキップされた移動は元と保存先を確認してください。</string>
     <string name="system_media_trash" formatted="false">メディアごみ箱</string>
@@ -264,4 +264,7 @@
     <string name="widget_local_cache">ARINMAXキャッシュ</string>
     <string name="widget_clean_running">ローカルキャッシュを消去中…</string>
     <string name="widget_clean_partial">一部消去</string>
+    <string name="temp_permanent" formatted="false">選択した一時ファイルを完全に削除</string>
+    <string name="temp_permanent_note" formatted="false">選択した共有領域の24時間以上経過した.tmp・.tempのみ対象です。名前だけでは安全性を保証できません。選択を確認してください。ごみ箱を使わず完全削除します。変更・保護されたファイルは除外します。</string>
+    <string name="trash_space_note" formatted="false">復元用コピーは完全削除まで容量を使用します。</string>
 </resources>

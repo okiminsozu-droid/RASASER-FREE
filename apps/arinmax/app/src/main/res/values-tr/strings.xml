@@ -214,8 +214,8 @@
     <string name="bulk_approved" formatted="false">Sistem onaylı dosyalar</string>
     <string name="bulk_result" formatted="false">İşlem sonucu</string>
     <string name="bulk_busy" formatted="false">Önce mevcut onayı tamamla veya iptal et.</string>
-    <string name="own_cache_clean" formatted="false">ARINMAX geçici dosyalarını temizle</string>
-    <string name="own_cache_note" formatted="false">Yalnızca ARINMAX\'in eski geçici çıktı dosyaları kaldırılır.</string>
+    <string name="own_cache_clean" formatted="false">ARINMAX eski önbelleklerini temizle</string>
+    <string name="own_cache_note" formatted="false">Yalnızca ARINMAX\'e ait dahili ve harici önbellek klasörlerindeki eski dosyalar kaldırılır. Kişisel dosyalar, kurtarma kopyaları ve yeni çıktılar korunur.</string>
     <string name="cache_removed" formatted="false">Temizlenen geçici alan</string>
     <string name="file_check_locations_short" formatted="false">Atlanan taşımalar için kaynak ve hedefi kontrol et.</string>
     <string name="system_media_trash" formatted="false">Medya çöp kutusu</string>
@@ -264,4 +264,7 @@
     <string name="widget_local_cache">ARINMAX önbelleği</string>
     <string name="widget_clean_running">Yerel önbellek temizleniyor…</string>
     <string name="widget_clean_partial">Kısmi temizlik</string>
+    <string name="temp_permanent" formatted="false">Seçili geçici dosyaları kalıcı temizle</string>
+    <string name="temp_permanent_note" formatted="false">Yalnızca seçtiğin, 24 saatten eski erişilebilir .tmp ve .temp dosyaları uygundur. Dosya adı güvenli olduğunu garanti etmez. Seçimini kontrol et. Bu işlem kalıcıdır; çöp kutusuna taşımaz. Değişen veya korumalı dosyalar atlanır.</string>
+    <string name="trash_space_note" formatted="false">Çöp kutusundaki kurtarma kopyaları kalıcı silinene kadar yer kaplar.</string>
 </resources>

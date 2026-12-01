@@ -214,8 +214,8 @@
     <string name="bulk_approved" formatted="false">System-approved items</string>
     <string name="bulk_result" formatted="false">Operation result</string>
     <string name="bulk_busy" formatted="false">Finish or cancel the active confirmation first.</string>
-    <string name="own_cache_clean" formatted="false">Clean ARINMAX temporary files</string>
-    <string name="own_cache_note" formatted="false">Only stale temporary exports created by ARINMAX are removed.</string>
+    <string name="own_cache_clean" formatted="false">Clean old ARINMAX cache files</string>
+    <string name="own_cache_note" formatted="false">Only old files in ARINMAX-owned internal and external cache folders are removed. Personal files, recovery copies and recent exports are preserved.</string>
     <string name="cache_removed" formatted="false">Temporary bytes removed</string>
     <string name="file_check_locations_short" formatted="false">Check the source and destination before retrying skipped moves.</string>
     <string name="system_media_trash" formatted="false">Media recycle bin</string>
@@ -264,4 +264,7 @@
     <string name="widget_local_cache">ARINMAX cache</string>
     <string name="widget_clean_running">Cleaning local cache…</string>
     <string name="widget_clean_partial">Partial cleanup</string>
+    <string name="temp_permanent" formatted="false">Permanently clean selected temporary files</string>
+    <string name="temp_permanent_note" formatted="false">Only selected shared .tmp and .temp files older than 24 hours are eligible. File names do not guarantee safety. Verify your selection. This action is permanent, not trash; changed or protected files are skipped.</string>
+    <string name="trash_space_note" formatted="false">Trash recovery copies still occupy storage until permanently removed.</string>
 </resources>

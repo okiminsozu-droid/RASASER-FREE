@@ -456,7 +456,7 @@ public final class MainActivity extends Activity {
         cancelJob();int token=generation;screen();label(R.string.cache_measuring);cacheBusy=true;
         job=worker.submit(()->{
             try{
-                if(approved&&system&&PremiumAccess.allowed(this))SharedStorage.cleanOwn(this,()->Thread.currentThread().isInterrupted());
+                if(approved&&system&&PremiumAccess.allowed(this))WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L);
                 List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
                 CacheReport.Totals totals=CacheReport.totals(after);long reduction=CacheReport.reduction(before,after);
                 runOnUiThread(()->{
@@ -486,6 +486,25 @@ public final class MainActivity extends Activity {
         action(R.string.own_cache_clean,this::confirmOwnCache);
         action(R.string.cache_all_system,this::confirmSystemCaches);
     }
+    private void confirmTemporaryCleanup(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(selectedRows.isEmpty()){toast(R.string.file_select);return;}
+        List<UnifiedScan.Row> rows=new ArrayList<>(selectedRows.values());
+        new AlertDialog.Builder(this).setTitle(R.string.permanent_confirm)
+          .setMessage(rows.size()+" · "+getString(R.string.temp_permanent_note))
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
+              cancelJob();int token=generation;screen();label(R.string.file_working);
+              job=worker.submit(()->{
+                  TemporaryCleanup.Result result=TemporaryCleanup.clean(this,rows,()->Thread.currentThread().isInterrupted()||token!=generation);
+                  runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;
+                      selectedRows.clear();
+                      new AlertDialog.Builder(this).setTitle(R.string.bulk_result)
+                        .setMessage(getString(R.string.doc_completed)+": "+result.removed+"\n"+getString(R.string.cache_removed)+": "+size(result.bytes)+"\n"+getString(R.string.skipped)+": "+result.skipped)
+                        .setPositiveButton(android.R.string.ok,(di,wi)->scanUnified()).setCancelable(false).show();
+                  });
+              });
+          }).show();
+    }
     private void confirmOwnCache(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
         new AlertDialog.Builder(this).setTitle(R.string.delete_confirm).setMessage(R.string.own_cache_note).setNegativeButton(R.string.cancel,null)
@@ -493,7 +512,7 @@ public final class MainActivity extends Activity {
             if(!PremiumAccess.allowed(this))return;
             int token=generation;worker.submit(()->{
                 List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
-                long freed=SharedStorage.cleanOwn(this,()->Thread.currentThread().isInterrupted()||!PremiumAccess.allowed(this));
+                long freed=WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
                 final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed()){beforeCache=before;Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();refreshCacheResult(true,false);}});
             });
           }).show();
@@ -511,6 +530,7 @@ public final class MainActivity extends Activity {
             toolbar.addView(button("ZIP",()->selectedFileAction(3)),new LinearLayout.LayoutParams(0,-2,1));
         }
         body.addView(toolbar);
+        if(!trash&&title.equals(getString(R.string.quick_clean)))action(R.string.temp_permanent,this::confirmTemporaryCleanup);
         TextView count=text(getString(R.string.file_select)+": "+selectedRows.size(),14,GREEN);body.addView(count);
         final boolean[] changingAll={false};List<CheckBox> visible=new ArrayList<>();int from=page*25,to=Math.min(rows.size(),from+25);
         for(int i=from;i<to;i++){
@@ -663,7 +683,7 @@ public final class MainActivity extends Activity {
     }
     private void finishBulk(){
         int mode=bulkMode,approved=bulkApproved,documents=bulkDocDone,skipped=bulkQueue==null?bulkSkipped:Math.max(bulkSkipped,bulkQueue.size()-approved-documents);bulkQueue=null;bulkPending=false;selectedRows.clear();
-        new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.doc_recovery)+": "+documents+"\n"+getString(R.string.skipped)+": "+skipped)
+        new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(getString(R.string.bulk_approved)+": "+approved+"\n"+getString(R.string.doc_recovery)+": "+documents+"\n"+getString(R.string.skipped)+": "+skipped+(mode==BulkMedia.TRASH?"\n\n"+getString(R.string.trash_space_note):""))
           .setPositiveButton(android.R.string.ok,(d,w)->{if(mode==BulkMedia.TRASH)scanUnified();else scanUnifiedTrash();}).setCancelable(false).show();
     }
     private void toolsPage(){
