@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
 open class MediaWidget : AppWidgetProvider(){
     override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray){
         WidgetState.render(context,javaClass,ids)
+        WidgetState.ensureArtwork(context.applicationContext)
     }
     override fun onAppWidgetOptionsChanged(context:Context,manager:AppWidgetManager,id:Int,options:android.os.Bundle){
         WidgetState.render(context,javaClass,intArrayOf(id))
@@ -39,6 +40,7 @@ object WidgetState {
     private var playing=false
     private var artwork:Bitmap?=null
     private var generation=0L
+    private var attemptedArt=-1L
     private fun prefs(context:Context)=context.getSharedPreferences("widget_theme",Context.MODE_PRIVATE)
     fun theme(context:Context)=prefs(context).getInt("theme",0).coerceIn(0,2)
     fun setTheme(context:Context,theme:Int){prefs(context).edit().putInt("theme",theme.coerceIn(0,2)).apply();refresh(context)}
@@ -51,11 +53,16 @@ object WidgetState {
         val safe=uri?.takeIf{it.scheme=="content"&&it.authority!=app.packageName+".vault"}
         val nextTitle=if(safe==null)"" else name.take(120)
         val changed=media!=safe
-        if(!changed&&title==nextTitle&&playing==(safe!=null&&isPlaying))return
+        if(!changed&&title==nextTitle&&playing==(safe!=null&&isPlaying)){ensureArtwork(app);return}
         media=safe;title=nextTitle;playing=safe!=null&&isPlaying
         if(changed){generation++;artwork=null}
         refresh(app)
-        if(changed&&safe!=null&&hasWidgets(app))loadArt(app,safe,generation)
+        ensureArtwork(app)
+    }
+    fun ensureArtwork(context:Context){
+        val uri=media?:return
+        if(attemptedArt==generation||!hasWidgets(context))return
+        attemptedArt=generation;loadArt(context.applicationContext,uri,generation)
     }
     private fun loadArt(context:Context,uri:Uri,token:Long){
         worker.execute{
@@ -94,10 +101,11 @@ object WidgetState {
             view.setInt(R.id.widget_root,"setBackgroundColor",color)
             view.setImageViewResource(R.id.widget_toggle,if(playing)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
             view.setOnClickPendingIntent(R.id.widget_toggle,control(context,"toggle"))
-            view.setContentDescription(R.id.widget_toggle,if(playing)if(tr)"Duraklat"else"Pause" else if(tr)"Oynat"else"Play")
+            view.setContentDescription(R.id.widget_toggle,if(playing) { if(tr) "Duraklat" else "Pause" } else { if(tr) "Oynat" else "Play" })
             if(index>0){
                 view.setTextViewText(R.id.widget_title,title.ifBlank{"TINIMAX"})
-                view.setTextViewText(R.id.widget_status,if(media==null)if(tr)"Medya seç"else"Select media" else if(playing)if(tr)"Oynatılıyor"else"Playing" else if(tr)"Duraklatıldı"else"Paused")
+                val status=if(media==null) { if(tr) "Medya seç" else "Select media" } else if(playing) { if(tr) "Oynatılıyor" else "Playing" } else { if(tr) "Duraklatıldı" else "Paused" }
+                view.setTextViewText(R.id.widget_status,status)
                 view.setTextColor(R.id.widget_status,accent)
                 view.setOnClickPendingIntent(R.id.widget_title,launch(context))
                 view.setOnClickPendingIntent(R.id.widget_previous,control(context,"previous"))
