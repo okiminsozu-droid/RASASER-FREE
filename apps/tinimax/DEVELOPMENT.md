@@ -85,12 +85,24 @@
 - Remap saved favorites, playlists and in-memory queue references after successful operations. Unit tests for filename restrictions and queue remapping.
 - Device acceptance: SD/USB availability, read-only provider, same-folder copy, storage exhaustion, cancellation, sharing, rename/delete consent, revoked permissions, active playback and URI reference remapping.
 
+## 0.8.0 CI verification
+- PR run 103 (46577291531) completed successfully for v0.8.0, including unit tests, bundled native checks and offline manifest validation. Physical device checks remain pending.
+
+## 0.9.0 — home-screen widgets (source implemented; build and launcher verification pending)
+- Four AppWidgetProvider entries: nominal 1×1, 2×2, 4×1, 4×2 launcher grid footprints, with resizable RemoteViews. Actual dimensions are launcher-dependent.
+- 1×1 toggle; larger widgets add title, artwork, state, previous/next and play/pause. Idle controls launch TINIMAX to select media; active controls use explicit immutable service PendingIntents shared by both playback engines. No automatic last-track restoration after process death in this stage.
+- Embedded artwork extraction on worker thread, sampled to 256px, fallback play glyph; no external image service. Stale artwork generation guarded against track changes.
+- Three global themes (black, neon, translucent), selected in app and applied to all widgets. Turkish/English widget labels; remaining translations next.
+- Private vault URI/title/artwork excluded; private playback ignores stale widget service actions. Widget displays idle state during private playback.
+- No scheduled polling or network permissions; state-driven updates. Launcher may cache views after abnormal process death until a refresh.
+- Acceptance: each size on multiple launchers, resize, add/remove while playing, idle launch, both engines, artwork changes, lock/private mode, service stop and process death; test all control targets.
+
 ## Next gates (remaining work)
 1. Build and test local files across engines; validate 16 KB ELF alignment, ABI coverage, fallback position, rotation, audio focus and failures.
 2. Validate the local library and queue on devices; refine playlist editing, SD/USB access; verify the new foreground service, notification and Bluetooth controls on both engines.
 3. Validate newly implemented subtitles, sound effects, audio track/delay, gestures, mirror, crop, screenshots and sleep timer. Improve subtitle style parity and track retention across engine changes.
 4. Validate encrypted vault and new scoped file management on devices.
-5. Full localization, widgets, adaptive launcher assets, accessibility, tablet and performance tests.
+5. Full localization, adaptive launcher assets, accessibility, tablet and performance tests; verify new widgets on launchers.
 6. Distribution: inspect transitive permissions, verify upstream licenses and exact corresponding source for bundled native code, patent review, reproducible release, signing outside public repo, AAB and APK.
 
 No paid API or external player. No runtime codec downloads. Online subtitle search/IPTV not included in current offline scope.
