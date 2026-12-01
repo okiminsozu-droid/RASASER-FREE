@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">ごみ箱に移動</string>
     <string name="os_approved" formatted="false">システムが操作を承認しました。</string>
     <string name="trash_changed" formatted="false">ファイル変更・保護・操作不可。再スキャンしてください。</string>
+    <string name="photo_analysis" formatted="false">スマート写真確認</string>
+    <string name="photo_hint" formatted="false">目安です。意図的なぼけや明るさも検出される場合があります。類似は完全一致ではありません。写真は削除しません。</string>
+    <string name="photo_cap" formatted="false">アクセス可能な2,000枚までを調べます。結果は一部です。</string>
+    <string name="dark_photos" formatted="false">暗い写真の候補</string>
+    <string name="bright_photos" formatted="false">明るすぎる写真の候補</string>
+    <string name="soft_photos" formatted="false">ぼけ・低精細の可能性</string>
+    <string name="screenshot_photos" formatted="false">スクリーンショット風の名前</string>
+    <string name="similar_photos" formatted="false">見た目が似たグループ</string>
+    <string name="photo_group" formatted="false">写真グループ</string>
 </resources>

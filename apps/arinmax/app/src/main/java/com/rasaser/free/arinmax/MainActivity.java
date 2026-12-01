@@ -155,6 +155,7 @@ public final class MainActivity extends Activity {
         action(R.string.scan,()->startScan(false,null));
         premiumAction(R.string.clean_review,()->{Uri u=folderUri();if(u==null){toast(R.string.no_folder);pickFolder();}else scanCleaning(u);});
         premiumAction(R.string.media_review,this::scanMediaReview);
+        premiumAction(R.string.photo_analysis,this::scanPhotos);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
@@ -257,6 +258,81 @@ public final class MainActivity extends Activity {
         body.addView(text(getString(R.string.empty_folders)+" · "+r.emptyFolders.size(),17,GREEN));
         for(int i=0;i<Math.min(30,r.emptyFolders.size());i++)body.addView(text(r.emptyFolders.get(i),13,MUTED));
         label(R.string.review_limit);action(R.string.back,this::home);footer();
+    }
+    private boolean photoPermission(){
+        if(Build.VERSION.SDK_INT<33)return has(Manifest.permission.READ_EXTERNAL_STORAGE);
+        return has(Manifest.permission.READ_MEDIA_IMAGES)||(Build.VERSION.SDK_INT>=34&&has(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED));
+    }
+    private void scanPhotos(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(!photoPermission()){toast(R.string.limited);showSetup();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(R.string.photo_analysis),22,GREEN));label(R.string.scanning);label(R.string.photo_hint);
+        ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                PhotoScan.Result result=PhotoScan.run(this,()->Thread.currentThread().isInterrupted());
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}photoResults(result);});
+            }catch(CancellationException ignored){runOnUiThread(()->{if(token==generation&&!isDestroyed()){home();toast(R.string.cancelled);}});}
+            catch(Exception e){runOnUiThread(()->{if(token==generation&&!isDestroyed()){error();home();}});}
+        });
+    }
+    private void photoResults(PhotoScan.Result r){
+        advancedScreen=true;screen();body.addView(text(getString(R.string.photo_analysis),22,GREEN));label(R.string.photo_hint);
+        body.addView(text(getString(R.string.count)+": "+r.scanned,15,TEXT));body.addView(text(getString(R.string.skipped)+": "+r.skipped,14,MUTED));
+        if(r.partial)label(R.string.photo_cap);
+        if(!fullMedia())label(R.string.partial);
+        photoCategory(R.string.dark_photos,r.dark);
+        photoCategory(R.string.bright_photos,r.bright);
+        photoCategory(R.string.soft_photos,r.soft);
+        photoCategory(R.string.screenshot_photos,r.screenshots);
+        body.addView(text(getString(R.string.similar_photos)+" · "+r.similar.size(),17,GREEN));
+        for(int i=0;i<Math.min(25,r.similar.size());i++){
+            List<PhotoScan.Entry> group=r.similar.get(i);
+            final List<PhotoScan.Entry> selected=group;
+            Button v=button(getString(R.string.photo_group)+" "+(i+1)+" · "+group.size(),()->showPhotoGroup(selected,r));
+            body.addView(v);
+        }
+        if(r.similar.size()>25)label(R.string.review_limit);
+        action(R.string.back,this::home);footer();
+    }
+    private void photoCategory(int title,List<PhotoScan.Entry> items){
+        body.addView(text(getString(title)+" · "+items.size(),17,GREEN));
+        for(int i=0;i<Math.min(10,items.size());i++){
+            PhotoScan.Entry entry=items.get(i);
+            body.addView(button(entry.item.name+" · "+size(entry.item.bytes),()->previewPhoto(entry)));
+        }
+        if(items.size()>10)label(R.string.review_limit);
+    }
+    private void showPhotoGroup(List<PhotoScan.Entry> group,PhotoScan.Result result){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.similar_photos),22,GREEN));label(R.string.photo_hint);
+        for(int i=0;i<Math.min(30,group.size());i++){
+            PhotoScan.Entry entry=group.get(i);
+            body.addView(button(entry.item.name+" · "+size(entry.item.bytes),()->previewPhoto(entry)));
+        }
+        if(group.size()>30)label(R.string.review_limit);
+        action(R.string.back,()->photoResults(result));footer();
+    }
+    private void previewPhoto(PhotoScan.Entry entry){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        final int token=generation;
+        worker.submit(()->{
+            android.graphics.Bitmap bitmap=null;
+            try{
+                bitmap=PhotoScan.decode(this,entry.item.uri,768);
+                final android.graphics.Bitmap image=bitmap;
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing()||token!=generation||!advancedScreen||!PremiumAccess.allowed(this)){image.recycle();return;}
+                    ImageView view=new ImageView(this);view.setImageBitmap(image);view.setAdjustViewBounds(true);view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    view.setMaxHeight(dp(400));view.setContentDescription(entry.item.name);
+                    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(entry.item.name).setView(view).setPositiveButton(R.string.back,null).create();
+                    dialog.setOnDismissListener(d->{view.setImageDrawable(null);image.recycle();});
+                    dialog.show();
+                });
+            }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
+        });
     }
     private void scanMediaReview(){scanRecoverable(false);}
     private void scanTrash(){scanRecoverable(true);}

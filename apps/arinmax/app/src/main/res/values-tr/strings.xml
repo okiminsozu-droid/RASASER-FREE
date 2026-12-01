@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">Çöp kutusuna taşı</string>
     <string name="os_approved" formatted="false">Sistem işlemi onayladı.</string>
     <string name="trash_changed" formatted="false">Dosya değişmiş, korumalı veya işlem desteklenmiyor. Önce yeniden tara.</string>
+    <string name="photo_analysis" formatted="false">Akıllı fotoğraf inceleme</string>
+    <string name="photo_hint" formatted="false">Bunlar görsel inceleme önerileridir; bilinçli bulanıklık ve ışık tercihleri de işaretlenebilir. Benzerlik kesin kopya değildir. Fotoğraf silinmez.</string>
+    <string name="photo_cap" formatted="false">Bu tarama erişilebilir 2.000 fotoğrafla sınırlıdır. Sonuçlar kısmidir.</string>
+    <string name="dark_photos" formatted="false">Karanlık fotoğraf adayları</string>
+    <string name="bright_photos" formatted="false">Aşırı parlak fotoğraf adayları</string>
+    <string name="soft_photos" formatted="false">Olası bulanıklık / düşük ayrıntı</string>
+    <string name="screenshot_photos" formatted="false">Ekran görüntüsü adlı dosyalar</string>
+    <string name="similar_photos" formatted="false">Görsel olarak benzer gruplar</string>
+    <string name="photo_group" formatted="false">Fotoğraf grubu</string>
 </resources>

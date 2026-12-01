@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">Mover a papelera</string>
     <string name="os_approved" formatted="false">El sistema aprobó la solicitud.</string>
     <string name="trash_changed" formatted="false">Archivo cambiado, protegido u operación no disponible. Vuelve a analizar.</string>
+    <string name="photo_analysis" formatted="false">Revisión inteligente de fotos</string>
+    <string name="photo_hint" formatted="false">Solo estimaciones visuales; pueden marcarse desenfoques e iluminación intencionales. Similitud no equivale a duplicado exacto. No se borran fotos.</string>
+    <string name="photo_cap" formatted="false">El análisis se limita a 2.000 fotos accesibles. Los resultados son parciales.</string>
+    <string name="dark_photos" formatted="false">Fotos oscuras candidatas</string>
+    <string name="bright_photos" formatted="false">Fotos muy claras candidatas</string>
+    <string name="soft_photos" formatted="false">Posible desenfoque o poco detalle</string>
+    <string name="screenshot_photos" formatted="false">Nombres de captura de pantalla</string>
+    <string name="similar_photos" formatted="false">Grupos visualmente similares</string>
+    <string name="photo_group" formatted="false">Grupo de fotos</string>
 </resources>

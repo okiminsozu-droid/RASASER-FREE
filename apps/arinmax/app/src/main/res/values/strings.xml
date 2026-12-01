@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">Move to trash</string>
     <string name="os_approved" formatted="false">System approved the request.</string>
     <string name="trash_changed" formatted="false">File changed, is protected, or operation is unavailable. Rescan first.</string>
+    <string name="photo_analysis" formatted="false">Smart photo review</string>
+    <string name="photo_hint" formatted="false">Visual estimates only; intentional blur and lighting may be flagged. Similarity is not exact duplication. No photos are deleted.</string>
+    <string name="photo_cap" formatted="false">This scan is limited to 2,000 accessible photos. Results are partial.</string>
+    <string name="dark_photos" formatted="false">Dark photo candidates</string>
+    <string name="bright_photos" formatted="false">Very bright photo candidates</string>
+    <string name="soft_photos" formatted="false">Possible blur / low detail</string>
+    <string name="screenshot_photos" formatted="false">Screenshot-like names</string>
+    <string name="similar_photos" formatted="false">Visually similar groups</string>
+    <string name="photo_group" formatted="false">Photo group</string>
 </resources>

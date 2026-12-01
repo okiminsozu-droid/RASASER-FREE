@@ -51,3 +51,11 @@ CI and actual phone testing pending. No claimed cache-clearing or physical devic
 - 19 new UI strings in each of six languages; classification tests. No new permissions or endpoints.
 - Remaining: real device checks (including rotation during system consent, denial, favorite files, restored media), full action history, protected user-selected folders, duplicate re-verification before removal, gallery similarity, file operations and compression. CI pending.
 - Reference: https://developer.android.com/reference/android/provider/MediaStore#createTrashRequest(android.content.ContentResolver,java.util.Collection,boolean) ; https://developer.android.com/training/data-storage/shared/media
+
+## v0.4.0 — offline photo analysis
+- v0.3.0 build and security checks succeeded (46620920978, 46620920926).
+- New PhotoMetrics and PhotoScan modules: reduced-size decoding with ImageDecoder on API 28+, BitmapFactory sampled decoding on API 26–27; 256px analysis input and 64px luminance grid; two 64-bit direction hashes, RGB/brightness/aspect checks; flat images excluded from similarity grouping. Representative-based non-transitive groups. Exposure heuristics and Laplacian variance for possible blur; screenshot names are hints only.
+- Limit 2,000 photos per scan, explicit partial notice, background analysis and cancellation. Bounded preview up to 768px, no file writes, image upload or new permissions. API 26–27 EXIF orientation normalization not implemented; animated GIF and SVG skipped. Other animated formats may be analyzed by first frame. Thresholds need real-world calibration; intentional lighting/blur can be flagged. No burst detection yet.
+- Premium access checked on entry, during analysis, on result and preview. Nine UI strings added in six locales. Unit tests for synthetic exposure, flat images, hash similarity, aspect and sharp/soft patterns. CI pending; real-device photo tests remain pending.
+- Next: accessible social-media folder classification, safe file manager and verified copy, then compression engines.
+- Android references: https://developer.android.com/reference/android/graphics/ImageDecoder ; https://developer.android.com/topic/performance/graphics/load-bitmap

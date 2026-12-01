@@ -25,11 +25,12 @@ final class LocalInventory {
         long bytes(){long sum=0;for(Item x:items)if(x.bytes>0&&Long.MAX_VALUE-sum>=x.bytes)sum+=x.bytes;return sum;}
     }
     static void check(BooleanSupplier stop){if(stop.getAsBoolean())throw new CancellationException();}
-    static Result media(Context c,BooleanSupplier stop){
+    static Result media(Context c,BooleanSupplier stop){return media(c,stop,false);}
+    static Result media(Context c,BooleanSupplier stop,boolean imagesOnly){
         Result r=new Result();
         Set<String> volumes=Build.VERSION.SDK_INT>=29?MediaStore.getExternalVolumeNames(c):Collections.singleton("external");
         for(String volume:volumes){
-            Uri[] collections={MediaStore.Images.Media.getContentUri(volume),MediaStore.Video.Media.getContentUri(volume),MediaStore.Audio.Media.getContentUri(volume)};
+            Uri[] collections=imagesOnly?new Uri[]{MediaStore.Images.Media.getContentUri(volume)}:new Uri[]{MediaStore.Images.Media.getContentUri(volume),MediaStore.Video.Media.getContentUri(volume),MediaStore.Audio.Media.getContentUri(volume)};
             for(Uri collection:collections){
                 check(stop);
                 if(r.items.size()>=LIMIT){r.truncated=true;return r;}

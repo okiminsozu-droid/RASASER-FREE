@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">In Papierkorb verschieben</string>
     <string name="os_approved" formatted="false">System hat den Vorgang bestätigt.</string>
     <string name="trash_changed" formatted="false">Datei geändert, geschützt oder Vorgang nicht verfügbar. Erneut prüfen.</string>
+    <string name="photo_analysis" formatted="false">Intelligente Fotoprüfung</string>
+    <string name="photo_hint" formatted="false">Nur visuelle Hinweise; gewollte Unschärfe und Beleuchtung können markiert werden. Ähnlichkeit ist kein exaktes Duplikat. Keine Fotos werden gelöscht.</string>
+    <string name="photo_cap" formatted="false">Diese Prüfung ist auf 2.000 zugängliche Fotos begrenzt. Ergebnisse sind unvollständig.</string>
+    <string name="dark_photos" formatted="false">Dunkle Fotokandidaten</string>
+    <string name="bright_photos" formatted="false">Sehr helle Fotokandidaten</string>
+    <string name="soft_photos" formatted="false">Mögliche Unschärfe / geringe Details</string>
+    <string name="screenshot_photos" formatted="false">Dateinamen wie Bildschirmfotos</string>
+    <string name="similar_photos" formatted="false">Visuell ähnliche Gruppen</string>
+    <string name="photo_group" formatted="false">Fotogruppe</string>
 </resources>

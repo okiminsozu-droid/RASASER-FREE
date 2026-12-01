@@ -80,4 +80,13 @@
     <string name="move_trash" formatted="false">نقل إلى السلة</string>
     <string name="os_approved" formatted="false">وافق النظام على الطلب.</string>
     <string name="trash_changed" formatted="false">تغير الملف أو هو محمي أو العملية غير متاحة. أعد الفحص.</string>
+    <string name="photo_analysis" formatted="false">مراجعة الصور الذكية</string>
+    <string name="photo_hint" formatted="false">تقديرات بصرية فقط؛ قد يشمل الفحص الإضاءة والضبابية المقصودة. التشابه ليس تطابقاً تاماً. لا تُحذف الصور.</string>
+    <string name="photo_cap" formatted="false">يقتصر الفحص على 2000 صورة متاحة. النتائج جزئية.</string>
+    <string name="dark_photos" formatted="false">صور مظلمة محتملة</string>
+    <string name="bright_photos" formatted="false">صور شديدة السطوع محتملة</string>
+    <string name="soft_photos" formatted="false">ضبابية محتملة أو تفاصيل قليلة</string>
+    <string name="screenshot_photos" formatted="false">أسماء تشبه لقطات الشاشة</string>
+    <string name="similar_photos" formatted="false">مجموعات متشابهة بصرياً</string>
+    <string name="photo_group" formatted="false">مجموعة صور</string>
 </resources>
