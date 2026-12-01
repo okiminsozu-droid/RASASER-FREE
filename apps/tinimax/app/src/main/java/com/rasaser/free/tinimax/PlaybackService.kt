@@ -149,10 +149,13 @@ class PlaybackService : Service() {
         }
         publish(true)
     }
+    fun isPrivate(uri:Uri?=active)=uri?.authority==packageName+".vault"
+    fun stopPrivate(){if(isPrivate())stopPlayback()}
     fun open(uri:Uri,resetQueue:Boolean=true){
         if(uri.scheme!="content" && uri.scheme!="file")return
+        if(isPrivate(uri)&&!VaultKeys.unlocked())return
         save()
-        if(resetQueue)queue.replace(listOf(uri),uri)
+        if(resetQueue||isPrivate(uri))queue.replace(listOf(uri),uri)
         val oldSubtitle=externalSubtitle;externalSubtitle=null;subtitleDelayMs=0;subtitlesOff=false
         active=uri; a=null;b=null;speed=1f;lastPosition=0;pausedSince=0;audioDelayMs=0
         requestedPlay=true
@@ -162,7 +165,7 @@ class PlaybackService : Service() {
         } catch(e:Exception){ requestedPlay=false;message="Foreground playback: "+e.message }
         if(requestedPlay && !requestFocus()){requestedPlay=false;message="Audio focus unavailable"}
         val failure=message
-        switch(uri,0,prefs.getLong(uri.toString(),0))
+        switch(uri,0,if(isPrivate(uri))0 else prefs.getLong(uri.toString(),0))
         oldSubtitle?.delete()
         if(!requestedPlay){pausedSince=SystemClock.elapsedRealtime();if(failure.isNotBlank())message=failure}
     }
@@ -420,6 +423,7 @@ class PlaybackService : Service() {
     fun previous(){queue.previous()?.let{open(it,false)}}
     private fun ended(){
         val uri=active?:return
+        if(isPrivate(uri)){stopPlayback();return}
         prefs.edit().remove(uri.toString()).apply()
         val next=queue.next(true)
         if(next==null){stopPlayback();return}
@@ -428,6 +432,7 @@ class PlaybackService : Service() {
     fun setSleep(minutes:Int){sleepUntil=if(minutes>0)SystemClock.elapsedRealtime()+minutes*60000L else 0}
     fun sleepRemaining():Long=if(sleepUntil>0)(sleepUntil-SystemClock.elapsedRealtime()).coerceAtLeast(0)else 0
     private fun save(){
+        if(isPrivate())return
         active?.let{uri->val d=duration();val p=position();val e=prefs.edit();if(d>0&&p>=d-1000)e.remove(uri.toString())else e.putLong(uri.toString(),p);e.apply()}
     }
     private fun stopPlayback(){
@@ -436,7 +441,7 @@ class PlaybackService : Service() {
         if(hasFocus){audio.abandonAudioFocusRequest(focus);hasFocus=false}
         lastNotification="";cachedUri=null
         if(wake.isHeld)wake.release()
-        foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.isActive=false;stopSelf()
+        foreground=false;stopForeground(STOP_FOREGROUND_REMOVE);session.setMetadata(null);session.isActive=false;stopSelf()
     }
     private val tick=object:Runnable{
         override fun run(){
@@ -455,6 +460,7 @@ class PlaybackService : Service() {
         }
     }
     fun title(uri:Uri):String {
+        if(isPrivate(uri))return "Private media"
         if(cachedUri==uri)return cachedTitle
         val value=runCatching{
             contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0)else null}
