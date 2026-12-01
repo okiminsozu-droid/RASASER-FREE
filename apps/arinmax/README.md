@@ -7,7 +7,7 @@ EN: Clean your device, renew its power.
 - Independent Android project: apps/arinmax/
 - Branch: feature/arinmax-device-care-v1
 - Package: com.rasaser.free.arinmax
-- Version 0.7.0 / code 7; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
+- Version 0.8.0 / code 8; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
 - First implementation: local permission setup, six resource locales, real filesystem statistics, MediaStore and local SAF folder inventory, read-only SHA-256 duplicate groups, battery/device details and last seven days of reported app usage.
 - 15-day trial from first launch of v0.2.0; basic media inventory, storage and device/battery data remain available. Duplicate detection, folder scans and usage reports require trial or owner premium. Existing shared RaSaSeR owner promotion uses explicit HTTPS activation only; no code/hash in source, no media transfer, no ads, no payment SDK. Activated premium works offline.
 - Logo currently a temporary vector; generated final artwork remains to be packaged. No assertion of production readiness.
@@ -24,3 +24,5 @@ Stage 5: social media review with ten recognized app/folder families, separate M
 Stage 6: Android 10+ local JPEG/PNG/WebP still-image compression to JPEG or WebP; quality and maximum resolution controls, verified smaller copy in Pictures/ARINMAX, original preserved, actual size reduction and image comparison. Metadata and quality may be lost; no automatic deletion.
 
 Stage 7: local Media3 Transformer 1.8.0 export of supported single-track video/audio to MP4 H.264/AAC or M4A AAC, three presets, size/duration/track and SHA-256 checks. Originals preserved. Android 10+, up to 30 minutes/2 GiB; HDR and extra tracks excluded. Device testing pending.
+
+Stage 8: local SAF file manager, name search, paginated inventory, verified copy, same-volume provider-supported move/rename, selected-file ZIP, explicit Android share chooser. Source and destination folder grants are user-selected; cloud providers excluded. No overwrite or copy-and-delete move fallback.

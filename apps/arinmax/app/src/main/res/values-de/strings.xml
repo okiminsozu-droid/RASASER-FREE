@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">Kodierung oder Prüfung fehlgeschlagen. Original unverändert.</string>
     <string name="av_duration" formatted="false">Dauer</string>
     <string name="av_preserved" formatted="false">Original erhalten. Die geprüfte Kopie allein gibt keinen Speicher frei. Wiedergabequalität kann variieren.</string>
+    <string name="file_manager" formatted="false">Dateimanager</string>
+    <string name="file_scope" formatted="false">Lokalen Ordner wählen. Nur zugängliche Dateien werden angezeigt; Umbenennen und Verschieben benötigen Schreibzugriff.</string>
+    <string name="file_write_needed" formatted="false">Ein beschreibbarer lokaler Ordner ist erforderlich.</string>
+    <string name="file_readonly" formatted="false">Nur lesbare Quelle: Kopieren, ZIP und Teilen möglich.</string>
+    <string name="file_search" formatted="false">Nach Dateiname suchen</string>
+    <string name="file_zip" formatted="false">ZIP aus Auswahl erstellen</string>
+    <string name="file_select" formatted="false">Dateien auswählen</string>
+    <string name="file_selected" formatted="false">Für ZIP ausgewählt</string>
+    <string name="file_limits" formatted="false">Grenze: 2 GiB pro Dateivorgang; ZIP bis 100 Dateien und 512 MiB insgesamt. Größen müssen bekannt sein.</string>
+    <string name="file_copy" formatted="false">Datei kopieren</string>
+    <string name="file_move" formatted="false">Datei verschieben</string>
+    <string name="file_rename" formatted="false">Datei umbenennen</string>
+    <string name="file_share" formatted="false">Datei teilen</string>
+    <string name="file_destination" formatted="false">Zielordner</string>
+    <string name="file_target_info" formatted="false">Beschreibbares lokales Ziel wählen. Vorhandene Dateien werden nicht überschrieben.</string>
+    <string name="file_move_info" formatted="false">Der Originalort ändert sich. Nur unterstützte Systemvorgänge auf demselben Laufwerk sind erlaubt. Bei Prüffehlern beide Orte kontrollieren.</string>
+    <string name="file_rename_info" formatted="false">Ändert den Originalnamen; Dateiendung bei Bedarf behalten. Kein Überschreiben.</string>
+    <string name="file_name_invalid" formatted="false">Ungültiger oder unsicherer Dateiname.</string>
+    <string name="file_share_info" formatted="false">Du wählst die empfangende App. Sie kann die Datei übertragen. ARINMAX lädt keine Dateien hoch.</string>
+    <string name="file_working" formatted="false">Datei wird verarbeitet und geprüft…</string>
+    <string name="file_done" formatted="false">Dateivorgang verifiziert</string>
+    <string name="file_original_kept" formatted="false">Originaldateien bleiben erhalten.</string>
+    <string name="file_provider_changed" formatted="false">Systemvorgang abgeschlossen und Inhalt geprüft. Liste erneut scannen.</string>
+    <string name="file_conflict" formatted="false">Dateiname existiert bereits. Nicht überschrieben.</string>
+    <string name="file_unavailable" formatted="false">Anbieter, Berechtigung oder Datei unterstützt den Vorgang nicht.</string>
+    <string name="file_check_locations" formatted="false">Vorgang oder Prüfung fehlgeschlagen. Vor erneutem Versuch beide Orte prüfen.</string>
+    <string name="file_failed" formatted="false">Kopie oder Archiv nicht verifizierbar. Originale nicht gelöscht; Ziel auf Teildateien prüfen.</string>
 </resources>

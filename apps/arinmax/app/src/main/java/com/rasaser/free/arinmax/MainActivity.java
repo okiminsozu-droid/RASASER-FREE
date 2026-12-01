@@ -25,6 +25,10 @@ public final class MainActivity extends Activity {
     private LinearLayout body; private boolean setup,requesting;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> job; private int generation=0;
+    private Uri fileTree;private boolean fileWritable;
+    private LocalInventory.Result fileInventory;
+    private final LinkedHashMap<Uri,LocalInventory.Item> archiveSelection=new LinkedHashMap<>();
+    private List<LocalInventory.Item> pendingFiles;private int pendingFileOp;
     private boolean atHome=false,trashPending=false,restorePending=false,trashLaunched=false;
     private boolean premiumDialogOpen=false,activating=false,advancedScreen=false;
     private final Handler premiumHandler=new Handler(Looper.getMainLooper());
@@ -120,6 +124,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
+        if(req==41||req==42){filePickerResult(req,result,data);return;}
         if(req==30){trashPending=false;trashLaunched=false;if(result==RESULT_OK){prefs().edit().putLong("last_media_action",System.currentTimeMillis()).putBoolean("last_restore",restorePending).apply();toast(R.string.os_approved);}else toast(R.string.cancelled);if(restorePending)scanTrash();else home();return;}
         if(req!=11||result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri u=data.getData();
@@ -160,6 +165,7 @@ public final class MainActivity extends Activity {
         premiumAction(R.string.compress_video,()->chooseAv(true));
         premiumAction(R.string.compress_audio,()->chooseAv(false));
         premiumAction(R.string.social_review,this::chooseSocialSource);
+        premiumAction(R.string.file_manager,this::chooseFileTree);
         action(R.string.recycle,this::scanTrash);
         premiumAction(R.string.duplicates,()->{
             if(folderUri()!=null)new AlertDialog.Builder(this).setTitle(R.string.duplicates).setItems(new String[]{getString(R.string.scope_media),getString(R.string.scope_folder)},(d,i)->startScan(true,i==0?null:folderUri())).show();
@@ -336,6 +342,158 @@ public final class MainActivity extends Activity {
                     dialog.show();
                 });
             }catch(Exception|OutOfMemoryError e){if(bitmap!=null)bitmap.recycle();runOnUiThread(()->{if(!isDestroyed()&&token==generation)error();});}
+        });
+    }
+    private void chooseFileTree(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        new AlertDialog.Builder(this).setTitle(R.string.file_manager).setMessage(R.string.file_scope)
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.folder,(d,w)->openFilePicker(41)).show();
+    }
+    private void openFilePicker(int request){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        try{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            startActivityForResult(i,request);
+        }catch(Exception e){pendingFiles=null;error();}
+    }
+    private void filePickerResult(int req,int result,Intent data){
+        List<LocalInventory.Item> files=pendingFiles;int op=pendingFileOp;pendingFiles=null;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        Uri uri=data.getData();
+        if(!LocalInventory.LOCAL_DOCUMENTS.equals(uri.getAuthority())||!android.provider.DocumentsContract.isTreeUri(uri)){toast(R.string.local_only);return;}
+        boolean read=(data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)!=0,write=(data.getFlags()&Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=0;
+        if(!read){toast(R.string.limited);return;}
+        if(req==41){fileTree=uri;fileWritable=write;scanFileTree();return;}
+        if(!write||files==null||files.isEmpty()){toast(R.string.file_write_needed);return;}
+        if(op==2){
+            new AlertDialog.Builder(this).setTitle(R.string.file_move).setMessage(files.get(0).name+"\n\n"+getString(R.string.file_move_info))
+              .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.file_move,(d,w)->runFileOperation(op,files,uri,null)).show();
+        }else runFileOperation(op,files,uri,null);
+    }
+    private void scanFileTree(){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        if(fileTree==null){chooseFileTree();return;}
+        Uri selected=fileTree;archiveSelection.clear();fileInventory=null;
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        body.addView(text(getString(R.string.file_manager),22,GREEN));label(R.string.scanning);
+        action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                LocalInventory.Result r=LocalInventory.folder(this,selected,()->Thread.currentThread().isInterrupted());
+                r.items.sort((a,b)->{int order=a.name.compareToIgnoreCase(b.name);return order!=0?order:a.uri.toString().compareTo(b.uri.toString());});
+                runOnUiThread(()->{if(token!=generation||isDestroyed()||isFinishing())return;if(!PremiumAccess.allowed(this)){home();return;}fileInventory=r;filePage("",0);});
+            }catch(CancellationException ignored){}catch(Exception e){compressionError(token,R.string.error);}
+        });
+    }
+    private void filePage(String query,int page){
+        if(!PremiumAccess.allowed(this)){home();premiumDialog();return;}
+        if(fileInventory==null){scanFileTree();return;}
+        advancedScreen=true;screen();body.addView(text(getString(R.string.file_manager),22,GREEN));label(R.string.file_scope);
+        body.addView(text(android.provider.DocumentsContract.getTreeDocumentId(fileTree),13,MUTED));
+        if(!fileWritable)label(R.string.file_readonly);
+        List<LocalInventory.Item> items=new ArrayList<>();
+        String q=query.trim().toLowerCase(Locale.ROOT);
+        for(LocalInventory.Item item:fileInventory.items)if(q.isEmpty()||item.name.toLowerCase(Locale.ROOT).contains(q))items.add(item);
+        body.addView(text(getString(R.string.count)+": "+items.size()+" / "+fileInventory.items.size(),15,TEXT));
+        body.addView(text(getString(R.string.skipped)+": "+fileInventory.skipped,14,MUTED));
+        if(fileInventory.truncated)label(R.string.cap);
+        action(R.string.file_search,()->{
+            EditText field=new EditText(this);field.setSingleLine(true);field.setText(query);field.setHint(R.string.file_search);
+            new AlertDialog.Builder(this).setTitle(R.string.file_search).setView(field).setNegativeButton(R.string.cancel,null)
+              .setPositiveButton(R.string.file_search,(d,w)->filePage(field.getText().toString(),0)).show();
+        });
+        action(R.string.file_zip,()->{
+            if(archiveSelection.isEmpty()){toast(R.string.file_select);return;}
+            selectTarget(3,new ArrayList<>(archiveSelection.values()));
+        });
+        TextView count=text(getString(R.string.file_selected)+": "+archiveSelection.size()+" / 100",14,GREEN);body.addView(count);
+        int from=page*30,to=Math.min(items.size(),from+30);
+        if(to>from)body.addView(text((from+1)+"–"+to+" / "+items.size(),14,MUTED));
+        for(int i=from;i<to;i++){
+            LocalInventory.Item item=items.get(i);
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+            CheckBox check=new CheckBox(this);check.setContentDescription(getString(R.string.file_select)+" "+item.name);check.setChecked(archiveSelection.containsKey(item.uri));check.setEnabled(item.bytes>=0&&item.bytes<=FilePolicy.MAX_ZIP);
+            check.setOnCheckedChangeListener((v,checked)->{
+                if(checked&&archiveSelection.size()>=FilePolicy.MAX_ZIP_FILES&&!archiveSelection.containsKey(item.uri)){v.setChecked(false);toast(R.string.file_limits);return;}
+                if(checked)archiveSelection.put(item.uri,item);else archiveSelection.remove(item.uri);
+                count.setText(getString(R.string.file_selected)+": "+archiveSelection.size()+" / 100");
+            });
+            row.addView(check,new LinearLayout.LayoutParams(-2,-2));
+            Button file=button(item.name+" · "+size(item.bytes),()->fileActions(item));row.addView(file,new LinearLayout.LayoutParams(0,-2,1));
+            body.addView(row);
+        }
+        if(page>0)action(R.string.prev_page,()->filePage(query,page-1));
+        if(to<items.size())action(R.string.next_page,()->filePage(query,page+1));
+        action(R.string.folder,this::chooseFileTree);action(R.string.back,this::home);footer();
+    }
+    private void fileActions(LocalInventory.Item item){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> ops=new ArrayList<>();
+        labels.add(getString(R.string.file_copy));ops.add(1);
+        if(fileWritable){labels.add(getString(R.string.file_move));ops.add(2);labels.add(getString(R.string.file_rename));ops.add(4);}
+        labels.add(getString(R.string.file_share));ops.add(5);
+        new AlertDialog.Builder(this).setTitle(item.name+" · "+size(item.bytes)).setItems(labels.toArray(new String[0]),(d,i)->{
+            int op=ops.get(i);
+            if(op==4)renameFile(item);else if(op==5)shareFile(item);else selectTarget(op,Collections.singletonList(item));
+        }).show();
+    }
+    private void selectTarget(int op,List<LocalInventory.Item> items){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        long total=0;
+        long max=op==3?FilePolicy.MAX_ZIP:FilePolicy.MAX_COPY;
+        for(LocalInventory.Item item:items){if(item.bytes<0||item.bytes>max-total){toast(R.string.file_limits);return;}total+=item.bytes;}
+        new AlertDialog.Builder(this).setTitle(R.string.file_destination).setMessage(getString(R.string.file_target_info))
+          .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.folder,(d,w)->{pendingFiles=new ArrayList<>(items);pendingFileOp=op;openFilePicker(42);}).show();
+    }
+    private void renameFile(LocalInventory.Item item){
+        if(!fileWritable||!PremiumAccess.allowed(this)){toast(R.string.file_write_needed);return;}
+        EditText name=new EditText(this);name.setSingleLine(true);name.setText(item.name);name.setSelectAllOnFocus(true);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+        new AlertDialog.Builder(this).setTitle(R.string.file_rename).setView(name).setMessage(R.string.file_rename_info).setNegativeButton(R.string.cancel,null)
+          .setPositiveButton(R.string.file_rename,(d,w)->{
+            String n=name.getText().toString();if(!FilePolicy.safeName(n)){toast(R.string.file_name_invalid);return;}
+            runFileOperation(4,Collections.singletonList(item),null,n);
+          }).show();
+    }
+    private void shareFile(LocalInventory.Item item){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        new AlertDialog.Builder(this).setTitle(R.string.file_share).setMessage(R.string.file_share_info).setNegativeButton(R.string.cancel,null)
+          .setPositiveButton(R.string.file_share,(d,w)->{
+            if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+            try{
+                Intent send=new Intent(Intent.ACTION_SEND);send.setType(item.mime.isEmpty()?"application/octet-stream":item.mime);
+                send.putExtra(Intent.EXTRA_STREAM,item.uri);send.setClipData(ClipData.newRawUri(item.name,item.uri));send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(send,getString(R.string.file_share)));
+            }catch(Exception e){error();}
+          }).show();
+    }
+    private void runFileOperation(int op,List<LocalInventory.Item> items,Uri target,String rename){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        advancedScreen=true;cancelJob();int token=generation;screen();
+        label(R.string.file_working);ProgressBar spinner=new ProgressBar(this);body.addView(spinner,new LinearLayout.LayoutParams(-1,dp(48)));
+        if(op==1||op==3)action(R.string.cancel,()->{cancelJob();home();});
+        job=worker.submit(()->{
+            try{
+                java.util.function.BooleanSupplier stop=()->Thread.currentThread().isInterrupted();
+                String output;
+                switch(op){
+                    case 1:output=LocalFileManager.copy(this,items.get(0),target,stop);break;
+                    case 2:output=LocalFileManager.move(this,items.get(0),target,stop);break;
+                    case 3:output=LocalFileManager.zip(this,items,target,stop);break;
+                    case 4:output=LocalFileManager.rename(this,items.get(0),rename,stop);break;
+                    default:throw new IllegalArgumentException();
+                }
+                runOnUiThread(()->{
+                    if(token!=generation||isDestroyed()||isFinishing())return;
+                    screen();body.addView(text(getString(R.string.file_done),22,GREEN));body.addView(text(output,16,TEXT));
+                    label(op==1||op==3?R.string.file_original_kept:R.string.file_provider_changed);
+                    action(R.string.file_manager,this::scanFileTree);action(R.string.back,this::home);footer();
+                });
+            }catch(CancellationException ignored){compressionError(token,R.string.cancelled);}
+            catch(LocalFileManager.Conflict e){compressionError(token,R.string.file_conflict);}
+            catch(LocalFileManager.Unsupported|SecurityException e){compressionError(token,R.string.file_unavailable);}
+            catch(Exception|OutOfMemoryError e){compressionError(token,op==2||op==4?R.string.file_check_locations:R.string.file_failed);}
         });
     }
     private boolean avPermission(boolean video){

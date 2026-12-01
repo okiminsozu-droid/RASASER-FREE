@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">Encoding or output verification failed. Original unchanged.</string>
     <string name="av_duration" formatted="false">Duration</string>
     <string name="av_preserved" formatted="false">Original preserved. The verified copy alone does not free storage. Playback quality can vary.</string>
+    <string name="file_manager" formatted="false">File manager</string>
+    <string name="file_scope" formatted="false">Choose a local folder. Only its accessible files are listed; write access is needed for rename and move.</string>
+    <string name="file_write_needed" formatted="false">A writable local folder is required.</string>
+    <string name="file_readonly" formatted="false">Read-only source: copy, ZIP and share are available.</string>
+    <string name="file_search" formatted="false">Search by file name</string>
+    <string name="file_zip" formatted="false">Create ZIP from selection</string>
+    <string name="file_select" formatted="false">Select files</string>
+    <string name="file_selected" formatted="false">Selected for ZIP</string>
+    <string name="file_limits" formatted="false">Limit: 2 GiB per file operation; ZIP up to 100 files and 512 MiB total. Known sizes required.</string>
+    <string name="file_copy" formatted="false">Copy file</string>
+    <string name="file_move" formatted="false">Move file</string>
+    <string name="file_rename" formatted="false">Rename file</string>
+    <string name="file_share" formatted="false">Share file</string>
+    <string name="file_destination" formatted="false">Destination folder</string>
+    <string name="file_target_info" formatted="false">Choose a writable local destination. Existing files will not be overwritten.</string>
+    <string name="file_move_info" formatted="false">This changes the original location. Only supported system moves within the same volume are allowed. Check both locations if verification fails.</string>
+    <string name="file_rename_info" formatted="false">Changes the original file name; keep its extension if needed. No overwrite.</string>
+    <string name="file_name_invalid" formatted="false">Invalid or unsafe file name.</string>
+    <string name="file_share_info" formatted="false">You choose the receiving app. It may send the file outside the device. ARINMAX itself does not upload files.</string>
+    <string name="file_working" formatted="false">Processing and verifying file integrity…</string>
+    <string name="file_done" formatted="false">File operation verified</string>
+    <string name="file_original_kept" formatted="false">Original files were preserved.</string>
+    <string name="file_provider_changed" formatted="false">System operation completed and content verified. Rescan to update the list.</string>
+    <string name="file_conflict" formatted="false">A file with that name already exists. No overwrite performed.</string>
+    <string name="file_unavailable" formatted="false">This provider, permission or file does not support the requested operation.</string>
+    <string name="file_check_locations" formatted="false">Operation or verification failed. Check the original and destination before retrying.</string>
+    <string name="file_failed" formatted="false">Copy or archive could not be verified. Originals were not deleted; check the destination for incomplete output.</string>
 </resources>

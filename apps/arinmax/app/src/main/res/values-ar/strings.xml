@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">فشل الترميز أو التحقق. الأصل لم يتغير.</string>
     <string name="av_duration" formatted="false">المدة</string>
     <string name="av_preserved" formatted="false">تم حفظ الأصل. النسخة المتحققة وحدها لا تحرر مساحة. قد تختلف جودة التشغيل.</string>
+    <string name="file_manager" formatted="false">مدير الملفات</string>
+    <string name="file_scope" formatted="false">اختر مجلداً محلياً. تُعرض الملفات المتاحة فقط؛ يلزم إذن الكتابة لإعادة التسمية والنقل.</string>
+    <string name="file_write_needed" formatted="false">يلزم مجلد محلي قابل للكتابة.</string>
+    <string name="file_readonly" formatted="false">مصدر للقراءة فقط: النسخ وZIP والمشاركة متاحة.</string>
+    <string name="file_search" formatted="false">البحث باسم الملف</string>
+    <string name="file_zip" formatted="false">إنشاء ZIP من المحدد</string>
+    <string name="file_select" formatted="false">حدد الملفات</string>
+    <string name="file_selected" formatted="false">المحدد لملف ZIP</string>
+    <string name="file_limits" formatted="false">الحد 2 جيبيبايت لكل عملية؛ ZIP حتى 100 ملف و512 ميبيبايت إجمالاً. يلزم حجم معروف.</string>
+    <string name="file_copy" formatted="false">نسخ الملف</string>
+    <string name="file_move" formatted="false">نقل الملف</string>
+    <string name="file_rename" formatted="false">إعادة تسمية الملف</string>
+    <string name="file_share" formatted="false">مشاركة الملف</string>
+    <string name="file_destination" formatted="false">مجلد الوجهة</string>
+    <string name="file_target_info" formatted="false">اختر وجهة محلية قابلة للكتابة. لن تُستبدل الملفات الموجودة.</string>
+    <string name="file_move_info" formatted="false">يتغير مكان الأصل. يسمح بالنقل المدعوم داخل وحدة التخزين نفسها فقط. افحص الموقعين عند فشل التحقق.</string>
+    <string name="file_rename_info" formatted="false">يغير اسم الملف الأصلي؛ احتفظ بالامتداد عند الحاجة. دون استبدال.</string>
+    <string name="file_name_invalid" formatted="false">اسم ملف غير صالح أو غير آمن.</string>
+    <string name="file_share_info" formatted="false">تختار التطبيق المستلم. قد يرسل الملف خارج الجهاز. لا يرفع ARINMAX الملفات.</string>
+    <string name="file_working" formatted="false">جارٍ معالجة الملف والتحقق من سلامته…</string>
+    <string name="file_done" formatted="false">تم التحقق من العملية</string>
+    <string name="file_original_kept" formatted="false">تم الاحتفاظ بالملفات الأصلية.</string>
+    <string name="file_provider_changed" formatted="false">اكتملت عملية النظام وتم التحقق من المحتوى. أعد الفحص لتحديث القائمة.</string>
+    <string name="file_conflict" formatted="false">يوجد ملف بهذا الاسم. لم يتم الاستبدال.</string>
+    <string name="file_unavailable" formatted="false">المزود أو الإذن أو الملف لا يدعم العملية المطلوبة.</string>
+    <string name="file_check_locations" formatted="false">فشلت العملية أو التحقق. افحص الأصل والوجهة قبل إعادة المحاولة.</string>
+    <string name="file_failed" formatted="false">تعذر التحقق من النسخ أو الأرشيف. لم تحذف الأصول؛ افحص المخرجات الناقصة.</string>
 </resources>

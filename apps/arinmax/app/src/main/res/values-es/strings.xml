@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">Falló la codificación o verificación. Original intacto.</string>
     <string name="av_duration" formatted="false">Duración</string>
     <string name="av_preserved" formatted="false">Original conservado. La copia verificada sola no libera espacio. La calidad puede variar.</string>
+    <string name="file_manager" formatted="false">Gestor de archivos</string>
+    <string name="file_scope" formatted="false">Elige una carpeta local. Solo se muestran archivos accesibles; renombrar y mover requieren escritura.</string>
+    <string name="file_write_needed" formatted="false">Se necesita una carpeta local con permiso de escritura.</string>
+    <string name="file_readonly" formatted="false">Origen de solo lectura: copiar, ZIP y compartir disponibles.</string>
+    <string name="file_search" formatted="false">Buscar por nombre</string>
+    <string name="file_zip" formatted="false">Crear ZIP con la selección</string>
+    <string name="file_select" formatted="false">Seleccionar archivos</string>
+    <string name="file_selected" formatted="false">Seleccionados para ZIP</string>
+    <string name="file_limits" formatted="false">Límite: 2 GiB por operación; ZIP hasta 100 archivos y 512 MiB en total. Tamaños conocidos.</string>
+    <string name="file_copy" formatted="false">Copiar archivo</string>
+    <string name="file_move" formatted="false">Mover archivo</string>
+    <string name="file_rename" formatted="false">Renombrar archivo</string>
+    <string name="file_share" formatted="false">Compartir archivo</string>
+    <string name="file_destination" formatted="false">Carpeta de destino</string>
+    <string name="file_target_info" formatted="false">Elige un destino local escribible. No se sobrescriben archivos existentes.</string>
+    <string name="file_move_info" formatted="false">Cambia la ubicación original. Solo se permite mover dentro del mismo volumen si el sistema lo admite. Si falla la verificación, revisa ambas ubicaciones.</string>
+    <string name="file_rename_info" formatted="false">Cambia el nombre original; conserva la extensión si es necesario. Sin sobrescritura.</string>
+    <string name="file_name_invalid" formatted="false">Nombre inválido o inseguro.</string>
+    <string name="file_share_info" formatted="false">Tú eliges la app receptora. Puede enviar el archivo fuera del dispositivo. ARINMAX no sube archivos.</string>
+    <string name="file_working" formatted="false">Procesando y verificando la integridad…</string>
+    <string name="file_done" formatted="false">Operación verificada</string>
+    <string name="file_original_kept" formatted="false">Se conservaron los originales.</string>
+    <string name="file_provider_changed" formatted="false">Operación del sistema completada y contenido verificado. Vuelve a analizar.</string>
+    <string name="file_conflict" formatted="false">Ya existe ese nombre. No se sobrescribió.</string>
+    <string name="file_unavailable" formatted="false">El proveedor, permiso o archivo no admite la operación.</string>
+    <string name="file_check_locations" formatted="false">Falló la operación o la verificación. Revisa origen y destino antes de repetir.</string>
+    <string name="file_failed" formatted="false">No se verificó la copia o el ZIP. No se borraron los originales; comprueba archivos incompletos.</string>
 </resources>

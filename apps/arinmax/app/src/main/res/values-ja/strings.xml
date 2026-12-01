@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">エンコードまたは検証に失敗しました。元ファイルは変更していません。</string>
     <string name="av_duration" formatted="false">再生時間</string>
     <string name="av_preserved" formatted="false">元ファイルを保持しています。コピーだけでは空き容量は増えません。再生品質は変わる場合があります。</string>
+    <string name="file_manager" formatted="false">ファイル管理</string>
+    <string name="file_scope" formatted="false">端末内のフォルダを選択。アクセス可能なファイルのみ表示し、名前変更・移動には書き込み権限が必要です。</string>
+    <string name="file_write_needed" formatted="false">書き込み可能なローカルフォルダが必要です。</string>
+    <string name="file_readonly" formatted="false">読み取り専用：コピー、ZIP、共有が可能です。</string>
+    <string name="file_search" formatted="false">ファイル名で検索</string>
+    <string name="file_zip" formatted="false">選択項目からZIP作成</string>
+    <string name="file_select" formatted="false">ファイルを選択</string>
+    <string name="file_selected" formatted="false">ZIP選択数</string>
+    <string name="file_limits" formatted="false">ファイル操作は2 GiBまで。ZIPは100ファイル・合計512 MiBまで。サイズ情報が必要です。</string>
+    <string name="file_copy" formatted="false">ファイルをコピー</string>
+    <string name="file_move" formatted="false">ファイルを移動</string>
+    <string name="file_rename" formatted="false">ファイル名を変更</string>
+    <string name="file_share" formatted="false">ファイルを共有</string>
+    <string name="file_destination" formatted="false">保存先フォルダ</string>
+    <string name="file_target_info" formatted="false">書き込み可能な端末内の保存先を選択。既存ファイルは上書きしません。</string>
+    <string name="file_move_info" formatted="false">元ファイルの場所が変わります。同一ボリューム内の対応する移動のみ可能です。検証失敗時は両方の場所を確認してください。</string>
+    <string name="file_rename_info" formatted="false">元ファイル名を変更します。必要に応じて拡張子を保持してください。上書きしません。</string>
+    <string name="file_name_invalid" formatted="false">無効または安全でないファイル名です。</string>
+    <string name="file_share_info" formatted="false">受信アプリはユーザーが選択します。端末外へ送信する場合があります。ARINMAX自身はアップロードしません。</string>
+    <string name="file_working" formatted="false">処理とファイル整合性の検証中…</string>
+    <string name="file_done" formatted="false">ファイル操作を検証しました</string>
+    <string name="file_original_kept" formatted="false">元ファイルを保持しました。</string>
+    <string name="file_provider_changed" formatted="false">システム操作が完了し、内容を検証しました。再スキャンして更新してください。</string>
+    <string name="file_conflict" formatted="false">同名ファイルが存在します。上書きしていません。</string>
+    <string name="file_unavailable" formatted="false">このプロバイダ・権限・ファイルでは操作できません。</string>
+    <string name="file_check_locations" formatted="false">操作または検証に失敗しました。再試行前に元と保存先を確認してください。</string>
+    <string name="file_failed" formatted="false">コピーまたはZIPを検証できませんでした。元ファイルは削除していません。保存先の不完全な出力を確認してください。</string>
 </resources>

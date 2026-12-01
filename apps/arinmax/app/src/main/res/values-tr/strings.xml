@@ -132,4 +132,31 @@
     <string name="av_failed" formatted="false">Kodlama veya çıktı doğrulaması başarısız. Orijinal değişmedi.</string>
     <string name="av_duration" formatted="false">Süre</string>
     <string name="av_preserved" formatted="false">Orijinal korundu. Doğrulanan kopya tek başına depolama alanı açmaz. Oynatma kalitesi değişebilir.</string>
+    <string name="file_manager" formatted="false">Dosya yöneticisi</string>
+    <string name="file_scope" formatted="false">Yerel bir klasör seç. Yalnızca erişilebilir dosyaları listelenir; yeniden adlandırma ve taşıma için yazma izni gerekir.</string>
+    <string name="file_write_needed" formatted="false">Yazma izni bulunan yerel klasör gerekli.</string>
+    <string name="file_readonly" formatted="false">Salt okunur kaynak: kopyalama, ZIP ve paylaşım kullanılabilir.</string>
+    <string name="file_search" formatted="false">Dosya adına göre ara</string>
+    <string name="file_zip" formatted="false">Seçilenlerden ZIP oluştur</string>
+    <string name="file_select" formatted="false">Dosyaları seç</string>
+    <string name="file_selected" formatted="false">ZIP için seçilenler</string>
+    <string name="file_limits" formatted="false">Sınır: dosya işlemi başına 2 GiB; ZIP en fazla 100 dosya ve toplam 512 MiB. Boyutlar bilinmelidir.</string>
+    <string name="file_copy" formatted="false">Dosyayı kopyala</string>
+    <string name="file_move" formatted="false">Dosyayı taşı</string>
+    <string name="file_rename" formatted="false">Dosyayı yeniden adlandır</string>
+    <string name="file_share" formatted="false">Dosyayı paylaş</string>
+    <string name="file_destination" formatted="false">Hedef klasör</string>
+    <string name="file_target_info" formatted="false">Yazılabilir yerel hedef seç. Mevcut dosyaların üzerine yazılmaz.</string>
+    <string name="file_move_info" formatted="false">Bu işlem orijinal konumu değiştirir. Yalnızca aynı depolama biriminde desteklenen sistem taşımasına izin verilir. Doğrulama başarısızsa iki konumu kontrol et.</string>
+    <string name="file_rename_info" formatted="false">Orijinal dosyanın adını değiştirir; gerekiyorsa uzantıyı koru. Üzerine yazma yapılmaz.</string>
+    <string name="file_name_invalid" formatted="false">Geçersiz veya güvenli olmayan dosya adı.</string>
+    <string name="file_share_info" formatted="false">Alıcı uygulamayı sen seçersin. Seçtiğin uygulama dosyayı cihaz dışına gönderebilir. ARINMAX dosya yüklemez.</string>
+    <string name="file_working" formatted="false">Dosya işleniyor ve bütünlüğü doğrulanıyor…</string>
+    <string name="file_done" formatted="false">Dosya işlemi doğrulandı</string>
+    <string name="file_original_kept" formatted="false">Orijinal dosyalar korundu.</string>
+    <string name="file_provider_changed" formatted="false">Sistem işlemi tamamlandı ve içerik doğrulandı. Listeyi güncellemek için yeniden tara.</string>
+    <string name="file_conflict" formatted="false">Aynı adda dosya var. Üzerine yazılmadı.</string>
+    <string name="file_unavailable" formatted="false">Bu sağlayıcı, izin veya dosya istenen işlemi desteklemiyor.</string>
+    <string name="file_check_locations" formatted="false">İşlem veya doğrulama başarısız. Tekrarlamadan önce orijinal ve hedef konumları kontrol et.</string>
+    <string name="file_failed" formatted="false">Kopya veya arşiv doğrulanamadı. Orijinaller silinmedi; hedefte yarım çıktı olup olmadığını kontrol et.</string>
 </resources>
