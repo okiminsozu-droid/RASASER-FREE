@@ -5,26 +5,24 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 /** Shizuku UserService. No arbitrary shell, file access or full-data clear. */
 public final class CacheOnlyService extends ICacheOnlyService.Stub {
     static final int OK=0, UNSUPPORTED=1, FAILED=2, TIMEOUT=3;
-    private static final Pattern PACKAGE=Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+");
     private Integer supported;
     @Override public synchronized int capability(){
         if(supported==null){
             Result r=run("/system/bin/pm","help");
-            supported=r.code==OK && r.output.contains("--cache-only") ? OK : (r.code==TIMEOUT?TIMEOUT:UNSUPPORTED);
+            supported=r.code!=TIMEOUT && CacheOnlyPolicy.supports(r.output) ? OK : (r.code==TIMEOUT?TIMEOUT:UNSUPPORTED);
         }
         return supported;
     }
     @Override public synchronized int clearCache(String pkg){
         int caller=Binder.getCallingUid();
         // Only the requesting Android application user, never another profile.
-        if(caller%100000<10000 || pkg==null || pkg.length()>255 || !PACKAGE.matcher(pkg).matches())return FAILED;
+        String[] command=CacheOnlyPolicy.command(caller,pkg);if(command==null)return FAILED;
         int available=capability(); if(available!=OK)return available;
-        Result r=run("/system/bin/pm","clear","--user",Integer.toString(caller/100000),"--cache-only",pkg);
+        Result r=run(command);
         if(r.code!=OK)return r.code;
         return r.output.trim().equals("Success")?OK:FAILED;
     }
