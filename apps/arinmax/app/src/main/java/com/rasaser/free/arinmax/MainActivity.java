@@ -478,7 +478,19 @@ public final class MainActivity extends Activity {
                                 +"\n\n"+getString(R.string.cache_net_reduction)+": "+(reduction>=0?size(reduction):getString(R.string.unknown));
                             if(result.unsupported)report+="\n\n"+getString(R.string.shizuku_unsupported);
                             if(result.disconnected)report+="\n\n"+getString(R.string.shizuku_disconnected);
-                            new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(report).setPositiveButton(android.R.string.ok,null).show();
+                            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(report).setPositiveButton(android.R.string.ok,null);
+                            // Never silently expand a selected-app request to the entire device.
+                            if(result.unsupported||result.disconnected||result.failed>0){
+                                if(chosen.size()==1){
+                                    String pkg=chosen.iterator().next();
+                                    dialog.setNeutralButton(R.string.system_storage,(d,w)->{
+                                        try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+pkg)));}catch(Exception e){error();}
+                                    });
+                                }else{
+                                    dialog.setNeutralButton(R.string.cache_all_system,(d,w)->confirmSystemCaches());
+                                }
+                            }
+                            dialog.show();
                         });
                     }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
                 });
@@ -502,7 +514,14 @@ public final class MainActivity extends Activity {
                       runOnUiThread(()->{
                           if(token!=generation||isDestroyed()||isFinishing()||!PremiumAccess.allowed(this)||!SharedStorage.allowed()){cacheBusy=false;return;}
                           beforeCache=before;
-                          try{startActivityForResult(new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE),15);}
+                          try{
+                              Intent intent=new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE);
+                              if(Build.VERSION.SDK_INT>=34){
+                                  android.app.ActivityOptions options=android.app.ActivityOptions.makeBasic();
+                                  options.setShareIdentityEnabled(true);
+                                  startActivityForResult(intent,15,options.toBundle());
+                              }else startActivityForResult(intent,15);
+                          }
                           catch(Exception e){cacheBusy=false;toast(R.string.cache_os_unavailable);home();}
                       });
                   }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
@@ -566,12 +585,13 @@ public final class MainActivity extends Activity {
     }
     private void confirmOwnCache(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
         new AlertDialog.Builder(this).setTitle(R.string.delete_confirm).setMessage(R.string.own_cache_note).setNegativeButton(R.string.cancel,null)
           .setPositiveButton(android.R.string.ok,(d,w)->{
-            if(!PremiumAccess.allowed(this))return;
-            int token=generation;worker.submit(()->{
+            if(!PremiumAccess.allowed(this)||cacheBusy||(job!=null&&!job.isDone()))return;
+            int token=generation;job=worker.submit(()->{
                 List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
-                long freed=WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
+                long freed=WidgetCacheCleaner.cleanManual(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
                 final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed()){beforeCache=before;Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();refreshCacheResult(true,false);}});
             });
           }).show();
