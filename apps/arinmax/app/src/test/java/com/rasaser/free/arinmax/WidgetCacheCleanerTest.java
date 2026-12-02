@@ -2,6 +2,12 @@ package com.rasaser.free.arinmax;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class WidgetCacheCleanerTest {
+ @Test public void freshOrdinaryCacheIsEligible(){
+  long now=200000000L;
+  assertTrue(WidgetCacheCleaner.cacheEligible("fresh.tmp",now,now));
+  assertFalse(WidgetCacheCleaner.cacheEligible("arinmax-av-active.mp4",now,now));
+  assertFalse(WidgetCacheCleaner.cacheEligible("future.tmp",now+1,now));
+ }
  @Test public void onlyOldExports(){
   long now=200000000L,old=now-WidgetCacheCleaner.MIN_AGE;
   assertTrue(WidgetCacheCleaner.eligible("arinmax-compress-123.jpg",old,now));

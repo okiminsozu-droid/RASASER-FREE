@@ -1,0 +1,9 @@
+<resources>
+    <string name="clean_before">前（計測対象アプリ）</string>
+    <string name="clean_after">後（計測対象アプリ）</string>
+    <string name="clean_local">削除したローカルキャッシュ（計測済みなら合計に含む）</string>
+    <string name="clean_no_measure">キャッシュを計測できません。使用状況へのアクセスを有効にしてください。</string>
+    <string name="clean_no_privilege">Shizuku にキャッシュ削除権限がないため代替方法を使用しました。</string>
+    <string name="clean_disconnected">Shizuku の接続が切れたため代替方法を使用しました。</string>
+    <string name="clean_incomplete">他のアプリのキャッシュが残る場合があります。代替方法を使用しました。</string>
+</resources>

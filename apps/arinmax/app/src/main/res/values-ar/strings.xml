@@ -244,9 +244,9 @@
     <string name="shared_legacy" formatted="false">لا يدعم إصدار أندرويد هذا إعداد الوصول إلى جميع الملفات.</string>
     <string name="shared_scope" formatted="false">الملفات المشتركة المتاحة فقط؛ تستثنى المناطق المحمية وغير المقروءة.</string>
     <string name="direct_readonly" formatted="false">هذا الملف المكتشف تلقائياً للقراءة فقط. تبقى عمليات المجلدات المصرح بها متاحة.</string>
-    <string name="cache_all_system" formatted="false">مسح ذاكرة التطبيقات الخارجية</string>
+    <string name="cache_all_system" formatted="false">تنظيف ذاكرة التخزين المؤقت الخارجية (كل التطبيقات)</string>
     <string name="cache_all_note" formatted="false">سيطلب أندرويد تأكيد مسح ذاكرة التخزين المؤقت للجهاز كله، وليس المحدد فقط. قد يزيد استهلاك البطارية والبيانات.</string>
-    <string name="cache_grant_needed" formatted="false">يتطلب مسح ذاكرة الجهاز أندرويد 11+ والوصول إلى جميع الملفات.</string>
+    <string name="cache_grant_needed" formatted="false">يتطلب Android 11+ والوصول إلى كل الملفات.</string>
     <string name="cache_selected_unavailable" formatted="false">لا يسمح أندرويد بمسح ذاكرة التطبيقات الأخرى المحددة مباشرة. يمكن استخدام إجراء المسح العام.</string>
     <string name="cache_os_unavailable" formatted="false">لا يوفر هذا الجهاز إجراء مسح ذاكرة النظام المؤقتة.</string>
     <string name="cache_system_done" formatted="false">أبلغ أندرويد باكتمال مسح الذاكرة المؤقتة.</string>
@@ -255,7 +255,7 @@
     <string name="widget_add" formatted="false">إضافة أداة تنظيف سريع</string>
     <string name="widget_manual" formatted="false">أضف ARINMAX من قائمة أدوات الشاشة الرئيسية.</string>
     <string name="cache_external" formatted="false">ذاكرة مؤقتة خارجية</string>
-    <string name="cache_explain" formatted="false">يشمل الإجمالي ذاكرة داخلية محمية. قد يعيد أندرويد إنشاءها؛ التنظيف الخارجي لا يمسح كل الذاكرة الداخلية.</string>
+    <string name="cache_explain" formatted="false">الذاكرة الخارجية فقط. الذاكرة الداخلية الخاصة محمية.</string>
     <string name="cache_explain_confirm" formatted="false">سيطلب أندرويد تأكيد مسح الذاكرة الخارجية للتطبيقات. بعدها ينظف ARINMAX ملفاته المؤقتة القديمة. تبقى الذاكرة الداخلية المحمية مقيدة.</string>
     <string name="cache_measuring" formatted="false">جارٍ قياس الذاكرة المؤقتة…</string>
     <string name="cache_external_result" formatted="false">أبلغ أندرويد باكتمال التنظيف الخارجي.</string>

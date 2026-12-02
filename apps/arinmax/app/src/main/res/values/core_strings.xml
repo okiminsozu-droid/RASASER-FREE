@@ -1,0 +1,9 @@
+<resources>
+    <string name="clean_before">Before (measured apps)</string>
+    <string name="clean_after">After (measured apps)</string>
+    <string name="clean_local">Local cache files removed (included if measured)</string>
+    <string name="clean_no_measure">App cache measurement unavailable; enable usage access.</string>
+    <string name="clean_no_privilege">Shizuku lacks cache deletion permission; fallback used.</string>
+    <string name="clean_disconnected">Shizuku disconnected; fallback used.</string>
+    <string name="clean_incomplete">Other app caches may remain; fallback used.</string>
+</resources>

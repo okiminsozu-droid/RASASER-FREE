@@ -14,7 +14,7 @@ public class TemporaryCleanupTest {
  @Test public void ownCacheAge(){
  long now=200000000L;
  assertTrue(WidgetCacheCleaner.cacheEligible("thumbnail",now-WidgetCacheCleaner.CACHE_AGE,now));
- assertFalse(WidgetCacheCleaner.cacheEligible("thumbnail",now-1000,now));
+ assertTrue(WidgetCacheCleaner.cacheEligible("thumbnail",now-1000,now));
  assertFalse(WidgetCacheCleaner.cacheEligible("arinmax-av-active.mp4",now-WidgetCacheCleaner.CACHE_AGE,now));
  }
 }

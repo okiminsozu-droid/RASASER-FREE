@@ -244,9 +244,9 @@
     <string name="shared_legacy" formatted="false">Bu Android sürümünde tüm dosyalara erişim ayarı desteklenmiyor.</string>
     <string name="shared_scope" formatted="false">Erişilebilir ortak dosyalar; korumalı ve okunamayan alanlar hariç.</string>
     <string name="direct_readonly" formatted="false">Otomatik bulunan bu dosya bu sürümde salt okunur. İzinli klasör işlemleri kullanılabilir.</string>
-    <string name="cache_all_system" formatted="false">Harici uygulama önbelleklerini temizle</string>
+    <string name="cache_all_system" formatted="false">Harici önbelleği temizle (tüm uygulamalar)</string>
     <string name="cache_all_note" formatted="false">Android, yalnızca görünen seçim değil, cihaz genelindeki önbellekleri temizlemek için onay isteyecek. Önbellek içerikleri kaldırılabilir, pil ve veri kullanımı artabilir.</string>
-    <string name="cache_grant_needed" formatted="false">Cihaz genelinde önbellek temizliği Android 11+ ve tüm dosyalara erişim gerektirir.</string>
+    <string name="cache_grant_needed" formatted="false">Android 11+ ve tüm dosyalara erişim gerekli.</string>
     <string name="cache_selected_unavailable" formatted="false">Android seçili diğer uygulamaların özel önbelleğini doğrudan silmeye izin vermez. İstersen ayrı tüm sistem temizliğini kullan.</string>
     <string name="cache_os_unavailable" formatted="false">Bu cihaz sistem önbellek temizleme işlemini sunmuyor.</string>
     <string name="cache_system_done" formatted="false">Android önbellek temizliğinin tamamlandığını bildirdi.</string>
@@ -255,7 +255,7 @@
     <string name="widget_add" formatted="false">Hızlı temizlik widget\'ı ekle</string>
     <string name="widget_manual" formatted="false">Ana ekranın widget menüsünden ARINMAX\'i ekle.</string>
     <string name="cache_external" formatted="false">Harici önbellek</string>
-    <string name="cache_explain" formatted="false">Toplam önbellek korumalı dahili alanı da içerir. Android önbelleği yeniden oluşturabilir; harici temizlik dahili önbelleklerin tamamını silemez.</string>
+    <string name="cache_explain" formatted="false">Yalnızca harici önbellek; özel dahili önbellek korunur.</string>
     <string name="cache_explain_confirm" formatted="false">Android cihaz genelindeki harici uygulama önbelleklerini temizlemek için onay isteyecek. Onaydan sonra ARINMAX kendi eski geçici çıktılarını da temizleyecek. Korumalı dahili önbellekler Android kısıtlamalarına tabidir.</string>
     <string name="cache_measuring" formatted="false">Önbellek ölçülüyor…</string>
     <string name="cache_external_result" formatted="false">Android harici önbellek temizliğini tamamladığını bildirdi.</string>

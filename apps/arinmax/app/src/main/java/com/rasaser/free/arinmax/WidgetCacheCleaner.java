@@ -20,7 +20,7 @@ final class WidgetCacheCleaner {
  static boolean cacheEligible(String name,long modified,long now){
   if(name==null||modified<=0||now<modified)return false;
   if(name.startsWith("arinmax-compress-")||name.startsWith("arinmax-av-")||name.startsWith("arinmax-archive-"))return eligible(name,modified,now);
-  return now-modified>=CACHE_AGE;
+  return true;
  }
  static synchronized Result clean(Context c,long deadline){
   Result result=new Result();Set<Path> seen=new HashSet<>();
@@ -42,9 +42,10 @@ final class WidgetCacheCleaner {
        if(before.isSymbolicLink())continue;
        if(!file.toRealPath().getParent().equals(current))continue;
        if(before.isDirectory()){if(pending.size()<MAX_ENTRIES)pending.addLast(file);else result.partial=true;continue;}
-       if(!before.isRegularFile()||!cacheEligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now))continue;
+       if(!before.isRegularFile())continue;
+       if(!cacheEligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now)){result.partial=true;continue;}
        BasicFileAttributes after=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
-       if(!after.isRegularFile()||before.size()!=after.size()||!before.lastModifiedTime().equals(after.lastModifiedTime())||!Objects.equals(before.fileKey(),after.fileKey()))continue;
+       if(!after.isRegularFile()||before.size()!=after.size()||!before.lastModifiedTime().equals(after.lastModifiedTime())||!Objects.equals(before.fileKey(),after.fileKey())){result.partial=true;continue;}
        if(!PremiumAccess.allowed(c)){result.partial=true;return result;}
        if(Files.deleteIfExists(file)){result.bytes+=after.size();result.removed++;}
       }catch(IOException|SecurityException e){result.partial=true;}
