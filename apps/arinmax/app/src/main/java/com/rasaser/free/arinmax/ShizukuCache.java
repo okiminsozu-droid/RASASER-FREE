@@ -28,8 +28,16 @@ final class ShizukuCache {
     static Report clean(Context context,List<String> packages,BooleanSupplier stop){
         Report result=new Report();
         if(!authorized()){result.disconnected=true;result.skipped=packages.size();return result;}
+        // AOSP may advertise the command but silently ignore shell calls without this permission.
+        try {
+            if(Shizuku.checkRemotePermission("android.permission.INTERNAL_DELETE_CACHE_FILES")
+                    !=PackageManager.PERMISSION_GRANTED){
+                result.unsupported=true;result.skipped=packages.size();return result;
+            }
+        }catch(RuntimeException e){result.disconnected=true;result.skipped=packages.size();return result;}
+        if(stop.getAsBoolean()){result.skipped=packages.size();return result;}
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,CacheOnlyService.class))
-            .processNameSuffix("cacheonly").daemon(false).version(20);
+            .processNameSuffix("cacheonly").daemon(false).version(21);
         AtomicReference<ICacheOnlyService> remote=new AtomicReference<>();
         CountDownLatch connected=new CountDownLatch(1);
         ServiceConnection connection=new ServiceConnection(){
@@ -51,7 +59,7 @@ final class ShizukuCache {
                 int status=service.clearCache(pkg);
                 if(status==CacheOnlyService.OK)result.ok++;
                 else if(status==CacheOnlyService.UNSUPPORTED){result.unsupported=true;break;}
-                else {result.failed++;if(status==CacheOnlyService.TIMEOUT)break;}
+                else {result.failed++;if(status==CacheOnlyService.TIMEOUT){result.disconnected=true;break;}}
             }
         }catch(InterruptedException e){Thread.currentThread().interrupt();result.disconnected=true;}
         catch(Exception e){result.disconnected=true;}
