@@ -12,4 +12,14 @@ public class WidgetCacheCleanerTest {
   assertFalse(WidgetCacheCleaner.eligible("recovery_v1",old,now));
   assertFalse(WidgetCacheCleaner.eligible("arinmax-av-123.mp4",now+1,now));
  }
+ @Test public void manualFreshCacheButNotActiveExports(){
+  long now=200000000L;
+  assertFalse(WidgetCacheCleaner.cacheEligible("ordinary.tmp",now-10,now));
+  assertTrue(WidgetCacheCleaner.manualEligible("ordinary.tmp",now-10,now));
+  assertFalse(WidgetCacheCleaner.manualEligible("arinmax-av-active.mp4",now-10,now));
+  assertFalse(WidgetCacheCleaner.manualEligible("arinmax-compress-active.jpg",now-10,now));
+  assertFalse(WidgetCacheCleaner.manualEligible("arinmax-archive-active.zip",now-10,now));
+  assertTrue(WidgetCacheCleaner.manualEligible("arinmax-av-old.mp4",now-WidgetCacheCleaner.MIN_AGE,now));
+  assertFalse(WidgetCacheCleaner.manualEligible("ordinary.tmp",now+1,now));
+ }
 }
