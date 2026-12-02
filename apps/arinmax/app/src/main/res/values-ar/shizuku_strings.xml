@@ -6,6 +6,6 @@
     <string name="shizuku_granted">تم منح الإذن. اضغط على التنظيف مجدداً.</string>
     <string name="shizuku_confirm">هل تريد مسح ذاكرة التخزين المؤقت فقط للتطبيقات المرئية المحددة وعددها %1$d؟ لن تتم إعادة ضبط البيانات والحسابات.</string>
     <string name="shizuku_report">وافق النظام: %1$d\nفشل: %2$d\nلم تتم المحاولة: %3$d</string>
-    <string name="shizuku_unsupported">لا يدعم إصدار Android هذا أمر مسح ذاكرة التخزين المؤقت فقط بشكل معلن. استخدم إعدادات التخزين أو التطبيق.</string>
+    <string name="shizuku_unsupported">لا يدعم Android أو Shizuku مسح ذاكرة التخزين المؤقت فقط أو يفتقر إلى الإذن. استخدم إعدادات التخزين أو التطبيق.</string>
     <string name="shizuku_disconnected">تم قطع اتصال Shizuku أو أنه غير متاح. لم تنظف التطبيقات المتبقية.</string>
 </resources>
