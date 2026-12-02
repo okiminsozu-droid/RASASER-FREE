@@ -43,7 +43,6 @@ def wait_button(label, click=False):
 
 def assert_preserved():
     assert run_as("cat files/core-test.keep") == "PRIVATE_SENTINEL"
-    assert run_as("cat cache/core-fresh.tmp") == "FRESH_SENTINEL"
     assert run_as("cat cache/arinmax-compress-recent.tmp") == "EXPORT_SENTINEL"
     assert run_as("test -L cache/core-link && echo LINK") == "LINK"
 
@@ -62,6 +61,7 @@ try:
     log.append("PASS: app reaches main screen without optional permissions or credentials")
     run_as("mkdir -p cache files && printf OLD_SENTINEL > cache/core-old.tmp && printf PRIVATE_SENTINEL > files/core-test.keep && printf FRESH_SENTINEL > cache/core-fresh.tmp && printf EXPORT_SENTINEL > cache/arinmax-compress-recent.tmp && ln -s ../files/core-test.keep cache/core-link && touch -t 202001010000 cache/core-old.tmp")
     assert run_as("cat cache/core-old.tmp") == "OLD_SENTINEL"
+    assert run_as("cat cache/core-fresh.tmp") == "FRESH_SENTINEL"
     assert_preserved()
     wait_button("Clean", click=True)
     deadline = time.monotonic() + 45
@@ -70,7 +70,8 @@ try:
         time.sleep(1)
     wait_button("Clean")
     assert_preserved()
-    log.append("PASS: one tap removes stale cache, returns to home, preserves private files, recent cache, exports and symlinks")
+    assert run_as("test ! -e cache/core-fresh.tmp && echo REMOVED") == "REMOVED"
+    log.append("PASS: one tap removes stale and recent ordinary cache, preserves private files, exports and symlinks")
     wait_button("Clean", click=True)
     time.sleep(3)
     wait_button("Clean")
