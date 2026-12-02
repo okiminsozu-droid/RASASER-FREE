@@ -7,7 +7,7 @@ EN: Clean your device, renew its power.
 - Independent Android project: apps/arinmax/
 - Branch: feature/arinmax-device-care-v1
 - Package: com.rasaser.free.arinmax
-- Version 0.19.0 / code 19; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
+- Version 0.20.0 / code 20; minSdk 26; targetSdk 36; Java 17, AGP 8.13.0, Gradle 8.13.
 - First implementation: local permission setup, six resource locales, real filesystem statistics, MediaStore and local SAF folder inventory, read-only SHA-256 duplicate groups, battery/device details and last seven days of reported app usage.
 - 15-day trial from first launch of v0.2.0; basic media inventory, storage and device/battery data remain available. Duplicate detection, folder scans and usage reports require trial or owner premium. Existing shared RaSaSeR owner promotion uses explicit HTTPS activation only; no code/hash in source, no media transfer, no ads, no payment SDK. Activated premium works offline.
 - Original generated logo and icon artwork incorporated as verified optimized WebP derivatives. No assertion of production readiness.
@@ -41,3 +41,5 @@ Stage 15: verified recovery for directly discovered non-media shared files on An
 
 Stage 19 (0.19.0): optional Shizuku 13.1.5 integration (Apache-2.0 upstream API). Explicit user permission and per-session confirmation; selected visible apps only, current Android user only. Uses a scoped AIDL UserService, recognizes an advertised cache-only command and refuses unsupported builds; no generic command runner exposed, no full app-data clear, no root requirement. Reports OS-accepted, failed and unattempted packages separately from measured cache-size changes. Existing native storage confirmation and own-cache cleaning retained. Shizuku installation/service activation is external; non-root devices require restart after reboot. Widget remains local-only. Six locales, cache policy unit tests. Full build, on-device Shizuku verification and Google Play review pending.
 References: https://github.com/RikkaApps/Shizuku-API ; https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/pm/PackageManagerShellCommand.java
+
+Stage 20: Shizuku remote permission probe, Android 14+ native cache action caller identity fix, explicit fallback, manual ordinary own-cache age fix. No physical-device results yet.
