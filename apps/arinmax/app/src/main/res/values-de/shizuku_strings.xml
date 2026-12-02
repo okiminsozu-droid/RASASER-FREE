@@ -1,0 +1,11 @@
+<resources>
+    <string name="shizuku_clean">Erweiterte Cache-Reinigung (Shizuku)</string>
+    <string name="shizuku_start">Shizuku muss installiert und gestartet sein. Starten Sie den Dienst und kehren Sie zu ARINMAX zurück.</string>
+    <string name="shizuku_open">Shizuku öffnen</string>
+    <string name="shizuku_permission">Shizuku-Berechtigung erforderlich. Erlauben Sie ARINMAX und tippen Sie erneut auf Reinigen.</string>
+    <string name="shizuku_granted">Berechtigung erteilt. Tippen Sie erneut auf Reinigen.</string>
+    <string name="shizuku_confirm">Nur den Cache der %1$d ausgewählten sichtbaren Apps löschen? App-Daten und Konten werden nicht zurückgesetzt.</string>
+    <string name="shizuku_report">Vom System bestätigt: %1$d\nFehlgeschlagen: %2$d\nNicht versucht: %3$d</string>
+    <string name="shizuku_unsupported">Android oder Shizuku unterstützt die reine Cache-Löschung nicht oder hat keine Berechtigung. Verwenden Sie die Speicher- oder App-Einstellungen.</string>
+    <string name="shizuku_disconnected">Shizuku nicht verfügbar oder getrennt. Übrige Apps wurden nicht bereinigt.</string>
+</resources>

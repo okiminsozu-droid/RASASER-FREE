@@ -22,6 +22,11 @@ public final class MainActivity extends Activity {
     private static final String[] LANGS={"tr","en","de","es","ar","ja"};
     private static final String[] NAMES={"Türkçe","English","Deutsch","Español","العربية","日本語"};
     private static final String[] FLAGS={"🇹🇷","🇬🇧","🇩🇪","🇪🇸","🇸🇦","🇯🇵"};
+    private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuPermission=(request,grant)->{
+        if(request==ShizukuCache.REQUEST&&!isDestroyed())runOnUiThread(()->{
+            if(!isDestroyed())toast(grant==PackageManager.PERMISSION_GRANTED?R.string.shizuku_granted:R.string.shizuku_permission);
+        });
+    };
     private List<UnifiedScan.App> beforeCache=Collections.emptyList();private boolean cacheBusy=false;
     private static final int BG=0xff071914, PANEL=0xff102b24, GREEN=0xff34d399, TEXT=0xffe7f5ee, MUTED=0xffa8c7bd;
     private LinearLayout body; private boolean setup,requesting;
@@ -63,6 +68,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermission);
         PremiumAccess.days(this);
         phoneSource=prefs().getBoolean("source_phone",true);usbSource=prefs().getBoolean("source_usb",false);sdSource=prefs().getBoolean("source_sd",false);usbId=prefs().getString("usb_id","");sdId=prefs().getString("sd_id","");
         Object retained=getLastNonConfigurationInstance();if(retained instanceof UnifiedScan.Result)unified=(UnifiedScan.Result)retained;
@@ -88,7 +94,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("setup",setup);out.putBoolean("trashPending",trashLaunched);out.putBoolean("restorePending",restorePending);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();Maintenance.stopIfExpired(this);if(setup&&!requesting)showSetup();if(advancedScreen&&!PremiumAccess.allowed(this)){cancelJob();home();}premiumHandler.removeCallbacks(premiumTick);premiumHandler.postDelayed(premiumTick,60000L);}
     @Override protected void onPause(){premiumHandler.removeCallbacks(premiumTick);super.onPause();}
-    @Override protected void onDestroy(){premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();thumbs.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermission);premiumHandler.removeCallbacks(premiumTick);cancelJob();worker.shutdownNow();thumbs.shutdownNow();super.onDestroy();}
     @Override public Object onRetainNonConfigurationInstance(){return unified;}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable rounded(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(22));return d;}
@@ -413,30 +419,93 @@ public final class MainActivity extends Activity {
             for(CheckBox check:checks)check.setChecked(on);count.setText(getString(R.string.file_select)+": "+selectedApps.size());changing[0]=false;
         });
         if(page>0)action(R.string.prev_page,()->appList(page-1));if(to<unified.apps.size())action(R.string.next_page,()->appList(page+1));
-        if(cacheOnly){action(R.string.own_cache_clean,this::confirmOwnCache);action(R.string.cache_all_system,this::confirmSystemCaches);}else action(R.string.system_storage,this::systemStorage);action(R.string.back,this::unifiedSummary);footer();
+        if(cacheOnly){action(R.string.shizuku_clean,()->confirmShizukuCaches(selectedApps.isEmpty()?unified.apps:new ArrayList<>(selectedApps.values())));action(R.string.own_cache_clean,this::confirmOwnCache);action(R.string.cache_all_system,this::confirmSystemCaches);}else action(R.string.system_storage,this::systemStorage);action(R.string.back,this::unifiedSummary);footer();
     }
     private void openAppDetails(UnifiedScan.App app){
         try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.pkg)));}catch(Exception e){error();}
     }
     private void cleanSelectedCaches(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
-        boolean own=selectedApps.containsKey(getPackageName());
-        boolean all=!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size();
-        if(all){confirmSystemCaches();return;}
-        if(own){confirmOwnCache();return;}
-        toast(R.string.cache_selected_unavailable);
+        if(selectedApps.size()==1&&selectedApps.containsKey(getPackageName())){confirmOwnCache();return;}
+        confirmShizukuCaches(new ArrayList<>(selectedApps.values()));
+    }
+    private void openShizuku(){
+        try{
+            Intent intent=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+            if(intent==null)intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/"));
+            startActivity(intent);
+        }catch(Exception e){toast(R.string.shizuku_start);}
+    }
+    private void confirmShizukuCaches(List<UnifiedScan.App> apps){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
+        LinkedHashSet<String> chosen=new LinkedHashSet<>();
+        for(UnifiedScan.App app:apps)chosen.add(app.pkg);
+        if(chosen.isEmpty()){toast(R.string.file_select);return;}
+        if(!ShizukuCache.running()){
+            new AlertDialog.Builder(this).setTitle(R.string.shizuku_clean).setMessage(R.string.shizuku_start)
+                .setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.cache_all_system,(d,w)->confirmSystemCaches())
+                .setPositiveButton(R.string.shizuku_open,(d,w)->openShizuku()).show();return;
+        }
+        if(!ShizukuCache.authorized()){
+            try{
+                if(rikka.shizuku.Shizuku.shouldShowRequestPermissionRationale()){
+                    new AlertDialog.Builder(this).setTitle(R.string.shizuku_clean).setMessage(R.string.shizuku_permission)
+                        .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.shizuku_open,(d,w)->openShizuku()).show();
+                }else rikka.shizuku.Shizuku.requestPermission(ShizukuCache.REQUEST);
+            }catch(RuntimeException e){toast(R.string.shizuku_disconnected);}
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.shizuku_clean).setMessage(getString(R.string.shizuku_confirm,chosen.size()))
+            .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
+                if(!PremiumAccess.allowed(this)||cacheBusy||!ShizukuCache.authorized())return;
+                cacheBusy=true;cancelJob();int token=generation;screen();label(R.string.cache_measuring);
+                job=worker.submit(()->{
+                    try{
+                        List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                        ShizukuCache.Report result=ShizukuCache.clean(getApplicationContext(),new ArrayList<>(chosen),
+                            ()->Thread.currentThread().isInterrupted()||token!=generation||!PremiumAccess.allowed(this));
+                        List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                        List<UnifiedScan.App> selectedBefore=new ArrayList<>(),selectedAfter=new ArrayList<>();
+                        for(UnifiedScan.App app:before)if(chosen.contains(app.pkg))selectedBefore.add(app);
+                        for(UnifiedScan.App app:after)if(chosen.contains(app.pkg))selectedAfter.add(app);
+                        long reduction=CacheReport.reduction(selectedBefore,selectedAfter);
+                        runOnUiThread(()->{
+                            cacheBusy=false;if(token!=generation||isDestroyed()||isFinishing())return;
+                            if(unified!=null&&unified.sources.contains("primary")){unified.apps.clear();unified.apps.addAll(after);}
+                            home();
+                            String report=getString(R.string.shizuku_report,result.ok,result.failed,result.skipped)
+                                +"\n\n"+getString(R.string.cache_net_reduction)+": "+(reduction>=0?size(reduction):getString(R.string.unknown));
+                            if(result.unsupported)report+="\n\n"+getString(R.string.shizuku_unsupported);
+                            if(result.disconnected)report+="\n\n"+getString(R.string.shizuku_disconnected);
+                            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(R.string.bulk_result).setMessage(report).setPositiveButton(android.R.string.ok,null);
+                            // Never silently expand a selected-app request to the entire device.
+                            if(result.unsupported||result.disconnected||result.failed>0){
+                                if(chosen.size()==1){
+                                    String pkg=chosen.iterator().next();
+                                    dialog.setNeutralButton(R.string.system_storage,(d,w)->{
+                                        try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+pkg)));}catch(Exception e){error();}
+                                    });
+                                }else{
+                                    dialog.setNeutralButton(R.string.cache_all_system,(d,w)->confirmSystemCaches());
+                                }
+                            }
+                            dialog.show();
+                        });
+                    }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
+                });
+            }).show();
     }
     private void confirmSystemCaches(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
-        if(cacheBusy){toast(R.string.bulk_busy);return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
         if(Build.VERSION.SDK_INT<30||!SharedStorage.allowed()){
             new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_grant_needed)
               .setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.own_cache_clean,(d,w)->confirmOwnCache())
               .setPositiveButton(R.string.shared_access,(d,w)->requestSharedAccess()).show();return;
         }
-        new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_explain_confirm)
-          .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
-              if(!PremiumAccess.allowed(this)||!SharedStorage.allowed()||cacheBusy)return;
+        // This explicit all-cache button leads directly to Android's own mandatory confirmation.
+        if(!PremiumAccess.allowed(this)||!SharedStorage.allowed()||cacheBusy)return;
               cacheBusy=true;cancelJob();int token=generation;screen();label(R.string.cache_measuring);
               job=worker.submit(()->{
                   try{
@@ -444,19 +513,25 @@ public final class MainActivity extends Activity {
                       runOnUiThread(()->{
                           if(token!=generation||isDestroyed()||isFinishing()||!PremiumAccess.allowed(this)||!SharedStorage.allowed()){cacheBusy=false;return;}
                           beforeCache=before;
-                          try{startActivityForResult(new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE),15);}
+                          try{
+                              Intent intent=new Intent(android.os.storage.StorageManager.ACTION_CLEAR_APP_CACHE);
+                              if(Build.VERSION.SDK_INT>=34){
+                                  android.app.ActivityOptions options=android.app.ActivityOptions.makeBasic();
+                                  options.setShareIdentityEnabled(true);
+                                  startActivityForResult(intent,15,options.toBundle());
+                              }else startActivityForResult(intent,15);
+                          }
                           catch(Exception e){cacheBusy=false;toast(R.string.cache_os_unavailable);home();}
                       });
                   }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
               });
-          }).show();
     }
     private void refreshCacheResult(boolean approved,boolean system){
         final List<UnifiedScan.App> before=new ArrayList<>(beforeCache);beforeCache=Collections.emptyList();
         cancelJob();int token=generation;screen();label(R.string.cache_measuring);cacheBusy=true;
         job=worker.submit(()->{
             try{
-                if(approved&&system&&PremiumAccess.allowed(this))WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L);
+                if(approved&&system&&PremiumAccess.allowed(this))WidgetCacheCleaner.cleanManual(this,android.os.SystemClock.elapsedRealtime()+8000L);
                 List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
                 CacheReport.Totals totals=CacheReport.totals(after);long reduction=CacheReport.reduction(before,after);
                 runOnUiThread(()->{
@@ -483,6 +558,7 @@ public final class MainActivity extends Activity {
         List<UnifiedScan.Row> candidates=new ArrayList<>();
         for(UnifiedScan.Row row:unified.rows){CleanClassifier.Kind k=CleanClassifier.classify(row.item.name,row.item.bytes);if(k==CleanClassifier.Kind.TEMPORARY||k==CleanClassifier.Kind.LOG)candidates.add(row);}
         unifiedList(getString(R.string.quick_clean),candidates,0,false,true);
+        action(R.string.shizuku_clean,()->confirmShizukuCaches(unified.apps));
         action(R.string.own_cache_clean,this::confirmOwnCache);
         action(R.string.cache_all_system,this::confirmSystemCaches);
     }
@@ -507,12 +583,13 @@ public final class MainActivity extends Activity {
     }
     private void confirmOwnCache(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
         new AlertDialog.Builder(this).setTitle(R.string.delete_confirm).setMessage(R.string.own_cache_note).setNegativeButton(R.string.cancel,null)
           .setPositiveButton(android.R.string.ok,(d,w)->{
-            if(!PremiumAccess.allowed(this))return;
-            int token=generation;worker.submit(()->{
+            if(!PremiumAccess.allowed(this)||cacheBusy||(job!=null&&!job.isDone()))return;
+            int token=generation;job=worker.submit(()->{
                 List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
-                long freed=WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
+                long freed=WidgetCacheCleaner.cleanManual(this,android.os.SystemClock.elapsedRealtime()+8000L).bytes;
                 final long actual=freed;runOnUiThread(()->{if(token==generation&&!isDestroyed()){beforeCache=before;Toast.makeText(this,getString(R.string.cache_removed)+": "+size(actual),Toast.LENGTH_LONG).show();refreshCacheResult(true,false);}});
             });
           }).show();

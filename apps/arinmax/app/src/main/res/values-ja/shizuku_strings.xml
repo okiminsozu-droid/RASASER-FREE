@@ -1,0 +1,11 @@
+<resources>
+    <string name="shizuku_clean">高度なキャッシュ削除 (Shizuku)</string>
+    <string name="shizuku_start">Shizuku をインストールして起動し、サービスを開始して ARINMAX に戻ってください。</string>
+    <string name="shizuku_open">Shizuku を開く</string>
+    <string name="shizuku_permission">Shizuku の許可が必要です。ARINMAX を許可し、もう一度削除を押してください。</string>
+    <string name="shizuku_granted">許可されました。もう一度削除を押してください。</string>
+    <string name="shizuku_confirm">選択した %1$d 個の表示アプリのキャッシュのみを削除しますか？アプリデータやアカウントはリセットされません。</string>
+    <string name="shizuku_report">システム承認: %1$d\n失敗: %2$d\n未実行: %3$d</string>
+    <string name="shizuku_unsupported">Android または Shizuku はキャッシュのみの削除に対応していないか、権限がありません。ストレージ設定またはアプリ設定を使用してください。</string>
+    <string name="shizuku_disconnected">Shizuku が切断されたか利用できません。残りのアプリは削除されていません。</string>
+</resources>
