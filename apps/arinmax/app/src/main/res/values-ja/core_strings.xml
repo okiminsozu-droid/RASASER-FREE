@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">Shizuku にキャッシュ削除権限がないため代替方法を使用しました。</string>
     <string name="clean_disconnected">Shizuku の接続が切れたため代替方法を使用しました。</string>
     <string name="clean_incomplete">他のアプリのキャッシュが残る場合があります。代替方法を使用しました。</string>
+    <string name="deep_trim_button">内部システムキャッシュを削減</string>
+    <string name="deep_trim_scope">任意の端末全体の Android ストレージ整理です。未使用の Instant Apps も削除される場合があります。個人文書は対象外です。単一ユーザー端末のみ対応。</string>
+    <string name="deep_trim_permission">Shizuku を起動し ARINMAX のアクセスを許可してください。</string>
+    <string name="deep_trim_returned">システム処理が戻りました。実測した削減量のみ確認済みです。</string>
+    <string name="deep_trim_blocked">システム権限または単一ユーザー条件を満たしていません。</string>
+    <string name="deep_trim_guard">計測不可、キャッシュなし、または保護対象ファイルがあるためスキップしました。</string>
+    <string name="deep_trim_failed">システム整理の失敗またはタイムアウト。キャッシュが残っている場合があります。</string>
 </resources>

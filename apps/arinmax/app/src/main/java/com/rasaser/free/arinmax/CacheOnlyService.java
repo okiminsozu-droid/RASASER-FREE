@@ -35,12 +35,25 @@ public final class CacheOnlyService extends ICacheOnlyService.Stub {
         if(r.code!=OK)return r.code;
         return r.output.trim().equals("Success")?OK:FAILED;
     }
+    @Override public synchronized int trimCache(long requested){
+        if(!authorizedCaller())return FAILED;
+        // Global Android trim cannot restrict profiles. Decline on multi-user devices.
+        Result users=run("/system/bin/pm","list","users");
+        if(users.code!=OK||!CacheOnlyPolicy.singleOwner(users.output))return UNSUPPORTED;
+        java.io.File data=android.os.Environment.getDataDirectory();
+        String[] command=CacheOnlyPolicy.trimCommand(Binder.getCallingUid(),data.getUsableSpace(),data.getTotalSpace(),requested);
+        if(command==null)return FAILED;
+        Result result=runTimed(60,command);
+        // No output means only that the request returned; caller must remeasure.
+        return result.code==OK&&result.output.trim().isEmpty()?OK:(result.code==OK?FAILED:result.code);
+    }
     @Override public void destroy(){int uid=Binder.getCallingUid();if(uid==0||uid==2000||authorizedCaller())System.exit(0);}
     private static final class Result {
         final int code; final String output;
         Result(int c,String s){code=c;output=s;}
     }
-    private static Result run(String... args){
+    private static Result run(String... args){return runTimed(12,args);}
+    private static Result runTimed(long seconds,String... args){
         Process process=null;
         try{
             process=new ProcessBuilder(args).redirectErrorStream(true).start();
@@ -53,7 +66,7 @@ public final class CacheOnlyService extends ICacheOnlyService.Stub {
                 }catch(Exception ignored){}
             },"cache-command-output");
             drain.setDaemon(true);drain.start();
-            if(!p.waitFor(12,TimeUnit.SECONDS)){p.destroyForcibly();return new Result(TIMEOUT,"");}
+            if(!p.waitFor(seconds,TimeUnit.SECONDS)){p.destroyForcibly();return new Result(TIMEOUT,"");}
             drain.join(1500);
             if(drain.isAlive())return new Result(FAILED,"");
             return new Result(p.exitValue()==0?OK:FAILED,new String(out.toByteArray(),StandardCharsets.UTF_8));

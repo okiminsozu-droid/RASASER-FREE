@@ -25,6 +25,31 @@ final class ShizukuCache {
     static final class Report {
         int ok,failed,skipped; boolean unsupported,disconnected;
     }
+    static int trim(Context context,long bytes,BooleanSupplier stop){
+        if(!authorized()||stop.getAsBoolean())return CacheOnlyService.FAILED;
+        try{
+            if(Shizuku.checkRemotePermission("android.permission.CLEAR_APP_CACHE")!=PackageManager.PERMISSION_GRANTED)
+                return CacheOnlyService.UNSUPPORTED;
+        }catch(RuntimeException e){return CacheOnlyService.FAILED;}
+        Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,CacheOnlyService.class))
+            .processNameSuffix("cacheonly").daemon(false).version(25);
+        AtomicReference<ICacheOnlyService> remote=new AtomicReference<>();
+        CountDownLatch ready=new CountDownLatch(1);
+        ServiceConnection connection=new ServiceConnection(){
+            @Override public void onServiceConnected(ComponentName name,IBinder service){remote.set(ICacheOnlyService.Stub.asInterface(service));ready.countDown();}
+            @Override public void onServiceDisconnected(ComponentName name){remote.set(null);ready.countDown();}
+        };
+        boolean bound=false;
+        try{
+            Shizuku.bindUserService(args,connection);bound=true;
+            if(!ready.await(15,TimeUnit.SECONDS)||remote.get()==null)return CacheOnlyService.TIMEOUT;
+            if(stop.getAsBoolean()||!authorized())return CacheOnlyService.FAILED;
+            ICacheOnlyService svc=remote.get();
+            return svc==null?CacheOnlyService.FAILED:svc.trimCache(bytes);
+        }catch(InterruptedException e){Thread.currentThread().interrupt();return CacheOnlyService.TIMEOUT;}
+        catch(Exception e){return CacheOnlyService.FAILED;}
+        finally{if(bound)try{Shizuku.unbindUserService(args,connection,true);}catch(RuntimeException ignored){}}
+    }
     static Report clean(Context context,List<String> packages,BooleanSupplier stop){
         Report result=new Report();
         if(!authorized()){result.disconnected=true;result.skipped=packages.size();return result;}
@@ -37,7 +62,7 @@ final class ShizukuCache {
         }catch(RuntimeException e){result.disconnected=true;result.skipped=packages.size();return result;}
         if(stop.getAsBoolean()){result.skipped=packages.size();return result;}
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,CacheOnlyService.class))
-            .processNameSuffix("cacheonly").daemon(false).version(21);
+            .processNameSuffix("cacheonly").daemon(false).version(25);
         AtomicReference<ICacheOnlyService> remote=new AtomicReference<>();
         CountDownLatch connected=new CountDownLatch(1);
         ServiceConnection connection=new ServiceConnection(){

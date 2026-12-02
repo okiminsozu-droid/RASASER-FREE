@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">Shizuku önbellek silme yetkisine sahip değil; alternatif kullanıldı.</string>
     <string name="clean_disconnected">Shizuku bağlantısı kesildi; alternatif kullanıldı.</string>
     <string name="clean_incomplete">Diğer uygulamaların önbelleği kalmış olabilir; alternatif kullanıldı.</string>
+    <string name="deep_trim_button">Dahili sistem önbelleğini boşalt</string>
+    <string name="deep_trim_scope">İsteğe bağlı cihaz geneli Android depolama temizliği. Kullanılmayan Instant Apps de kaldırılabilir. Kişisel belgeler hedeflenmez. Yalnız tek kullanıcılı cihazlar desteklenir.</string>
+    <string name="deep_trim_permission">Shizuku\'yu başlatın ve ARINMAX erişimine izin verin.</string>
+    <string name="deep_trim_returned">Sistem temizleme isteği döndü. Yalnız ölçülen azalma doğrulanmıştır.</string>
+    <string name="deep_trim_blocked">Sistem temizleme yetkisi veya tek kullanıcı koşulu sağlanmadı.</string>
+    <string name="deep_trim_guard">Ölçüm yok, önbellek boş veya korunan yerel dosyalar var; işlem atlandı.</string>
+    <string name="deep_trim_failed">Sistem temizliği başarısız oldu veya süre doldu. Önbellek kalmış olabilir.</string>
 </resources>

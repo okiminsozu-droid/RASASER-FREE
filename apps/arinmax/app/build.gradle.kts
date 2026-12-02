@@ -6,8 +6,8 @@ android {
         applicationId = "com.rasaser.free.arinmax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.20.4"
+        versionCode = 25
+        versionName = "0.20.5"
     }
     buildFeatures { aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

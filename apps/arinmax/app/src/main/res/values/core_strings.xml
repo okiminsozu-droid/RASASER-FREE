@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">Shizuku lacks cache deletion permission; fallback used.</string>
     <string name="clean_disconnected">Shizuku disconnected; fallback used.</string>
     <string name="clean_incomplete">Other app caches may remain; fallback used.</string>
+    <string name="deep_trim_button">Deep system cache trim</string>
+    <string name="deep_trim_scope">Optional, device-wide Android storage cleanup. It may also remove unused Instant Apps. Private documents are not targeted. Only single-user devices are supported.</string>
+    <string name="deep_trim_permission">Start Shizuku and allow ARINMAX access.</string>
+    <string name="deep_trim_returned">System trim returned. Only measured reduction is confirmed.</string>
+    <string name="deep_trim_blocked">System trim permission or single-user requirement not met.</string>
+    <string name="deep_trim_guard">Trim skipped: measurement unavailable, cache empty, or protected local files present.</string>
+    <string name="deep_trim_failed">System trim failed or timed out. Some caches may remain.</string>
 </resources>

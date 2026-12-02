@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">Shizuku hat keine Cache-Löschberechtigung; Ersatzmethode verwendet.</string>
     <string name="clean_disconnected">Shizuku getrennt; Ersatzmethode verwendet.</string>
     <string name="clean_incomplete">Andere App-Caches können verbleiben; Ersatzmethode verwendet.</string>
+    <string name="deep_trim_button">Internen Systemcache leeren</string>
+    <string name="deep_trim_scope">Optionaler geräteweiter Android-Speicherbereinigungsvorgang. Ungenutzte Instant Apps können ebenfalls entfernt werden. Private Dokumente sind kein Ziel. Nur Einzelbenutzergeräte.</string>
+    <string name="deep_trim_permission">Shizuku starten und ARINMAX Zugriff erlauben.</string>
+    <string name="deep_trim_returned">Systembereinigung beendet. Nur die gemessene Reduktion ist bestätigt.</string>
+    <string name="deep_trim_blocked">Systemberechtigung oder Einzelbenutzerbedingung fehlt.</string>
+    <string name="deep_trim_guard">Übersprungen: keine Messung, leerer Cache oder geschützte lokale Dateien.</string>
+    <string name="deep_trim_failed">Systembereinigung fehlgeschlagen oder Zeitüberschreitung. Cache kann verbleiben.</string>
 </resources>

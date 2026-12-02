@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">لا يملك Shizuku إذن حذف ذاكرة التخزين المؤقت؛ تم استخدام البديل.</string>
     <string name="clean_disconnected">انقطع اتصال Shizuku؛ تم استخدام البديل.</string>
     <string name="clean_incomplete">قد تبقى ذاكرة مؤقتة لتطبيقات أخرى؛ تم استخدام البديل.</string>
+    <string name="deep_trim_button">تفريغ ذاكرة النظام المؤقتة</string>
+    <string name="deep_trim_scope">تنظيف اختياري لتخزين الجهاز بأكمله. قد يزيل التطبيقات الفورية غير المستخدمة. لا يستهدف المستندات الخاصة. يدعم أجهزة المستخدم الواحد فقط.</string>
+    <string name="deep_trim_permission">شغّل Shizuku واسمح لتطبيق ARINMAX بالوصول.</string>
+    <string name="deep_trim_returned">انتهى طلب تنظيف النظام. يُؤكد الانخفاض المقاس فقط.</string>
+    <string name="deep_trim_blocked">لم يتحقق إذن التنظيف أو شرط المستخدم الواحد.</string>
+    <string name="deep_trim_guard">تم التخطي: القياس غير متاح أو الذاكرة فارغة أو توجد ملفات محلية محمية.</string>
+    <string name="deep_trim_failed">فشل التنظيف أو انتهت المهلة. قد تبقى ذاكرة مؤقتة.</string>
 </resources>

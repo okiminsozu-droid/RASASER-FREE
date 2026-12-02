@@ -6,4 +6,11 @@
     <string name="clean_no_privilege">Shizuku no tiene permiso de borrado de caché; se usó la alternativa.</string>
     <string name="clean_disconnected">Shizuku desconectado; se usó la alternativa.</string>
     <string name="clean_incomplete">Puede quedar caché de otras apps; se usó la alternativa.</string>
+    <string name="deep_trim_button">Vaciar caché interna del sistema</string>
+    <string name="deep_trim_scope">Limpieza opcional del almacenamiento de todo el dispositivo. Puede eliminar aplicaciones instantáneas sin uso. No apunta a documentos privados. Solo dispositivos de un usuario.</string>
+    <string name="deep_trim_permission">Inicia Shizuku y permite el acceso a ARINMAX.</string>
+    <string name="deep_trim_returned">La solicitud del sistema terminó. Solo se confirma la reducción medida.</string>
+    <string name="deep_trim_blocked">Falta permiso del sistema o no se cumple el requisito de usuario único.</string>
+    <string name="deep_trim_guard">Omitido: sin medición, caché vacía o archivos locales protegidos.</string>
+    <string name="deep_trim_failed">La limpieza falló o agotó el tiempo. Puede quedar caché.</string>
 </resources>

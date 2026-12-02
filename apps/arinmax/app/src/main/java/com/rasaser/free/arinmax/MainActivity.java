@@ -24,11 +24,12 @@ public final class MainActivity extends Activity {
     private static final String[] FLAGS={"🇹🇷","🇬🇧","🇩🇪","🇪🇸","🇸🇦","🇯🇵"};
     private List<UnifiedScan.App> beforeCache=Collections.emptyList();private boolean cacheBusy=false;
     private long localRemoved;private boolean localPartial;private int cacheStatus;
-    private boolean permissionPending;
+    private boolean permissionPending,trimPermissionPending;
     private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener cachePermission=(request,grant)->{
         if(request!=ShizukuCache.REQUEST)return;
         runOnUiThread(()->{if(!permissionPending||isDestroyed()||isFinishing())return;permissionPending=false;
-            cacheBusy=false;beginCacheClean(grant==PackageManager.PERMISSION_GRANTED);});
+            cacheBusy=false;boolean trim=trimPermissionPending;trimPermissionPending=false;
+            if(trim){if(grant==PackageManager.PERMISSION_GRANTED)beginDeepTrim();else toast(R.string.deep_trim_permission);}else beginCacheClean(grant==PackageManager.PERMISSION_GRANTED);});
     };
     private static final int BG=0xff071914, PANEL=0xff102b24, GREEN=0xff34d399, TEXT=0xffe7f5ee, MUTED=0xffa8c7bd;
     private LinearLayout body; private boolean setup,requesting;
@@ -391,7 +392,7 @@ public final class MainActivity extends Activity {
         screen();backRoute=this::home;body.addView(text(getString(cacheOnly?R.string.cache_label:R.string.apps),22,GREEN));
         CacheReport.Totals totals=CacheReport.totals(unified.apps);
         body.addView(text(getString(R.string.cache_label)+": "+(totals.known>0?size(totals.total):getString(R.string.unknown)),15,MUTED));
-        if(cacheOnly){body.addView(text(getString(R.string.cache_external)+": "+(totals.externalKnown>0?size(totals.external):getString(R.string.unknown)),14,GREEN));action(R.string.cache_all_system,this::confirmSystemCaches);}
+        if(cacheOnly){body.addView(text(getString(R.string.cache_external)+": "+(totals.externalKnown>0?size(totals.external):getString(R.string.unknown)),14,GREEN));action(R.string.cache_all_system,this::confirmSystemCaches);label(R.string.deep_trim_scope);action(R.string.deep_trim_button,this::requestDeepTrim);}
         CheckBox all=new CheckBox(this);all.setText(R.string.select_all);all.setChecked(!unified.apps.isEmpty()&&selectedApps.size()==unified.apps.size());if(!cacheOnly)body.addView(all);
         TextView count=text(getString(R.string.file_select)+": "+selectedApps.size(),14,GREEN);if(!cacheOnly)body.addView(count);
         if(!cacheOnly)action(R.string.app_manage_selected,()->{
@@ -432,7 +433,7 @@ public final class MainActivity extends Activity {
         if(ShizukuCache.running()&&!ShizukuCache.authorized()){
             try{
                 if(!rikka.shizuku.Shizuku.shouldShowRequestPermissionRationale()){
-                    permissionPending=true;cacheBusy=true;
+                    trimPermissionPending=false;permissionPending=true;cacheBusy=true;
                     rikka.shizuku.Shizuku.requestPermission(ShizukuCache.REQUEST);return;
                 }
             }catch(RuntimeException ignored){permissionPending=false;cacheBusy=false;}
@@ -480,6 +481,46 @@ public final class MainActivity extends Activity {
             }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){home();toast(R.string.error);}});}
         });
     }
+    private void requestDeepTrim(){
+        if(!PremiumAccess.allowed(this)){premiumDialog();return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
+        if(!ShizukuCache.running()){toast(R.string.deep_trim_permission);return;}
+        if(!ShizukuCache.authorized()){
+            try{
+                if(rikka.shizuku.Shizuku.shouldShowRequestPermissionRationale()){toast(R.string.deep_trim_permission);return;}
+                trimPermissionPending=true;permissionPending=true;cacheBusy=true;
+                rikka.shizuku.Shizuku.requestPermission(ShizukuCache.REQUEST);
+            }catch(RuntimeException e){trimPermissionPending=false;permissionPending=false;cacheBusy=false;toast(R.string.deep_trim_permission);}
+            return;
+        }
+        beginDeepTrim();
+    }
+    private void beginDeepTrim(){
+        if(!PremiumAccess.allowed(this)||cacheBusy)return;
+        cacheBusy=true;cancelJob();int token=generation;screen();label(R.string.cache_measuring);
+        job=worker.submit(()->{
+            try{
+                List<UnifiedScan.App> before=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                if(token!=generation||Thread.currentThread().isInterrupted()||!PremiumAccess.allowed(this))return;
+                CacheReport.Totals totals=CacheReport.totals(before);
+                WidgetCacheCleaner.Result local=WidgetCacheCleaner.clean(this,SystemClock.elapsedRealtime()+8000L);
+                int status=6;
+                if(!local.partial&&totals.known>0&&totals.total>0&&token==generation&&!Thread.currentThread().isInterrupted()&&PremiumAccess.allowed(this)){
+                    int code=ShizukuCache.trim(getApplicationContext(),totals.total,()->Thread.currentThread().isInterrupted()||token!=generation||!PremiumAccess.allowed(this));
+                    status=code==CacheOnlyService.OK?4:code==CacheOnlyService.UNSUPPORTED?5:7;
+                }
+                if(token!=generation||Thread.currentThread().isInterrupted())return;
+                SystemClock.sleep(900);
+                List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
+                final int result=status;
+                runOnUiThread(()->{
+                    if(token!=generation||isDestroyed()||isFinishing()){cacheBusy=false;return;}
+                    localRemoved=local.bytes;localPartial=local.partial;cacheStatus=result;
+                    showCacheMeasurement(before,after,false,false);
+                });
+            }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){home();toast(R.string.error);}});}
+        });
+    }
     private void showCacheMeasurement(List<UnifiedScan.App> before,List<UnifiedScan.App> after,boolean system,boolean approved){
         cacheBusy=false;beforeCache=Collections.emptyList();
         if(unified!=null&&unified.sources.contains("primary")){unified.apps.clear();unified.apps.addAll(after);}
@@ -490,10 +531,14 @@ public final class MainActivity extends Activity {
             +"\n"+getString(R.string.cache_net_reduction)+": "+(pair[0]<0?getString(R.string.unknown):size(Math.max(0,pair[0]-pair[1])))
             +"\n"+getString(R.string.clean_local)+": "+size(localRemoved);
         if(pair[0]<0)report+="\n"+getString(R.string.clean_no_measure);
-        if(cacheStatus!=0)report+="\n"+getString(cacheStatus==1?R.string.clean_no_privilege:cacheStatus==2?R.string.clean_disconnected:R.string.clean_incomplete);
+        if(cacheStatus!=0)report+="\n"+getString(cacheStatus==1?R.string.clean_no_privilege:cacheStatus==2?R.string.clean_disconnected:cacheStatus==4?R.string.deep_trim_returned:cacheStatus==5?R.string.deep_trim_blocked:cacheStatus==6?R.string.deep_trim_guard:cacheStatus==7?R.string.deep_trim_failed:R.string.clean_incomplete);
         if(localPartial)report+="\n"+getString(R.string.widget_clean_partial);
         if(system)report+="\n"+getString(approved?R.string.cache_external_result:R.string.cache_system_cancel);
         body.addView(text(report,15,GREEN),0);
+        if(pair[1]>0&&cacheStatus<4){
+            body.addView(text(getString(R.string.deep_trim_scope),13,MUTED),1);
+            body.addView(button(getString(R.string.deep_trim_button),this::requestDeepTrim),2);
+        }
     }
     private void refreshCacheResult(boolean approved,boolean system){
         final List<UnifiedScan.App> before=new ArrayList<>(beforeCache);
