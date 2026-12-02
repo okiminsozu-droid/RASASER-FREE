@@ -498,15 +498,14 @@ public final class MainActivity extends Activity {
     }
     private void confirmSystemCaches(){
         if(!PremiumAccess.allowed(this)){premiumDialog();return;}
-        if(cacheBusy){toast(R.string.bulk_busy);return;}
+        if(cacheBusy||bulkPending||bulkQueue!=null||trashPending||activating||(job!=null&&!job.isDone())){toast(R.string.bulk_busy);return;}
         if(Build.VERSION.SDK_INT<30||!SharedStorage.allowed()){
             new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_grant_needed)
               .setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.own_cache_clean,(d,w)->confirmOwnCache())
               .setPositiveButton(R.string.shared_access,(d,w)->requestSharedAccess()).show();return;
         }
-        new AlertDialog.Builder(this).setTitle(R.string.cache_all_system).setMessage(R.string.cache_explain_confirm)
-          .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->{
-              if(!PremiumAccess.allowed(this)||!SharedStorage.allowed()||cacheBusy)return;
+        // This explicit all-cache button leads directly to Android's own mandatory confirmation.
+        if(!PremiumAccess.allowed(this)||!SharedStorage.allowed()||cacheBusy)return;
               cacheBusy=true;cancelJob();int token=generation;screen();label(R.string.cache_measuring);
               job=worker.submit(()->{
                   try{
@@ -526,14 +525,13 @@ public final class MainActivity extends Activity {
                       });
                   }catch(Exception e){runOnUiThread(()->{cacheBusy=false;if(token==generation&&!isDestroyed()){toast(R.string.error);home();}});}
               });
-          }).show();
     }
     private void refreshCacheResult(boolean approved,boolean system){
         final List<UnifiedScan.App> before=new ArrayList<>(beforeCache);beforeCache=Collections.emptyList();
         cancelJob();int token=generation;screen();label(R.string.cache_measuring);cacheBusy=true;
         job=worker.submit(()->{
             try{
-                if(approved&&system&&PremiumAccess.allowed(this))WidgetCacheCleaner.clean(this,android.os.SystemClock.elapsedRealtime()+8000L);
+                if(approved&&system&&PremiumAccess.allowed(this))WidgetCacheCleaner.cleanManual(this,android.os.SystemClock.elapsedRealtime()+8000L);
                 List<UnifiedScan.App> after=UnifiedScan.readApps(this,usageAllowed(),()->Thread.currentThread().isInterrupted());
                 CacheReport.Totals totals=CacheReport.totals(after);long reduction=CacheReport.reduction(before,after);
                 runOnUiThread(()->{
