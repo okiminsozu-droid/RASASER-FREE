@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">Falta permiso del sistema o no se cumple el requisito de usuario único.</string>
     <string name="deep_trim_guard">Omitido: sin medición, caché vacía o archivos locales protegidos.</string>
     <string name="deep_trim_failed">La limpieza falló o agotó el tiempo. Puede quedar caché.</string>
+    <string name="access_title">Limpiar cachés restantes</string>
+    <string name="access_disclosure">ARINMAX lee Ajustes de Android y pulsa solo el botón verificado de borrar caché de apps visibles que no son del sistema. No guarda ni envía contenido de pantalla. No borra datos de apps. Activa el servicio de accesibilidad personalmente. Sal de Ajustes para parar. Máximo 80 apps por sesión.</string>
+    <string name="access_agree">Aceptar y continuar</string>
+    <string name="access_unavailable">Activa ARINMAX en Accesibilidad de Android.</string>
+    <string name="access_running">Limpiando cachés en Ajustes. Sal para detener.</string>
+    <string name="access_no_targets">No hay cachés medidas aptas.</string>
+    <string name="access_result">Sesión finalizada. Solo se confirma la reducción medida; puede requerirse limpieza manual.</string>
 </resources>

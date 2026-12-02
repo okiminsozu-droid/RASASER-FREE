@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">لم يتحقق إذن التنظيف أو شرط المستخدم الواحد.</string>
     <string name="deep_trim_guard">تم التخطي: القياس غير متاح أو الذاكرة فارغة أو توجد ملفات محلية محمية.</string>
     <string name="deep_trim_failed">فشل التنظيف أو انتهت المهلة. قد تبقى ذاكرة مؤقتة.</string>
+    <string name="access_title">تنظيف ذاكرة التطبيقات المتبقية</string>
+    <string name="access_disclosure">يقرأ ARINMAX شاشات إعدادات Android ويضغط فقط زر مسح الذاكرة المؤقتة المتحقق منه للتطبيقات الظاهرة غير النظامية. لا يحفظ محتوى الشاشة ولا يرسله ولا يمحو بيانات التطبيقات. فعّل خدمة إمكانية الوصول بنفسك. اخرج من الإعدادات للإيقاف. الحد 80 تطبيقًا لكل جلسة.</string>
+    <string name="access_agree">الموافقة والمتابعة</string>
+    <string name="access_unavailable">فعّل ARINMAX في إعدادات إمكانية الوصول.</string>
+    <string name="access_running">جارٍ التنظيف في الإعدادات. اخرج منها للإيقاف.</string>
+    <string name="access_no_targets">لا توجد ذاكرة مؤقتة مؤهلة للقياس.</string>
+    <string name="access_result">انتهت الجلسة. تم تأكيد الانخفاض المقاس فقط وقد يلزم تنظيف يدوي.</string>
 </resources>

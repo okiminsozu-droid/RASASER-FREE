@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">System trim permission or single-user requirement not met.</string>
     <string name="deep_trim_guard">Trim skipped: measurement unavailable, cache empty, or protected local files present.</string>
     <string name="deep_trim_failed">System trim failed or timed out. Some caches may remain.</string>
+    <string name="access_title">Clean remaining app caches</string>
+    <string name="access_disclosure">ARINMAX reads Android Settings screens and presses only the verified Clear cache button of visible non-system apps. No screen content is saved or sent. Never clears app data. Enable the optional Accessibility service yourself; leave Settings to stop. Up to 80 apps per run.</string>
+    <string name="access_agree">Agree and continue</string>
+    <string name="access_unavailable">Enable ARINMAX in Android Accessibility settings.</string>
+    <string name="access_running">Cleaning app caches in Settings. Leave Settings to stop.</string>
+    <string name="access_no_targets">No eligible measured app caches.</string>
+    <string name="access_result">Settings session ended. Only the measured reduction is confirmed; unsupported screens or remaining caches may need manual cleaning.</string>
 </resources>

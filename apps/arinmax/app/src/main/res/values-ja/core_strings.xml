@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">システム権限または単一ユーザー条件を満たしていません。</string>
     <string name="deep_trim_guard">計測不可、キャッシュなし、または保護対象ファイルがあるためスキップしました。</string>
     <string name="deep_trim_failed">システム整理の失敗またはタイムアウト。キャッシュが残っている場合があります。</string>
+    <string name="access_title">残りのアプリキャッシュを削除</string>
+    <string name="access_disclosure">ARINMAX は Android 設定画面を読み取り、表示される非システムアプリの確認済みキャッシュ削除ボタンのみを押します。画面内容は保存・送信しません。アプリデータは削除しません。ユーザー補助サービスは自分で有効にしてください。設定画面から離れると停止します。1 回最大 80 アプリ。</string>
+    <string name="access_agree">同意して続行</string>
+    <string name="access_unavailable">Android のユーザー補助設定で ARINMAX を有効にしてください。</string>
+    <string name="access_running">設定画面でキャッシュを整理中。設定から離れると停止します。</string>
+    <string name="access_no_targets">対象の計測済みキャッシュがありません。</string>
+    <string name="access_result">設定処理が終了しました。実測された削減のみ確認済みです。手動整理が必要な場合があります。</string>
 </resources>

@@ -1,0 +1,9 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+ android:description="@string/access_disclosure"
+ android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+ android:accessibilityFeedbackType="feedbackGeneric"
+ android:accessibilityFlags="flagReportViewIds"
+ android:packageNames="com.android.settings"
+ android:canRetrieveWindowContent="true"
+ android:notificationTimeout="200"
+ android:isAccessibilityTool="false"/>

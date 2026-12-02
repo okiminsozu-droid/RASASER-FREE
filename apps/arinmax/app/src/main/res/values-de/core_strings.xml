@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">Systemberechtigung oder Einzelbenutzerbedingung fehlt.</string>
     <string name="deep_trim_guard">Übersprungen: keine Messung, leerer Cache oder geschützte lokale Dateien.</string>
     <string name="deep_trim_failed">Systembereinigung fehlgeschlagen oder Zeitüberschreitung. Cache kann verbleiben.</string>
+    <string name="access_title">Verbleibende App-Caches leeren</string>
+    <string name="access_disclosure">ARINMAX liest Android-Einstellungen und betätigt nur die geprüfte Cache-leeren-Schaltfläche sichtbarer Nicht-System-Apps. Keine Bildschirminhalte werden gespeichert oder übertragen. Keine App-Daten werden gelöscht. Bedienungshilfe selbst aktivieren. Zum Stoppen Einstellungen verlassen. Maximal 80 Apps je Durchlauf.</string>
+    <string name="access_agree">Zustimmen und fortfahren</string>
+    <string name="access_unavailable">ARINMAX in den Android-Bedienungshilfen aktivieren.</string>
+    <string name="access_running">App-Caches in Einstellungen leeren. Zum Stoppen Einstellungen verlassen.</string>
+    <string name="access_no_targets">Keine geeigneten gemessenen App-Caches.</string>
+    <string name="access_result">Sitzung beendet. Nur die gemessene Reduktion ist bestätigt. Restliche Caches eventuell manuell leeren.</string>
 </resources>

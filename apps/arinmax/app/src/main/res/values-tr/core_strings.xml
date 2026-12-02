@@ -13,4 +13,11 @@
     <string name="deep_trim_blocked">Sistem temizleme yetkisi veya tek kullanıcı koşulu sağlanmadı.</string>
     <string name="deep_trim_guard">Ölçüm yok, önbellek boş veya korunan yerel dosyalar var; işlem atlandı.</string>
     <string name="deep_trim_failed">Sistem temizliği başarısız oldu veya süre doldu. Önbellek kalmış olabilir.</string>
+    <string name="access_title">Kalan uygulama önbelleklerini temizle</string>
+    <string name="access_disclosure">ARINMAX, Android Ayarlar ekranlarını okur ve yalnızca görünür sistem dışı uygulamalarda doğrulanan Önbelleği temizle düğmesine basar. Ekran içeriği kaydedilmez veya gönderilmez. Uygulama verileri silinmez. İsteğe bağlı erişilebilirlik hizmetini kendiniz açın. Durdurmak için Ayarlar ekranından çıkın. Her çalışmada en fazla 80 uygulama.</string>
+    <string name="access_agree">Kabul et ve devam et</string>
+    <string name="access_unavailable">Android Erişilebilirlik ayarlarından ARINMAX hizmetini açın.</string>
+    <string name="access_running">Ayarlar üzerinden önbellek temizleniyor. Durdurmak için Ayarlar ekranından çıkın.</string>
+    <string name="access_no_targets">Ölçülen uygun uygulama önbelleği yok.</string>
+    <string name="access_result">Ayarlar oturumu sona erdi. Yalnızca ölçülen azalma doğrulanır; kalan önbellekler veya uyumsuz ekranlar elle temizleme gerektirebilir.</string>
 </resources>
