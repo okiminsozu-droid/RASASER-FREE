@@ -22,7 +22,14 @@ final class WidgetCacheCleaner {
   if(name.startsWith("arinmax-compress-")||name.startsWith("arinmax-av-")||name.startsWith("arinmax-archive-"))return eligible(name,modified,now);
   return now-modified>=CACHE_AGE;
  }
- static synchronized Result clean(Context c,long deadline){
+ static synchronized Result clean(Context c,long deadline){return cleanInternal(c,deadline,false);}
+ static synchronized Result cleanManual(Context c,long deadline){return cleanInternal(c,deadline,true);}
+ static boolean manualEligible(String name,long modified,long now){
+  if(name==null||modified<=0||now<modified)return false;
+  if(name.startsWith("arinmax-compress-")||name.startsWith("arinmax-av-")||name.startsWith("arinmax-archive-"))return eligible(name,modified,now);
+  return true;
+ }
+ private static Result cleanInternal(Context c,long deadline,boolean manual){
   Result result=new Result();Set<Path> seen=new HashSet<>();
   List<File> roots=new ArrayList<>();roots.add(c.getCacheDir());roots.addAll(Arrays.asList(c.getExternalCacheDirs()));
   int visited=0;long now=System.currentTimeMillis();
@@ -42,7 +49,7 @@ final class WidgetCacheCleaner {
        if(before.isSymbolicLink())continue;
        if(!file.toRealPath().getParent().equals(current))continue;
        if(before.isDirectory()){if(pending.size()<MAX_ENTRIES)pending.addLast(file);else result.partial=true;continue;}
-       if(!before.isRegularFile()||!cacheEligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now))continue;
+       if(!before.isRegularFile()||!(manual?manualEligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now):cacheEligible(file.getFileName().toString(),before.lastModifiedTime().toMillis(),now)))continue;
        BasicFileAttributes after=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
        if(!after.isRegularFile()||before.size()!=after.size()||!before.lastModifiedTime().equals(after.lastModifiedTime())||!Objects.equals(before.fileKey(),after.fileKey()))continue;
        if(!PremiumAccess.allowed(c)){result.partial=true;return result;}
