@@ -1,0 +1,9 @@
+<resources>
+    <string name="clean_before">Önce (ölçülen uygulamalar)</string>
+    <string name="clean_after">Sonra (ölçülen uygulamalar)</string>
+    <string name="clean_local">Silinen yerel önbellek (ölçüldüyse toplama dahil)</string>
+    <string name="clean_no_measure">Uygulama önbelleği ölçülemedi; kullanım erişimini açın.</string>
+    <string name="clean_no_privilege">Shizuku önbellek silme yetkisine sahip değil; alternatif kullanıldı.</string>
+    <string name="clean_disconnected">Shizuku bağlantısı kesildi; alternatif kullanıldı.</string>
+    <string name="clean_incomplete">Diğer uygulamaların önbelleği kalmış olabilir; alternatif kullanıldı.</string>
+</resources>

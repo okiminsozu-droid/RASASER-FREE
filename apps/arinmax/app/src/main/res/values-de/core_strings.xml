@@ -1,0 +1,9 @@
+<resources>
+    <string name="clean_before">Vorher (gemessene Apps)</string>
+    <string name="clean_after">Nachher (gemessene Apps)</string>
+    <string name="clean_local">Gelöschter lokaler Cache (falls gemessen enthalten)</string>
+    <string name="clean_no_measure">Cache nicht messbar; Nutzungszugriff aktivieren.</string>
+    <string name="clean_no_privilege">Shizuku hat keine Cache-Löschberechtigung; Ersatzmethode verwendet.</string>
+    <string name="clean_disconnected">Shizuku getrennt; Ersatzmethode verwendet.</string>
+    <string name="clean_incomplete">Andere App-Caches können verbleiben; Ersatzmethode verwendet.</string>
+</resources>

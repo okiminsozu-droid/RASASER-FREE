@@ -6,13 +6,16 @@ android {
         applicationId = "com.rasaser.free.arinmax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.20.3"
+        versionCode = 24
+        versionName = "0.20.4"
     }
+    buildFeatures { aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildTypes { release { isMinifyEnabled = false } }
 }
 dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     implementation("androidx.media3:media3-transformer:1.8.0")
     implementation("androidx.media3:media3-effect:1.8.0")

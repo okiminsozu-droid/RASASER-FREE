@@ -1,0 +1,9 @@
+<resources>
+    <string name="clean_before">قبل (التطبيقات المقاسة)</string>
+    <string name="clean_after">بعد (التطبيقات المقاسة)</string>
+    <string name="clean_local">ذاكرة التخزين المؤقت المحلية المحذوفة (مضمنة عند القياس)</string>
+    <string name="clean_no_measure">تعذر قياس ذاكرة التخزين المؤقت؛ فعّل الوصول إلى الاستخدام.</string>
+    <string name="clean_no_privilege">لا يملك Shizuku إذن حذف ذاكرة التخزين المؤقت؛ تم استخدام البديل.</string>
+    <string name="clean_disconnected">انقطع اتصال Shizuku؛ تم استخدام البديل.</string>
+    <string name="clean_incomplete">قد تبقى ذاكرة مؤقتة لتطبيقات أخرى؛ تم استخدام البديل.</string>
+</resources>
