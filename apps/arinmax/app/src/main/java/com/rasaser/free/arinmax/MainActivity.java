@@ -404,8 +404,10 @@ public final class MainActivity extends Activity {
         });
         final boolean[] changing={false};List<CheckBox> checks=new ArrayList<>();
         int from=page*25,to=Math.min(unified.apps.size(),from+25);
+        List<UnifiedScan.App> displayed=new ArrayList<>(unified.apps);
+        if(cacheOnly)displayed.sort((a,b)->Long.compare(b.cache,a.cache));
         for(int i=from;i<to;i++){
-            UnifiedScan.App app=unified.apps.get(i);
+            UnifiedScan.App app=displayed.get(i);
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
             CheckBox check=new CheckBox(this);check.setContentDescription(app.name);check.setChecked(selectedApps.containsKey(app.pkg));if(!cacheOnly)row.addView(check);checks.add(check);
             ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(app.pkg));}catch(Exception ignored){}
@@ -538,6 +540,10 @@ public final class MainActivity extends Activity {
         if(pair[1]>0&&cacheStatus<4){
             body.addView(text(getString(R.string.deep_trim_scope),13,MUTED),1);
             body.addView(button(getString(R.string.deep_trim_button),this::requestDeepTrim),2);
+        }
+        if(pair[1]>0&&unified!=null&&unified.sources.contains("primary")){
+            int index=cacheStatus<4?3:1;
+            body.addView(button(getString(R.string.cache_label),()->{cacheOnly=true;selectedApps.clear();appList(0);}),index);
         }
     }
     private void refreshCacheResult(boolean approved,boolean system){

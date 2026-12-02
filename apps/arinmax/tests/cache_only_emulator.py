@@ -49,7 +49,7 @@ def assert_preserved():
 try:
     assert re.fullmatch(r"emulator-\d+", adb("get-serialno")), "refusing a physical device"
     assert adb("shell", "getprop", "ro.kernel.qemu") == "1"
-    assert adb("shell", "getprop", "ro.build.version.sdk") == "35"
+    assert adb("shell", "getprop", "ro.build.version.sdk") in {"34", "35"}
     assert adb("shell", "am", "get-current-user") == "0"
     assert PKG not in adb("shell", "pm", "list", "packages", PKG), "requires a fresh emulator"
     assert "Success" in adb("install", str(APK))
