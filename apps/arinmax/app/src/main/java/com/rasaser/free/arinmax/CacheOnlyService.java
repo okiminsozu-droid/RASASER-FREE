@@ -21,7 +21,7 @@ public final class CacheOnlyService extends ICacheOnlyService.Stub {
         if(Build.VERSION.SDK_INT<33)return UNSUPPORTED;
         if(supported==null){
             Result r=run("/system/bin/pm","help");
-            supported=r.code!=TIMEOUT && CacheOnlyPolicy.supports(r.output) ? OK : (r.code==TIMEOUT?TIMEOUT:UNSUPPORTED);
+            supported=r.code==OK && CacheOnlyPolicy.supports(r.output) ? OK : (r.code==TIMEOUT?TIMEOUT:UNSUPPORTED);
         }
         return supported;
     }
