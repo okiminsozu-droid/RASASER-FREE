@@ -6,6 +6,6 @@
     <string name="shizuku_granted">Shizuku izni verildi. Temizlemeye tekrar dokunun.</string>
     <string name="shizuku_confirm">Seçilen %1$d görünür uygulamanın yalnızca önbelleği temizlensin mi? Uygulama verileri ve hesaplar sıfırlanmaz. Android bazı uygulamalara izin vermeyebilir.</string>
     <string name="shizuku_report">Sistem onayladı: %1$d\nBaşarısız: %2$d\nDenenmedi: %3$d</string>
-    <string name="shizuku_unsupported">Bu Android sürümü yalnızca önbellek temizleme komutunu desteklediğini bildirmiyor. Mevcut Android depolama veya uygulama ayarlarını kullanın.</string>
+    <string name="shizuku_unsupported">Bu Android sürümü veya Shizuku servisi yalnızca önbellek silme yetkisine sahip değil ya da bu işlemi desteklemiyor. Android depolama veya uygulama ayarlarını kullanın.</string>
     <string name="shizuku_disconnected">Shizuku bağlantısı kesildi veya kullanılamıyor. Kalan uygulamalar temizlenmedi.</string>
 </resources>
