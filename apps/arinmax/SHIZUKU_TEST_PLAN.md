@@ -1,4 +1,4 @@
-# ARINMAX Shizuku device validation — 0.19.0
+# ARINMAX Shizuku device validation — 0.20.0
 
 Do not use personal apps for first validation. Use a disposable test app with known cache files and a distinct persistent-data sentinel, and back up the test device. Never reset user data to recover a cache failure.
 
@@ -19,3 +19,5 @@ Do not use personal apps for first validation. Use a disposable test app with kn
 | 13 | Native and widget paths | Existing own-cache and OS-approved flow unaffected |
 
 Record model, OS/build, Shizuku version, permission state, before/after sizes, sentinel hash and package result. Cache can regenerate; OS acceptance is not proof of zero bytes. Test Vivo, Samsung, Xiaomi and AOSP/Pixel where available. Device testing and Play policy review are pending. No production release until results reviewed.
+
+Additional 0.20.0 gates: deny remote INTERNAL_DELETE_CACHE_FILES on shell-mode Shizuku; verify no cache command runs and result offers explicit native fallback. Test Android 14/15+ caller identity with granted all-files permission and native user confirmation. Verify fresh ordinary ARINMAX cache removal, active export preservation, widget age gate, selected-app isolation and unchanged persistent-data sentinel. Do not treat fallback launch or a CI pass as proof of cleanup.
