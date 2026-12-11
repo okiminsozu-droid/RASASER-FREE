@@ -31,6 +31,8 @@ s = replace(s, 'import androidx.compose.foundation.clickable\n',
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 ''', "imports gestures")
 s = replace(s, 'import androidx.compose.material3.Surface\n',
 '''import androidx.compose.material3.Surface
@@ -503,9 +505,12 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
             }
             androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,label={Text("İstasyon ara")})
             Text(if(radioLoading) "Yükleniyor…" else if(stations.isEmpty()) "İstasyon bulunamadı · Yenile" else "${stations.size} radyo")
-            Column(Modifier.heightIn(max=180.dp).verticalScroll(rememberScrollState())) {
-                stations.forEachIndexed { i, station ->
-                    if(station.title.contains(radioSearch,true) && (!radioOnlyFavorites || station.url in radioFavorites)) {
+            val filteredRadio = remember(stations, radioSearch, radioOnlyFavorites, radioFavorites) { stations.withIndex().filter { it.value.title.contains(radioSearch,true) && (!radioOnlyFavorites || it.value.url in radioFavorites) } }
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max=220.dp)) {
+                items(filteredRadio, key={it.value.url}) { entry ->
+                    val i=entry.index
+                    val station=entry.value
+                    run {
                         Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF28241E),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
                             Text(station.title,color=accent,modifier=Modifier.weight(1f).clickable { radioSearchOpen=false;radioRetry=0;playStation(i) }.padding(8.dp))
                             Text(if(station.url in radioFavorites) "★" else "☆",color=accent,modifier=Modifier.clickable {
