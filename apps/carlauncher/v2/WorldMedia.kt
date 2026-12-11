@@ -353,17 +353,22 @@ fun TelevisionWindow(
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val player = remember(context) { newLivePlayer(context) }
+    var buffering by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
         val listener = object : androidx.media3.common.Player.Listener {
-            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { error = uiText(lang, "streamError"); autoRetry++ }
+            override fun onPlaybackStateChanged(state: Int) {
+                buffering=state==androidx.media3.common.Player.STATE_BUFFERING
+                if(state==androidx.media3.common.Player.STATE_READY) { error=""; autoRetry=0 }
+            }
+            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry) { if(autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(2000L * autoRetry); retry++ } }
+    LaunchedEffect(autoRetry) { if(autoRetry in 1..2 && chosen != null) { kotlinx.coroutines.delay(2000L * autoRetry); retry++ } }
     LaunchedEffect(selectedCountry, reload, directoryRevision) {
         if(loadedCountry != selectedCountry) {
             loadedCountry=selectedCountry
@@ -393,10 +398,23 @@ fun TelevisionWindow(
         } else {
             try {
                 val ch = chosen!!
-                player.setMediaItem(MediaItem.fromUri(ch.url))
+                player.stop()
+                buffering=true
+                player.setMediaItem(liveItem(ch.url,true))
                 player.prepare()
                 player.playWhenReady = true
-            } catch (_: Exception) { error = uiText(lang, "streamError") }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
+        }
+    }
+    LaunchedEffect(chosen,retry,buffering) {
+        if(chosen!=null && buffering) {
+            kotlinx.coroutines.delay(20000L)
+            if(buffering) {
+                player.stop(); buffering=false
+                error="Yayın zaman aşımına uğradı · Tekrar dene"
+                if(autoRetry<2) autoRetry++
+            }
         }
     }
 
@@ -427,6 +445,10 @@ fun TelevisionWindow(
                                 useController = true
                                 this.player = player
                             } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+                        }
+                        if(buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color=accent)
+                            Text("Yayın bağlanıyor…",color=Color.White,fontSize=12.sp)
                         }
                     }
                     Spacer(Modifier.width(10.dp))
