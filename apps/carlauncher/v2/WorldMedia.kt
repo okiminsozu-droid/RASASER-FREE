@@ -28,6 +28,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.net.URL
 import java.net.HttpURLConnection
 import androidx.compose.foundation.shape.CircleShape
@@ -61,6 +62,39 @@ private fun streamUrl(url: String) = url.startsWith("https://", true) || url.sta
 data class RadioStation(val title: String, val url: String, val stationId: String)
 data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "")
 data class CountryEntry(val iso: String, val name: String, val flag: String)
+
+// Store favorite names together with URLs so they survive country changes and restarts.
+fun readRadioFavorites(context: Context): List<RadioStation> {
+    val raw = context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).getString("radio", "[]")
+    return runCatching {
+        val a = JSONArray(raw ?: "[]")
+        List(a.length()) { i ->
+            val x = a.getJSONObject(i)
+            RadioStation(x.getString("title"), x.getString("url"), x.optString("id"))
+        }.filter { streamUrl(it.url) }.distinctBy { it.url }
+    }.getOrDefault(emptyList())
+}
+fun saveRadioFavorites(context: Context, stations: List<RadioStation>) {
+    val a = JSONArray()
+    stations.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("id",it.stationId)) }
+    context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).edit().putString("radio",a.toString()).apply()
+}
+private fun readTvFavorites(context: Context): List<TvChannel> {
+    val raw = context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).getString("tv", "[]")
+    return runCatching {
+        val a = JSONArray(raw ?: "[]")
+        List(a.length()) { i ->
+            val x = a.getJSONObject(i)
+            TvChannel(x.getString("title"),x.getString("url"),x.optString("category"),x.optString("id"))
+        }.filter { streamUrl(it.url) }.distinctBy { it.url }
+    }.getOrDefault(emptyList())
+}
+private fun saveTvFavorites(context: Context, channels: List<TvChannel>) {
+    val a = JSONArray()
+    channels.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("category",it.category).put("id",it.id)) }
+    context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).edit().putString("tv",a.toString()).apply()
+}
+
 
 fun worldCountries(lang: String): List<CountryEntry> {
     val locale = Locale.forLanguageTag(lang)
@@ -212,6 +246,7 @@ fun TelevisionWindow(
     val tvPrefs = remember { context.getSharedPreferences("tv_v31", Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(tvPrefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }
     var onlyFavorites by remember { mutableStateOf(false) }
+    var favoriteChannels by remember { mutableStateOf(readTvFavorites(context)) }
     var autoRetry by remember { mutableIntStateOf(0) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
@@ -238,6 +273,10 @@ fun TelevisionWindow(
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(channels.isEmpty() && error.isEmpty()) error = "Kanal bulunamadı · Yenile"
         loading = false
+    }
+    LaunchedEffect(channels) {
+        val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
+        if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
     }
     LaunchedEffect(chosen, retry) {
         if (chosen != null) error = ""
@@ -286,15 +325,15 @@ fun TelevisionWindow(
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (loading) CircularProgressIndicator(color = accent)
                         if (error.isNotEmpty()) Text("$error · ⟳", color = Color.Yellow, fontSize = 12.sp, modifier=Modifier.clickable { if(chosen!=null) retry++ else reload++ })
-                        Text("${channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
+                        Text("${if(onlyFavorites) favoriteChannels.size else channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
                         androidx.compose.material3.OutlinedTextField(channelSearch,{channelSearch=it},singleLine=true,label={Text("Kanal ara")},modifier=Modifier.fillMaxWidth())
                         LazyColumn(Modifier.weight(1f)) {
-                            items(channels.filter { (it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true)) && (!onlyFavorites || it.url in favorites) },key={it.url}) { ch ->
+                            items((if(onlyFavorites) favoriteChannels else channels).filter { it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true) },key={it.url}) { ch ->
                                 Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF28241E),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
                                 Text(ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
                                     modifier = Modifier.weight(1f).clickable { autoRetry=0; chosen = ch; retry++ }.padding(8.dp))
-                                Text(if(ch.url in favorites) "★" else "☆",color=accent,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url;tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
+                                Text(if(ch.url in favorites) "★" else "☆",color=accent,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
                                 }
                             }
                         }
