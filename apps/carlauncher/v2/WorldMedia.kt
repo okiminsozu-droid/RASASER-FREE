@@ -60,9 +60,52 @@ private fun writeDirectoryCache(context: Context?, key: String, data: String) {
 
 private fun streamUrl(url: String) = url.startsWith("https://", true) || url.startsWith("http://", true)
 
-data class RadioStation(val title: String, val url: String, val stationId: String, val tags: String = "", val countryCode: String = "")
-data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "", val countryCode: String = "")
+data class RadioStation(val title: String, val url: String, val stationId: String, val tags: String = "", val countryCode: String = "", val backupUrl: String = "")
+data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "", val countryCode: String = "", val referrer: String = "", val userAgent: String = "")
 data class CountryEntry(val iso: String, val name: String, val flag: String)
+
+fun RadioStation.mediaKey() = stationId.takeIf { it.isNotBlank() && it!="saved" } ?: url
+fun TvChannel.mediaKey() = id.ifBlank { url }
+
+@Synchronized
+private fun trackNewMedia(context: Context?, kind: String, old: Set<String>, current: Set<String>) {
+    if(context==null || old.isEmpty() || current.isEmpty()) return
+    val prefs=context.getSharedPreferences("new_media_v39",Context.MODE_PRIVATE)
+    val now=System.currentTimeMillis()
+    val cutoff=now-14L*86400000L
+    val previous=runCatching { JSONObject(prefs.getString(kind,"{}") ?: "{}") }.getOrDefault(JSONObject())
+    val data=JSONObject()
+    previous.keys().asSequence().filter { previous.optLong(it)>=cutoff }.take(5000).forEach { data.put(it,previous.optLong(it)) }
+    (current-old).take(5000).forEach { data.put(it,now) }
+    prefs.edit().putString(kind,data.toString()).apply()
+}
+fun newMediaKeys(context: Context, kind: String): Set<String> {
+    val raw=context.getSharedPreferences("new_media_v39",Context.MODE_PRIVATE).getString(kind,"{}")
+    return runCatching {
+        val obj=JSONObject(raw ?: "{}")
+        val cutoff=System.currentTimeMillis()-14L*86400000L
+        obj.keys().asSequence().filter { obj.optLong(it)>=cutoff }.toSet()
+    }.getOrDefault(emptySet())
+}
+fun mediaRowColor(title: String, metadata: String): Color {
+    return when(mediaGroups(title,metadata).firstOrNull()) {
+        "Haber" -> Color(0xFF273C52)
+        "Müzik" -> Color(0xFF3E3154)
+        "Çocuk" -> Color(0xFF4B3949)
+        "Belgesel" -> Color(0xFF29463C)
+        "Spor" -> Color(0xFF334C33)
+        "Film / Dizi" -> Color(0xFF44364D)
+        "Dini" -> Color(0xFF35483B)
+        else -> Color(0xFF302B23)
+    }
+}
+
+@Composable
+fun MediaAction(label:String, accent:Color, selected:Boolean=false, onClick:()->Unit) {
+    Surface(color=if(selected) accent else Color(0xFF302B23),shape=RoundedCornerShape(16.dp),modifier=Modifier.clickable(onClick=onClick)) {
+        Text(label,color=if(selected)Color.Black else Color.White,fontSize=11.sp,maxLines=1,modifier=Modifier.padding(horizontal=8.dp,vertical=7.dp))
+    }
+}
 
 val mediaGroupNames = listOf("Tümü","Haber","Müzik","Çocuk","Belgesel","Spor","Film / Dizi","Dini","Eğlence","Diğer")
 private val mediaPatterns = linkedMapOf(
@@ -130,13 +173,13 @@ fun readRadioFavorites(context: Context): List<RadioStation> {
         val a = JSONArray(raw ?: "[]")
         List(a.length()) { i ->
             val x = a.getJSONObject(i)
-            RadioStation(x.getString("title"), x.getString("url"), x.optString("id"), x.optString("tags"), x.optString("country"))
+            RadioStation(x.getString("title"), x.getString("url"), x.optString("id"), x.optString("tags"), x.optString("country"),x.optString("backup"))
         }.filter { streamUrl(it.url) }.distinctBy { it.url }
     }.getOrDefault(emptyList())
 }
 fun saveRadioFavorites(context: Context, stations: List<RadioStation>) {
     val a = JSONArray()
-    stations.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("id",it.stationId).put("tags",it.tags).put("country",it.countryCode)) }
+    stations.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("id",it.stationId).put("tags",it.tags).put("country",it.countryCode).put("backup",it.backupUrl)) }
     context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).edit().putString("radio",a.toString()).apply()
 }
 private fun readTvFavorites(context: Context): List<TvChannel> {
@@ -145,13 +188,13 @@ private fun readTvFavorites(context: Context): List<TvChannel> {
         val a = JSONArray(raw ?: "[]")
         List(a.length()) { i ->
             val x = a.getJSONObject(i)
-            TvChannel(x.getString("title"),x.getString("url"),x.optString("category"),x.optString("id"),x.optString("country"))
+            TvChannel(x.getString("title"),x.getString("url"),x.optString("category"),x.optString("id"),x.optString("country"),x.optString("referrer"),x.optString("agent"))
         }.filter { streamUrl(it.url) }.distinctBy { it.url }
     }.getOrDefault(emptyList())
 }
 private fun saveTvFavorites(context: Context, channels: List<TvChannel>) {
     val a = JSONArray()
-    channels.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("category",it.category).put("id",it.id).put("country",it.countryCode)) }
+    channels.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("category",it.category).put("id",it.id).put("country",it.countryCode).put("referrer",it.referrer).put("agent",it.userAgent)) }
     context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).edit().putString("tv",a.toString()).apply()
 }
 
@@ -178,7 +221,7 @@ fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean 
             val station = array.optJSONObject(i) ?: continue
             val url = station.optString("url_resolved").ifBlank { station.optString("url") }
             val name = station.optString("name").trim()
-            if (streamUrl(url) && name.isNotBlank()) result += RadioStation(name, url, station.optString("stationuuid"), station.optString("tags"), station.optString("countrycode"))
+            if (streamUrl(url) && name.isNotBlank()) result += RadioStation(name, url, station.optString("stationuuid"), station.optString("tags"), station.optString("countrycode"),station.optString("url"))
         }
         return result.distinctBy { it.url }
     }
@@ -196,6 +239,7 @@ fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean 
             val response = mediaGet("$server/json/$endpoint?hidebroken=true&order=clickcount&reverse=true&limit=100000")
             val result = parse(response)
             if(result.isNotEmpty()) {
+                trackNewMedia(context,"radio",cached().map { it.mediaKey() }.toSet(),result.map { it.mediaKey() }.toSet())
                 writeDirectoryCache(context,key,response)
                 return result
             }
@@ -233,6 +277,8 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
         var title=""
         var category=""
         var id=""
+        var referrer=""
+        var agent=""
         fun attribute(line: String, key: String): String =
             line.substringAfter(key + "=\"", "").substringBefore('"')
         for(line in playlist.lineSequence()) {
@@ -241,12 +287,17 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
                 title=value.substringAfterLast(',').trim()
                 category=attribute(value,"group-title")
                 id=attribute(value,"tvg-id")
+                referrer=""; agent=""
+            } else if(value.startsWith("#EXTVLCOPT:http-referrer=",true)) {
+                referrer=value.substringAfter("=").trim()
+            } else if(value.startsWith("#EXTVLCOPT:http-user-agent=",true)) {
+                agent=value.substringAfter("=").trim()
             } else if(streamUrl(value)) {
                 if(title.isNotEmpty()) {
                     val meta=metadata[id]
                     val previous=found[value]
                     val categories=listOf(previous?.category.orEmpty(),category,meta?.second.orEmpty()).flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(",")
-                    found[value]=TvChannel(title,value,categories,id,meta?.first.orEmpty())
+                    found[value]=TvChannel(title,value,categories,id,meta?.first.orEmpty(),referrer.ifBlank { previous?.referrer.orEmpty() },agent.ifBlank { previous?.userAgent.orEmpty() })
                 }
                 title=""
             }
@@ -261,7 +312,7 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
     if(cachedOnly) return parse(cached)
     val fresh=runCatching { mediaGet("https://iptv-org.github.io/iptv/$relative") }.getOrNull()
     val result=parse(fresh.orEmpty())
-    if(result.isNotEmpty() && fresh!=null) { writeDirectoryCache(context,key,fresh); return result }
+    if(result.isNotEmpty() && fresh!=null) { trackNewMedia(context,"tv",parse(cached).map { it.mediaKey() }.toSet(),result.map { it.mediaKey() }.toSet()); writeDirectoryCache(context,key,fresh); return result }
     return parse(cached)
 }
 
@@ -347,8 +398,14 @@ fun TelevisionWindow(
     val tvPrefs = remember { context.getSharedPreferences("tv_v31", Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(tvPrefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }
     var onlyFavorites by remember { mutableStateOf(false) }
+    var onlyNew by remember { mutableStateOf(false) }
+    var fullScreen by remember { mutableStateOf(false) }
+    var freshKeys by remember { mutableStateOf(newMediaKeys(context,"tv")) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val networkEpoch=rememberMediaNetworkEpoch()
     var favoriteChannels by remember { mutableStateOf(readTvFavorites(context)) }
     var autoRetry by remember { mutableIntStateOf(0) }
+    var hadPlayback by remember { mutableStateOf(false) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -360,7 +417,7 @@ fun TelevisionWindow(
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering=state==androidx.media3.common.Player.STATE_BUFFERING
-                if(state==androidx.media3.common.Player.STATE_READY) { error=""; autoRetry=0 }
+                if(state==androidx.media3.common.Player.STATE_READY) { error=""; hadPlayback=true }
             }
             override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
         }
@@ -368,12 +425,12 @@ fun TelevisionWindow(
         onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry) { if(autoRetry in 1..2 && chosen != null) { kotlinx.coroutines.delay(2000L * autoRetry); retry++ } }
+    LaunchedEffect(autoRetry) { if(autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(800L * autoRetry); attempt++; retry++ } }
+    LaunchedEffect(networkEpoch) { if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ } }
     LaunchedEffect(selectedCountry, reload, directoryRevision) {
         if(loadedCountry != selectedCountry) {
             loadedCountry=selectedCountry
-            chosen=null
-            player.stop()
+            // Keep the current playing channel while browsing another country.
             channels = withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,true) }
         }
         loading = true
@@ -384,6 +441,7 @@ fun TelevisionWindow(
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(fresh.isNotEmpty()) channels=fresh
+        freshKeys=newMediaKeys(context,"tv")
         if(channels.isEmpty() && error.isEmpty()) error = "Kanal bulunamadı · Yenile"
         loading = false
     }
@@ -398,40 +456,46 @@ fun TelevisionWindow(
         } else {
             try {
                 val ch = chosen!!
+                val variants=(listOf(ch)+channels.filter { ch.id.isNotBlank() && it.id==ch.id }).distinctBy { it.url }
+                val candidate=variants[attempt % variants.size]
                 player.stop()
                 buffering=true
-                player.setMediaItem(liveItem(ch.url,true))
-                player.prepare()
-                player.playWhenReady = true
+                prepareTvSource(player,candidate,attempt>=variants.size && !candidate.url.contains(".m3u8",true))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
         }
     }
     LaunchedEffect(chosen,retry,buffering) {
         if(chosen!=null && buffering) {
-            kotlinx.coroutines.delay(20000L)
+            kotlinx.coroutines.delay(if(hadPlayback) 18000L else 13000L)
             if(buffering) {
                 player.stop(); buffering=false
                 error="Yayın zaman aşımına uğradı · Tekrar dene"
-                if(autoRetry<2) autoRetry++
+                if(autoRetry<3) autoRetry++
             }
         }
     }
 
     Surface(
-            modifier = modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f),
+            modifier = modifier.fillMaxWidth(if(fullScreen) 1f else 0.94f).fillMaxHeight(if(fullScreen) 1f else 0.88f),
             color = Color(0xFF15110B),
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(2.dp, accent)
         ) {
             Column(Modifier.fillMaxSize().padding(10.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(uiText(lang, "tv"), color = accent)
-                    Spacer(Modifier.width(12.dp))
-                    CountryMenu(lang, selectedCountry, accent) { selectedCountry = it }
-                    Text("🌍 Dünya",color=accent,modifier=Modifier.clickable { selectedCountry="XX" }.padding(8.dp))
-                    Text("⟳",color=accent,modifier=Modifier.clickable { reload++ }.padding(8.dp))
-                    Spacer(Modifier.weight(1f))
+                    Text("📺 "+uiText(lang,"tv"),color=accent,fontSize=13.sp)
+                    Spacer(Modifier.width(6.dp))
+                    if(!fullScreen) androidx.compose.foundation.lazy.LazyRow(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
+                        item { CountryMenu(lang,selectedCountry,accent) { selectedCountry=it; onlyFavorites=false; onlyNew=false } }
+                        item { MediaAction("🌍 Dünya",accent,selectedCountry=="XX" && !onlyFavorites && !onlyNew) { selectedCountry="XX"; onlyFavorites=false; onlyNew=false } }
+                        item { MediaAction("🇹🇷 Türkiye",accent,selectedCountry=="TR" && !onlyFavorites && !onlyNew) { selectedCountry="TR"; onlyFavorites=false; onlyNew=false } }
+                        item { MediaAction("★ Favoriler",accent,onlyFavorites) { onlyFavorites=!onlyFavorites; onlyNew=false } }
+                        item { MediaAction("✦ Yeniler",accent,onlyNew) { onlyNew=!onlyNew; onlyFavorites=false } }
+                        item { MediaAction("⟳",accent) { reload++ } }
+                    }
+                    if(chosen!=null) MediaAction(if(fullScreen) "⤡" else "⛶",accent,fullScreen) { fullScreen=!fullScreen }
+                    if(fullScreen) Spacer(Modifier.weight(1f))
                     Text("✕", color = Color.White, fontSize = 22.sp,
                         modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
                 }
@@ -439,18 +503,20 @@ fun TelevisionWindow(
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(2f).fillMaxHeight().background(Color.Black), contentAlignment = Alignment.Center) {
                         if (chosen == null) {
-                            Text(uiText(lang, "selectChannel"), color = Color.LightGray)
+                            Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("📺",fontSize=40.sp); Text("Bir kanal seçin",color=accent); Text("Dünya • Türkiye • Favoriler • Yeniler",color=Color.LightGray,fontSize=12.sp) }
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {
                                 useController = true
                                 this.player = player
                             } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
                         }
+                        if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ Tekrar bağlan",accent) { autoRetry=0; attempt=0; retry++ } }
                         if(buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color=accent)
                             Text("Yayın bağlanıyor…",color=Color.White,fontSize=12.sp)
                         }
                     }
+                    if(!fullScreen) {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (loading) CircularProgressIndicator(color = accent)
@@ -458,17 +524,19 @@ fun TelevisionWindow(
                         Text("${if(onlyFavorites) favoriteChannels.size else channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
                         androidx.compose.material3.OutlinedTextField(channelSearch,{channelSearch=it},singleLine=true,label={Text("Kanal ara")},modifier=Modifier.fillMaxWidth())
                         MediaGroupBar(tvGroup,accent) { tvGroup=it }
-                        val filtered = remember(channels,favoriteChannels,onlyFavorites,channelSearch,tvGroup) { (if(onlyFavorites) favoriteChannels else channels).filter { (it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true)) && (tvGroup=="Tümü" || tvGroup in mediaGroups(it.title,it.category)) } }
+                        val filtered = remember(channels,favoriteChannels,onlyFavorites,onlyNew,freshKeys,channelSearch,tvGroup) { (if(onlyFavorites) favoriteChannels else channels).filter { (it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true)) && (!onlyNew || it.mediaKey() in freshKeys) && (tvGroup=="Tümü" || tvGroup in mediaGroups(it.title,it.category)) } }
                         LazyColumn(Modifier.weight(1f)) {
+                            if(filtered.isEmpty()) item { Text(if(loading) "Kanallar yükleniyor…" else if(onlyNew) "Henüz yeni kanal yok" else if(onlyFavorites) "☆ ile favori ekleyin" else "Kanal bulunamadı · ⟳",color=accent,modifier=Modifier.padding(12.dp)) }
                             items(filtered,key={it.url}) { ch ->
-                                Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF28241E),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
-                                Text(ch.title, color = if (chosen == ch) accent else Color.White,
+                                Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(mediaRowColor(ch.title,ch.category),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
+                                Text((if(ch.mediaKey() in freshKeys) "✦ " else "")+ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; chosen = ch; retry++ }.padding(8.dp))
-                                Text(if(ch.url in favorites) "★" else "☆",color=accent,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; retry++ }.padding(8.dp))
+                                Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
