@@ -97,6 +97,10 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
     }
     var radioSearchOpen by remember { mutableStateOf(false) }
     var radioSearch by remember { mutableStateOf("") }
+    var radioFavorites by remember { mutableStateOf(prefs.getStringSet("radio_favorites", emptySet()).orEmpty().toSet()) }
+    var radioOnlyFavorites by remember { mutableStateOf(false) }
+    var radioReload by remember { mutableIntStateOf(0) }
+    var radioFirstLoad by remember { mutableStateOf(true) }
     var placeName by remember { mutableStateOf("") }
     var lastFixAt by remember { mutableLongStateOf(0L) }
     var radioCountry by remember { mutableStateOf(prefs.getString("radio_country", "TR") ?: "TR") }
@@ -220,7 +224,7 @@ s = replace(s, '''    fun togglePlay() {
             playing = false
             stationIndex = index
             player.setDataSource(station.url)
-            player.setOnPreparedListener { it.start(); prepared = true; playing = true; radioRetry = 0 }
+            player.setOnPreparedListener { it.start(); prepared = true; playing = true; radioRetry = 0; prefs.edit().putString("last_radio_url",station.url).putString("last_radio_title",station.title).putString("last_radio_country",radioCountry).apply() }
             player.setOnErrorListener { _, _, _ ->
                 playing = false; prepared = false
                 runCatching { player.reset() }
@@ -247,7 +251,7 @@ s = replace(s, '''    fun togglePlay() {
         radioRetry = 0
         if (stations.isNotEmpty()) playStation((stationIndex + step + stations.size) % stations.size)
     }
-    LaunchedEffect(radioCountry) {
+    LaunchedEffect(radioCountry, radioReload) {
         prefs.edit().putString("radio_country", radioCountry).apply()
         radioLoading = true
         radioWanted = false
@@ -255,9 +259,15 @@ s = replace(s, '''    fun togglePlay() {
         runCatching { player.reset() }
         playing = false
         prepared = false
+        val savedUrl = prefs.getString("last_radio_url", null)
+        val savedTitle = prefs.getString("last_radio_title", "Radyo") ?: "Radyo"
+        val resume = radioFirstLoad && savedUrl != null
+        radioFirstLoad = false
         stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry) }
-        stationIndex = 0
+        if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,"saved")) + stations
+        stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)
         radioLoading = false
+        if(resume && stations.isNotEmpty()) playStation(stationIndex)
     }
 
     val clock''', "world radio playback state")
@@ -484,12 +494,26 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
     }
     if (radioSearchOpen) AlertDialog(
         onDismissRequest = { radioSearchOpen=false },
-        title = { Text("Radyo ara") },
+        title = { Text("Dünya Radyoları") },
         text = { Column {
-            androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,label={Text("İstasyon adı")})
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                CountryMenu(lang, radioCountry, accent) { radioCountry=it }
+                TextButton(onClick={radioOnlyFavorites=!radioOnlyFavorites}) { Text(if(radioOnlyFavorites) "★ Favoriler" else "☆ Favoriler") }
+                TextButton(onClick={radioReload++}) { Text("⟳") }
+            }
+            androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,label={Text("İstasyon ara")})
+            Text(if(radioLoading) "Yükleniyor…" else if(stations.isEmpty()) "İstasyon bulunamadı · Yenile" else "${stations.size} radyo")
             Column(Modifier.heightIn(max=180.dp).verticalScroll(rememberScrollState())) {
                 stations.forEachIndexed { i, station ->
-                    if(station.title.contains(radioSearch,true)) TextButton(onClick={radioSearchOpen=false;radioRetry=0;playStation(i)}) { Text(station.title) }
+                    if(station.title.contains(radioSearch,true) && (!radioOnlyFavorites || station.url in radioFavorites)) {
+                        Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF28241E),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
+                            Text(station.title,color=accent,modifier=Modifier.weight(1f).clickable { radioSearchOpen=false;radioRetry=0;playStation(i) }.padding(8.dp))
+                            Text(if(station.url in radioFavorites) "★" else "☆",color=accent,modifier=Modifier.clickable {
+                                radioFavorites=if(station.url in radioFavorites) radioFavorites-station.url else radioFavorites+station.url
+                                prefs.edit().putStringSet("radio_favorites",radioFavorites).apply()
+                            }.padding(10.dp))
+                        }
+                    }
                 }
             }
         } },
@@ -706,8 +730,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 6
-        versionName = "1.3.2-free-test"''', "version")
+'''versionCode = 7
+        versionName = "1.3.3-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
@@ -749,5 +773,9 @@ logo_dir.mkdir(parents=True, exist_ok=True)
 m = replace(m, 'android:icon="@drawable/ic_launcher"',
     'android:icon="@drawable/car_launcher_icon"', "approved launcher icon")
 
+if 'android:usesCleartextTraffic=' not in m:
+    m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+else:
+    m = m.replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"')
 MANIFEST.write_text(m,encoding="utf-8")
 print(f"Dashboard v2 patch applied to {MAIN}; original packed ZIP remains unchanged")
