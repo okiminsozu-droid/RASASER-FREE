@@ -805,6 +805,8 @@ s = replace(s, "drive3D = true\n                                driveZoom", "dri
 s = replace(s, "drive3D = true\n                        driveZoom", "drive3D = native3DSupported\n                        driveZoom", "guard route menu")
 s = replace(s, "drive3D=true\n                driveZoom", "drive3D=native3DSupported\n                driveZoom", "guard voice target")
 s = replace(s, "drive3D=true\n            driveZoom", "drive3D=native3DSupported\n            driveZoom", "guard route result")
+s = replace(s, "DriveMap3D(act, drive3D && drivingMode, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, { drive3DReady=it })", "DriveMap3D(act, drive3D && drivingMode, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, gpsReady, { drive3DReady=it })", "use valid GPS for map-bound arrow")
+s = replace(s, "                        if (drivingMode && gpsReady) {", "                        if (drivingMode && gpsReady && !drive3DReady) {", "retain old arrow only in 2D fallback")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt"]:
@@ -812,8 +814,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 11
-        versionName = "1.3.7-free-test"''', "version")
+'''versionCode = 12
+        versionName = "1.3.8-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
