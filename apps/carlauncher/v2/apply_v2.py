@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 ''', "imports pointer")
 s = replace(s, 'import kotlinx.coroutines.withContext\n',
 '''import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 ''', "imports coroutine")
 
@@ -104,6 +105,19 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
     var favoriteRadios by remember { mutableStateOf(readRadioFavorites(act.applicationContext)) }
     var radioReload by remember { mutableIntStateOf(0) }
     var radioFirstLoad by remember { mutableStateOf(true) }
+    var radioGroup by remember { mutableStateOf("Tümü") }
+    var loadedRadioCountry by remember { mutableStateOf("") }
+    val mediaNetworkEpoch = rememberMediaNetworkEpoch()
+    var worldDirectoryRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(mediaNetworkEpoch) {
+        if(mediaNetworkEpoch > 0) {
+            kotlinx.coroutines.coroutineScope {
+                launch(Dispatchers.IO) { fetchWorldRadio("XX",act.applicationContext) }
+                launch(Dispatchers.IO) { loadInternetTV("XX",act.applicationContext) }
+            }
+            worldDirectoryRevision++
+        }
+    }
     var placeName by remember { mutableStateOf("") }
     var lastFixAt by remember { mutableLongStateOf(0L) }
     var radioCountry by remember { mutableStateOf(prefs.getString("last_radio_country", prefs.getString("radio_country", "TR")) ?: "TR") }
@@ -254,22 +268,28 @@ s = replace(s, '''    fun togglePlay() {
         radioRetry = 0
         if (stations.isNotEmpty()) playStation((stationIndex + step + stations.size) % stations.size)
     }
-    LaunchedEffect(radioCountry, radioReload) {
+    LaunchedEffect(radioCountry, radioReload, worldDirectoryRevision) {
         prefs.edit().putString("radio_country", radioCountry).apply()
         radioLoading = true
-        radioWanted = false
-        radioRetry = 0
-        runCatching { player.reset() }
-        playing = false
-        prepared = false
+        val countryChanged = loadedRadioCountry != radioCountry
+        if(countryChanged) {
+            loadedRadioCountry = radioCountry
+            radioWanted = false
+            radioRetry = 0
+            runCatching { player.reset() }
+            playing = false
+            prepared = false
+        }
         val savedUrl = prefs.getString("last_radio_url", null)
         val savedTitle = prefs.getString("last_radio_title", "Radyo") ?: "Radyo"
         val resume = radioFirstLoad && savedUrl != null
         radioFirstLoad = false
-        stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }
-        if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,"saved")) + stations
-        stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)
-        if(resume && stations.isNotEmpty()) playStation(stationIndex)
+        if(countryChanged) {
+            stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }
+            if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,"saved")) + stations
+            stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)
+            if(resume && stations.isNotEmpty()) playStation(stationIndex)
+        }
         val fresh = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext) }
         if(fresh.isNotEmpty()) {
             val active = stations.getOrNull(stationIndex)
@@ -517,7 +537,8 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
                     TextButton(onClick={radioSearchOpen=false}) { Text("✕",color=accent) }
                 }
                 androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,placeholder={Text("İstasyon ara")},modifier=Modifier.fillMaxWidth())
-                val filteredRadio = remember(stations, favoriteRadios, radioSearch, radioOnlyFavorites) { (if(radioOnlyFavorites) favoriteRadios else stations).filter { it.title.contains(radioSearch,true) } }
+                MediaGroupBar(radioGroup,accent) { radioGroup=it }
+                val filteredRadio = remember(stations, favoriteRadios, radioSearch, radioOnlyFavorites, radioGroup) { (if(radioOnlyFavorites) favoriteRadios else stations).filter { (it.title.contains(radioSearch,true) || it.tags.contains(radioSearch,true)) && (radioGroup=="Tümü" || radioGroup in mediaGroups(it.title,it.tags)) } }
                 Text(if(radioLoading) "Yükleniyor… · ${filteredRadio.size}" else if(filteredRadio.isEmpty()) "İstasyon bulunamadı · Yenile" else "${filteredRadio.size} radyo",color=Color.LightGray)
                 LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                     items(filteredRadio,key={it.url}) { station ->
@@ -753,8 +774,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 7
-        versionName = "1.3.3-free-test"''', "version")
+'''versionCode = 8
+        versionName = "1.3.4-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
@@ -800,5 +821,7 @@ if 'android:usesCleartextTraffic=' not in m:
     m = m.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
 else:
     m = m.replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"')
+if "android.permission.ACCESS_NETWORK_STATE" not in m:
+    m = m.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
 MANIFEST.write_text(m,encoding="utf-8")
 print(f"Dashboard v2 patch applied to {MAIN}; original packed ZIP remains unchanged")
