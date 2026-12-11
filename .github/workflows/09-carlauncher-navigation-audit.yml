@@ -1,0 +1,23 @@
+name: Car launcher navigation source audit
+on:
+  push:
+    branches: [feature/carlauncher-free-media-map-v3]
+    paths: [".github/workflows/09-carlauncher-navigation-audit.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore and inspect Kotlin source
+        run: |
+          python3 -m pip install brotli
+          python3 apps/carlauncher/unpack_original.py
+          python3 apps/carlauncher/v2/apply_v2.py
+          cat apps/carlauncher/original/app/src/main/java/com/rasaser/launcher/MainActivity.kt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: navigation-source-audit
+          path: apps/carlauncher/original/app/src/main/java/com/rasaser/launcher/MainActivity.kt
