@@ -14,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
@@ -30,7 +31,7 @@ fun canStartDrive3D(activity: ComponentActivity): Boolean {
     val manager=activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
     val prefs=activity.getSharedPreferences("drive3d_health", android.content.Context.MODE_PRIVATE)
     val gl=manager.deviceConfigurationInfo.reqGlEsVersion
-    val abi=android.os.Build.SUPPORTED_ABIS.any { it=="arm64-v8a" || it=="x86_64" }
+    val abi=android.os.Process.is64Bit() && android.os.Build.SUPPORTED_ABIS.any { it=="arm64-v8a" || it=="x86_64" }
     val info=android.app.ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
     return gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
 }
@@ -119,6 +120,7 @@ fun DriveMap3D(
         }
     }
     LaunchedEffect(map,networkEpoch) {
+        if(failed) failed=false
         val engine=map ?: return@LaunchedEffect
         if(ready) return@LaunchedEffect
         runCatching {
@@ -146,8 +148,9 @@ fun DriveMap3D(
         val p=location ?: initialPoint
         val angle=((heading.toDouble()%360)+360)%360
         runCatching {
-            engine.cameraPosition=CameraPosition.Builder().target(LatLng(p.latitude,p.longitude))
+            val camera=CameraPosition.Builder().target(LatLng(p.latitude,p.longitude))
                 .zoom(zoom.coerceIn(3.0,20.0)).bearing(angle).tilt(55.0).build()
+            engine.easeCamera(CameraUpdateFactory.newCameraPosition(camera),350)
         }
     }
     LaunchedEffect(map,ready,route,destination) {
