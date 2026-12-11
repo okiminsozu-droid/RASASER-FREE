@@ -204,7 +204,7 @@ fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean 
     return cached()
 }
 
-fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Boolean = false): List<TvChannel> {
+fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Boolean = false, preferWorldCache: Boolean = true): List<TvChannel> {
     val country = countryCode.lowercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'a'..'z' } } ?: return emptyList()
     // Public link directory: broadcasters control streams and their rights. No channel is packaged or rebroadcast.
     val relative = if(country == "xx") "index.category.m3u" else "countries/$country.m3u"
@@ -245,7 +245,7 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
                 if(title.isNotEmpty()) {
                     val meta=metadata[id]
                     val previous=found[value]
-                    val categories=listOf(previous?.category.orEmpty(),category,meta?.second.orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(",")
+                    val categories=listOf(previous?.category.orEmpty(),category,meta?.second.orEmpty()).flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(",")
                     found[value]=TvChannel(title,value,categories,id,meta?.first.orEmpty())
                 }
                 title=""
@@ -253,7 +253,7 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
         }
         return found.values.sortedBy { it.title.lowercase(Locale.ROOT) }
     }
-    if(country!="xx") {
+    if(country!="xx" && preferWorldCache) {
         val world=parse(readDirectoryCache(context,"tv_xx").orEmpty()).filter { it.countryCode.equals(country,true) }
         if(world.isNotEmpty()) return world
     }
@@ -334,14 +334,14 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
 @Composable
 fun TelevisionWindow(
     country: String, lang: String, speedKmh: Int, parkedVerified: Boolean, accent: Color,
-    modifier: Modifier = Modifier, onClose: () -> Unit
+    modifier: Modifier = Modifier, directoryRevision: Int = 0, onClose: () -> Unit
 ) {
     val context = LocalContext.current
     var selectedCountry by remember { mutableStateOf(country) }
     var channelSearch by remember { mutableStateOf("") }
     var tvGroup by remember { mutableStateOf("Tümü") }
-    val networkEpoch = rememberMediaNetworkEpoch()
     var loadedCountry by remember { mutableStateOf("") }
+    var lastReload by remember { mutableIntStateOf(0) }
     var reload by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
     val tvPrefs = remember { context.getSharedPreferences("tv_v31", Context.MODE_PRIVATE) }
@@ -364,7 +364,7 @@ fun TelevisionWindow(
     }
 
     LaunchedEffect(autoRetry) { if(autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(2000L * autoRetry); retry++ } }
-    LaunchedEffect(selectedCountry, reload, networkEpoch) {
+    LaunchedEffect(selectedCountry, reload, directoryRevision) {
         if(loadedCountry != selectedCountry) {
             loadedCountry=selectedCountry
             chosen=null
@@ -373,7 +373,9 @@ fun TelevisionWindow(
         }
         loading = true
         error = ""
-        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context) } }
+        val manualRefresh=lastReload!=reload
+        lastReload=reload
+        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,preferWorldCache=!manualRefresh) } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(fresh.isNotEmpty()) channels=fresh
