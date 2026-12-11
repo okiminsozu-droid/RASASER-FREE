@@ -783,17 +783,29 @@ s = replace(s, "                        Column(Modifier.align(Alignment.CenterSt
 s = replace(s, "                            Modifier.align(Alignment.TopStart).padding(10.dp).fillMaxWidth(0.62f).height(44.dp)", "                            Modifier.align(Alignment.TopStart).padding(8.dp).fillMaxWidth(0.55f).height(40.dp)", "compact map search")
 s = replace(s, "                        if (drivingMode && loc != null) {", "                        if (drivingMode && gpsReady) {", "show car on valid GPS")
 s = replace(s, "    c.connectTimeout = 8000\n    c.readTimeout = 8000\n    return c.inputStream.bufferedReader().use { it.readText() }", "    c.connectTimeout = 12000\n    c.readTimeout = 20000\n    return try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }", "route network resource cleanup")
+s = replace(s, "    var drivingMode by remember { mutableStateOf(true) }", "    var drivingMode by remember { mutableStateOf(true) }\n    var drive3D by remember { mutableStateOf(true) }\n    var drive3DReady by remember { mutableStateOf(false) }\n    var driveHeading by remember { mutableFloatStateOf(0f) }\n    var driveZoom by remember { mutableDoubleStateOf(17.0) }", "default 3D driving state")
+s = replace(s, "                        mapView.mapOrientation = -p0.bearing", "                        { driveHeading = p0.bearing; mapView.mapOrientation = -p0.bearing }", "sync 3D bearing")
+s = replace(s, "            controller.setZoom(15.0)", "            controller.setZoom(17.0)", "startup driving zoom")
+s = replace(s, "                        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())", "                        DriveMap3D(act, drive3D && drivingMode, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, { drive3DReady=it }) {\n                            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())\n                        }", "render actual 3D map")
+s = replace(s, "                            MapBtn(\"+\") { mapView.controller.zoomIn() }", "                            MapBtn(\"+\") { driveZoom=(driveZoom+1.0).coerceAtMost(20.0); mapView.controller.setZoom(driveZoom) }", "3D zoom in")
+s = replace(s, "                            MapBtn(\"−\") { mapView.controller.zoomOut() }", "                            MapBtn(\"−\") { driveZoom=(driveZoom-1.0).coerceAtLeast(3.0); mapView.controller.setZoom(driveZoom) }", "3D zoom out")
+s = replace(s, "                            MapBtn(\"◎\") { drivingMode=true; loc?.let { mapView.controller.setCenter(it) } }", "                            MapBtn(\"◎\") { drivingMode=true; driveZoom=17.0; mapView.controller.setZoom(17.0); loc?.let { mapView.controller.setCenter(it) } }\n                            MapBtn(if(drive3DReady) \"3D\" else \"2D\") { drive3D=!drive3D }", "recenter and fallback toggle")
+s = replace(s, "                                drivingMode = true\n                                mapView.controller.setZoom(17.0)", "                                drivingMode = true\n                                drive3D = true\n                                driveZoom = 17.0\n                                mapView.controller.setZoom(17.0)", "car button re-enable 3D")
+s = replace(s, "                        navSel = \"route\"\n                        drivingMode = true\n                        mapView.controller.setZoom(17.0)", "                        navSel = \"route\"\n                        drivingMode = true\n                        drive3D = true\n                        driveZoom = 17.0\n                        mapView.controller.setZoom(17.0)", "route menu re-enable 3D")
+s = replace(s, "                navSel=\"route\"\n                mapView.controller.setZoom(17.0)", "                navSel=\"route\"\n                drive3D=true\n                driveZoom=17.0\n                mapView.controller.setZoom(17.0)", "voice target starts 3D")
+s = replace(s, "            navSel=\"route\"\n            mapView.controller.setZoom(17.0)", "            navSel=\"route\"\n            drive3D=true\n            driveZoom=17.0\n            mapView.controller.setZoom(17.0)", "route starts 3D")
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 9
-        versionName = "1.3.5-free-test"''', "version")
+'''versionCode = 10
+        versionName = "1.3.6-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
+    implementation("org.maplibre.gl:android-sdk:11.8.0")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")''', "media3")
