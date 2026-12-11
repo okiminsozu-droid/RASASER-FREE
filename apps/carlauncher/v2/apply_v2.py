@@ -109,8 +109,8 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
     var loadedRadioCountry by remember { mutableStateOf("") }
     val mediaNetworkEpoch = rememberMediaNetworkEpoch()
     var worldDirectoryRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(mediaNetworkEpoch) {
-        if(mediaNetworkEpoch > 0) {
+    LaunchedEffect(mediaNetworkEpoch, radioReload) {
+        if(mediaNetworkEpoch > 0 || radioReload > 0) {
             kotlinx.coroutines.coroutineScope {
                 launch(Dispatchers.IO) { fetchWorldRadio("XX",act.applicationContext) }
                 launch(Dispatchers.IO) { loadInternetTV("XX",act.applicationContext) }
@@ -683,7 +683,7 @@ s = replace(s, '''    }
         radioCountry, lang, speed,
         loc != null && lastFixAt > 0L &&
             SystemClock.elapsedRealtime() - lastFixAt < 15_000L && speed < 5,
-        accent, Modifier.align(Alignment.Center)
+        accent, Modifier.align(Alignment.Center), worldDirectoryRevision
     ) { tvOpen = false }
     }
 
