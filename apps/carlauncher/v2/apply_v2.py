@@ -101,6 +101,7 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
     var radioSearch by remember { mutableStateOf("") }
     var radioFavorites by remember { mutableStateOf(prefs.getStringSet("radio_favorites", emptySet()).orEmpty().toSet()) }
     var radioOnlyFavorites by remember { mutableStateOf(false) }
+    var favoriteRadios by remember { mutableStateOf(readRadioFavorites(act.applicationContext)) }
     var radioReload by remember { mutableIntStateOf(0) }
     var radioFirstLoad by remember { mutableStateOf(true) }
     var placeName by remember { mutableStateOf("") }
@@ -275,6 +276,8 @@ s = replace(s, '''    fun togglePlay() {
             stations = if(active != null && radioWanted && fresh.none { it.url == active.url }) listOf(active) + fresh else fresh
             stationIndex = stations.indexOfFirst { it.url == active?.url }.coerceAtLeast(0)
         }
+        val merged = (favoriteRadios + stations.filter { it.url in radioFavorites }).distinctBy { it.url }
+        if(merged != favoriteRadios) { favoriteRadios = merged; saveRadioFavorites(act.applicationContext,merged) }
         radioLoading = false
     }
 
@@ -500,36 +503,42 @@ s=replace(s, '''    if (showApps) AppsDialog(act, accent) { showApps = false }
         playing = false
         prepared = false
     }
-    if (radioSearchOpen) AlertDialog(
+    if (radioSearchOpen) androidx.compose.ui.window.Dialog(
         onDismissRequest = { radioSearchOpen=false },
-        title = { Text("Dünya Radyoları") },
-        text = { Column {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                CountryMenu(lang, radioCountry, accent) { radioCountry=it }
-                TextButton(onClick={radioOnlyFavorites=!radioOnlyFavorites}) { Text(if(radioOnlyFavorites) "★ Favoriler" else "☆ Favoriler") }
-                TextButton(onClick={radioReload++}) { Text("⟳") }
-            }
-            androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,label={Text("İstasyon ara")})
-            Text(if(radioLoading) "Yükleniyor…" else if(stations.isEmpty()) "İstasyon bulunamadı · Yenile" else "${stations.size} radyo")
-            val filteredRadio = remember(stations, radioSearch, radioOnlyFavorites, radioFavorites) { stations.withIndex().filter { it.value.title.contains(radioSearch,true) && (!radioOnlyFavorites || it.value.url in radioFavorites) } }
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max=220.dp)) {
-                items(filteredRadio, key={it.value.url}) { entry ->
-                    val i=entry.index
-                    val station=entry.value
-                    run {
+        properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)
+    ) {
+        Surface(modifier=Modifier.fillMaxWidth(.92f).fillMaxHeight(.86f),color=Color(0xFF15110B),shape=RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxSize().padding(10.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("Dünya Radyoları",color=accent,modifier=Modifier.weight(1f))
+                    CountryMenu(lang, radioCountry, accent) { radioCountry=it; radioOnlyFavorites=false }
+                    TextButton(onClick={radioOnlyFavorites=!radioOnlyFavorites}) { Text(if(radioOnlyFavorites) "★ Favoriler" else "☆ Favoriler",color=accent) }
+                    TextButton(onClick={radioReload++}) { Text("⟳",color=accent) }
+                    TextButton(onClick={radioSearchOpen=false}) { Text("✕",color=accent) }
+                }
+                androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,placeholder={Text("İstasyon ara")},modifier=Modifier.fillMaxWidth())
+                val filteredRadio = remember(stations, favoriteRadios, radioSearch, radioOnlyFavorites) { (if(radioOnlyFavorites) favoriteRadios else stations).filter { it.title.contains(radioSearch,true) } }
+                Text(if(radioLoading) "Yükleniyor… · ${filteredRadio.size}" else if(filteredRadio.isEmpty()) "İstasyon bulunamadı · Yenile" else "${filteredRadio.size} radyo",color=Color.LightGray)
+                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    items(filteredRadio,key={it.url}) { station ->
                         Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF28241E),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
-                            Text(station.title,color=accent,modifier=Modifier.weight(1f).clickable { radioSearchOpen=false;radioRetry=0;playStation(i) }.padding(8.dp))
+                            Text(station.title,color=accent,modifier=Modifier.weight(1f).clickable {
+                                var index=stations.indexOfFirst { it.url == station.url }
+                                if(index<0) { stations=stations+station; index=stations.lastIndex }
+                                radioSearchOpen=false;radioRetry=0;playStation(index)
+                            }.padding(8.dp))
                             Text(if(station.url in radioFavorites) "★" else "☆",color=accent,modifier=Modifier.clickable {
                                 radioFavorites=if(station.url in radioFavorites) radioFavorites-station.url else radioFavorites+station.url
+                                favoriteRadios=if(station.url in radioFavorites) (favoriteRadios+station).distinctBy { it.url } else favoriteRadios.filterNot { it.url == station.url }
+                                saveRadioFavorites(act.applicationContext,favoriteRadios)
                                 prefs.edit().putStringSet("radio_favorites",radioFavorites).apply()
                             }.padding(10.dp))
                         }
                     }
                 }
             }
-        } },
-        confirmButton = { TextButton(onClick={radioSearchOpen=false}) { Text("Kapat") } }
-    )
+        }
+    }
     if (mapChoiceOpen) AlertDialog(
         onDismissRequest = { mapChoiceOpen = false },
         title = { Text("Harita seç") },
