@@ -105,7 +105,7 @@ s = replace(s, '''    var prepared by remember { mutableStateOf(false) }
     var radioFirstLoad by remember { mutableStateOf(true) }
     var placeName by remember { mutableStateOf("") }
     var lastFixAt by remember { mutableLongStateOf(0L) }
-    var radioCountry by remember { mutableStateOf(prefs.getString("radio_country", "TR") ?: "TR") }
+    var radioCountry by remember { mutableStateOf(prefs.getString("last_radio_country", prefs.getString("radio_country", "TR")) ?: "TR") }
     var stations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
     var stationIndex by remember { mutableIntStateOf(0) }
     var radioLoading by remember { mutableStateOf(false) }
@@ -265,11 +265,17 @@ s = replace(s, '''    fun togglePlay() {
         val savedTitle = prefs.getString("last_radio_title", "Radyo") ?: "Radyo"
         val resume = radioFirstLoad && savedUrl != null
         radioFirstLoad = false
-        stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry) }
+        stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }
         if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,"saved")) + stations
         stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)
-        radioLoading = false
         if(resume && stations.isNotEmpty()) playStation(stationIndex)
+        val fresh = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext) }
+        if(fresh.isNotEmpty()) {
+            val active = stations.getOrNull(stationIndex)
+            stations = if(active != null && radioWanted && fresh.none { it.url == active.url }) listOf(active) + fresh else fresh
+            stationIndex = stations.indexOfFirst { it.url == active?.url }.coerceAtLeast(0)
+        }
+        radioLoading = false
     }
 
     val clock''', "world radio playback state")
@@ -728,6 +734,9 @@ if music_count == 0:
     if anchor not in s:
         raise SystemExit("Music navigation anchor missing")
     s = s.replace(anchor, 'NavItem("🎵", "Music", musicOpen, accent) { musicOpen = true }\n                    ' + anchor, 1)
+# Softer rounded dashboard panels while retaining the original navigation and actions.
+import re
+s = re.sub(r'RoundedCornerShape\((?:10|12|14|16|18)\.dp\)', 'RoundedCornerShape(22.dp)', s)
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt"]:
