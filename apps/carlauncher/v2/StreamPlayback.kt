@@ -12,6 +12,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import kotlinx.coroutines.*
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,21 +26,22 @@ fun newLivePlayer(context: Context, audioOnly: Boolean = false): ExoPlayer {
         .setReadTimeoutMs(15000)
         .setAllowCrossProtocolRedirects(true)
     val buffer=DefaultLoadControl.Builder()
-        .setBufferDurationsMs(10000,30000,750,1800).build()
+        .setBufferDurationsMs(12000,40000,750,2500).build()
     return ExoPlayer.Builder(context.applicationContext)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(http).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)))
         .setLoadControl(buffer)
         .build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(if(audioOnly) C.AUDIO_CONTENT_TYPE_MUSIC else C.AUDIO_CONTENT_TYPE_MOVIE).build(),true)
             setHandleAudioBecomingNoisy(true)
+            if(!audioOnly) trackSelectionParameters=trackSelectionParameters.buildUpon().setMaxVideoSize(1280,720).setMaxVideoBitrate(3500000).build()
         }
 }
 
 private fun isWebUrl(value: String) = value.startsWith("https://",true) || value.startsWith("http://",true)
 
 // Resolve radio playlist containers, not the continuous audio body. Never bypass TLS or DRM.
-suspend fun liveItem(url: String, television: Boolean = false): MediaItem = withContext(Dispatchers.IO) {
+suspend fun liveItem(url: String, television: Boolean = false, forceHls: Boolean = false): MediaItem = withContext(Dispatchers.IO) {
     var target=url
     var hls=false
     val path=runCatching { URL(url).path.lowercase(Locale.ROOT) }.getOrDefault(url.lowercase(Locale.ROOT))
@@ -60,22 +62,21 @@ suspend fun liveItem(url: String, television: Boolean = false): MediaItem = with
             }
         } catch(_:Exception) { } finally { c.disconnect() }
     }
-    if(!hls && television && !path.endsWith(".mp4") && !path.endsWith(".ts")) {
-        runCatching {
-            val c=URL(target).openConnection() as HttpURLConnection
-            c.requestMethod="HEAD"
-            c.connectTimeout=3500
-            c.readTimeout=3500
-            c.setRequestProperty("User-Agent","RaSaSeR-Car/3.7")
-            try {
-                val type=c.contentType.orEmpty().lowercase(Locale.ROOT)
-                hls=type.contains("mpegurl") || c.url.path.endsWith(".m3u8",true)
-            } finally { c.disconnect() }
-        }
-    }
     val builder=MediaItem.Builder().setUri(target)
-    if(hls || runCatching { URL(target).path.endsWith(".m3u8",true) }.getOrDefault(false)) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    if(hls || forceHls || runCatching { URL(target).path.endsWith(".m3u8",true) }.getOrDefault(false)) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
     builder.build()
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+suspend fun prepareTvSource(player: ExoPlayer, channel: TvChannel, forceHls: Boolean) {
+    val item=liveItem(channel.url,true,forceHls)
+    val factory=DefaultHttpDataSource.Factory()
+        .setUserAgent(channel.userAgent.ifBlank { "RaSaSeR-Car/3.9" })
+        .setConnectTimeoutMs(7000).setReadTimeoutMs(12000).setAllowCrossProtocolRedirects(true)
+    if(channel.referrer.isNotBlank()) factory.setDefaultRequestProperties(mapOf("Referer" to channel.referrer))
+    player.setMediaSource(DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)).createMediaSource(item))
+    player.prepare()
+    player.playWhenReady=true
 }
 
 // Small adapter retains existing dashboard controls and saved station behavior.
@@ -85,10 +86,13 @@ class RadioStreamPlayer(context: Context) {
     private var task: Job?=null
     private var source=""
     private var notified=false
+    private var forceHls=false
+    private var stalled: ((Boolean)->Unit)?=null
     private var prepared: ((RadioStreamPlayer)->Unit)?=null
     private var error: ((RadioStreamPlayer,Int,Int)->Boolean)?=null
     private val listener=object:Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
+            stalled?.invoke(state==Player.STATE_BUFFERING)
             if(state==Player.STATE_READY && !notified) {
                 notified=true
                 prepared?.invoke(this@RadioStreamPlayer)
@@ -97,7 +101,8 @@ class RadioStreamPlayer(context: Context) {
         override fun onPlayerError(e:PlaybackException) { error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
     }
     init { engine.addListener(listener) }
-    fun setDataSource(url: String) { source=url }
+    fun setDataSource(url: String, tryHls: Boolean = false) { source=url; forceHls=tryHls }
+    fun setOnBufferingListener(callback:(Boolean)->Unit) { stalled=callback }
     fun setOnPreparedListener(callback:(RadioStreamPlayer)->Unit) { prepared=callback }
     fun setOnErrorListener(callback:(RadioStreamPlayer,Int,Int)->Boolean) { error=callback }
     fun prepareAsync() {
@@ -106,7 +111,7 @@ class RadioStreamPlayer(context: Context) {
         val url=source
         task=scope.launch {
             try {
-                val item=liveItem(url)
+                val item=liveItem(url,forceHls=forceHls)
                 engine.setMediaItem(item)
                 engine.prepare()
             } catch(e:CancellationException) { throw e }
