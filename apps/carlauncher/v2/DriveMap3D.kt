@@ -22,9 +22,11 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.osmdroid.util.GeoPoint
+import kotlin.math.*
 
 // Avoid loading native GL on older/low-memory head units or after an interrupted initialization.
 fun canStartDrive3D(activity: ComponentActivity): Boolean {
@@ -39,6 +41,7 @@ fun canStartDrive3D(activity: ComponentActivity): Boolean {
 private const val DRIVE_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 private const val ROUTE_SOURCE = "rasaser-drive-route"
 private const val DEST_SOURCE = "rasaser-drive-destination"
+private const val VEHICLE_SOURCE = "rasaser-drive-vehicle"
 private const val EMPTY_FEATURES = "{\"type\":\"FeatureCollection\",\"features\":[]}"
 
 private fun routeJson(points: List<GeoPoint>): String {
@@ -54,6 +57,54 @@ private fun destinationJson(point: GeoPoint?): String {
         .put("geometry",JSONObject().put("type","Point").put("coordinates",JSONArray().put(point.longitude).put(point.latitude))).toString()
 }
 
+// The arrow is a geographical polygon, not an overlay in screen pixels.
+// In the pitched camera it is projected onto the map plane with the roads.
+private fun vehicleGroundJson(point: GeoPoint?, heading: Float, zoom: Double, route: List<GeoPoint>): String {
+    if(point==null || !point.latitude.isFinite() || !point.longitude.isFinite()) return EMPTY_FEATURES
+    val latitude=point.latitude.coerceIn(-85.0,85.0)
+    val metresLat=111320.0
+    val metresLon=metresLat*cos(Math.toRadians(latitude)).coerceAtLeast(0.087)
+    val angle=Math.toRadians(heading.takeIf { it.isFinite() }?.toDouble() ?: 0.0)
+    val sinHeading=sin(angle)
+    val cosHeading=cos(angle)
+    // Display-only snap to a nearby, heading-compatible active route segment.
+    // Never change the real GPS location or route calculations.
+    var east=0.0
+    var north=0.0
+    var nearest=12.0*12.0
+    for(i in 0 until (route.size-1)) {
+        val a=route[i]
+        val b=route[i+1]
+        val ax=(a.longitude-point.longitude)*metresLon
+        val ay=(a.latitude-point.latitude)*metresLat
+        val bx=(b.longitude-point.longitude)*metresLon
+        val by=(b.latitude-point.latitude)*metresLat
+        if(min(ax,bx)>12 || max(ax,bx)<-12 || min(ay,by)>12 || max(ay,by)<-12) continue
+        val dx=bx-ax
+        val dy=by-ay
+        val len2=dx*dx+dy*dy
+        if(len2<0.25) continue
+        if((dx*sinHeading+dy*cosHeading)/sqrt(len2)<0.5) continue
+        val t=(-(ax*dx+ay*dy)/len2).coerceIn(0.0,1.0)
+        val x=ax+t*dx
+        val y=ay+t*dy
+        val distance2=x*x+y*y
+        if(distance2<nearest) { nearest=distance2; east=x; north=y }
+    }
+    val scale=2.0.pow(17.0-zoom.coerceIn(3.0,20.0)).coerceIn(0.45,4.0)
+    // Forward, right (metres). The notch makes the heading immediately recognizable.
+    val shape=listOf(10.0 to 0.0,-6.0 to 5.5,-3.0 to 0.0,-6.0 to -5.5,10.0 to 0.0)
+    val ring=JSONArray()
+    for((forward,right) in shape) {
+        val x=east+scale*(forward*sinHeading+right*cosHeading)
+        val y=north+scale*(forward*cosHeading-right*sinHeading)
+        val lon=((point.longitude+x/metresLon+540.0)%360.0)-180.0
+        ring.put(JSONArray().put(lon).put((latitude+y/metresLat).coerceIn(-85.0,85.0)))
+    }
+    return JSONObject().put("type","Feature").put("properties",JSONObject())
+        .put("geometry",JSONObject().put("type","Polygon").put("coordinates",JSONArray().put(ring))).toString()
+}
+
 @Composable
 fun DriveMap3D(
     activity: ComponentActivity,
@@ -65,6 +116,7 @@ fun DriveMap3D(
     heading: Float,
     zoom: Double,
     networkEpoch: Int,
+    showVehicle: Boolean,
     onReady: (Boolean) -> Unit,
     fallback: @Composable () -> Unit
 ) {
@@ -135,6 +187,11 @@ fun DriveMap3D(
                         style.addSource(GeoJsonSource(DEST_SOURCE))
                         style.addLayer(CircleLayer("rasaser-target",DEST_SOURCE).withProperties(circleColor("#E6B04A"),circleRadius(7f),circleStrokeColor("#FFFFFF"),circleStrokeWidth(2f)))
                     }
+                    if(style.getSource(VEHICLE_SOURCE)==null) {
+                        style.addSource(GeoJsonSource(VEHICLE_SOURCE))
+                        style.addLayer(FillLayer("rasaser-vehicle-ground",VEHICLE_SOURCE).withProperties(fillColor("#E6B04A"),fillOutlineColor("#FFFFFF"),fillAntialias(true)))
+                        style.addLayer(LineLayer("rasaser-vehicle-outline",VEHICLE_SOURCE).withProperties(lineColor("#FFFFFF"),lineWidth(1.5f),lineJoin("round")))
+                    }
                     ready=true
                 }
             }
@@ -159,6 +216,13 @@ fun DriveMap3D(
         runCatching {
             style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)?.setGeoJson(routeJson(route))
             style.getSourceAs<GeoJsonSource>(DEST_SOURCE)?.setGeoJson(destinationJson(destination))
+        }
+    }
+    LaunchedEffect(map,ready,location,heading,zoom,route,showVehicle) {
+        if(!ready) return@LaunchedEffect
+        runCatching {
+            map?.style?.getSourceAs<GeoJsonSource>(VEHICLE_SOURCE)
+                ?.setGeoJson(vehicleGroundJson(if(showVehicle) location else null,heading,zoom,route))
         }
     }
     Box(Modifier.fillMaxSize()) {
