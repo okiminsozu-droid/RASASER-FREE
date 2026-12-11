@@ -794,15 +794,26 @@ s = replace(s, "                                drivingMode = true\n            
 s = replace(s, "                        navSel = \"route\"\n                        drivingMode = true\n                        mapView.controller.setZoom(17.0)", "                        navSel = \"route\"\n                        drivingMode = true\n                        drive3D = true\n                        driveZoom = 17.0\n                        mapView.controller.setZoom(17.0)", "route menu re-enable 3D")
 s = replace(s, "                navSel=\"route\"\n                mapView.controller.setZoom(17.0)", "                navSel=\"route\"\n                drive3D=true\n                driveZoom=17.0\n                mapView.controller.setZoom(17.0)", "voice target starts 3D")
 s = replace(s, "            navSel=\"route\"\n            mapView.controller.setZoom(17.0)", "            navSel=\"route\"\n            drive3D=true\n            driveZoom=17.0\n            mapView.controller.setZoom(17.0)", "route starts 3D")
+s = replace(s, "    val player = remember { MediaPlayer() }", "    val player = remember { RadioStreamPlayer(act.applicationContext) }", "radio Media3 engine")
+s = replace(s, "    var drive3D by remember { mutableStateOf(true) }", "    var drive3D by remember { mutableStateOf(canStartDrive3D(act)) }", "head unit compatible default")
+s = replace(s, "    var drive3DReady by remember { mutableStateOf(false) }", "    var drive3DReady by remember { mutableStateOf(false) }\n    var gpsRequestEpoch by remember { mutableIntStateOf(0) }\n    val native3DSupported = remember { canStartDrive3D(act) }", "GPS refresh and graphics capability")
+s = replace(s, "    DisposableEffect(hasLoc) {", "    DisposableEffect(hasLoc, gpsRequestEpoch) {", "restart GPS request on demand")
+s = replace(s, "    LaunchedEffect(radioWanted, radioAttempt) {\n        if (radioWanted) {\n            delay(25000L)\n            if (!playing && radioRetry < 6) { radioRetry++; playStation(stationIndex) }\n            else if (!playing) radioWanted = false\n        }\n    }", "    LaunchedEffect(radioWanted, radioAttempt, playing) {\n        if (radioWanted && !playing) {\n            delay(18000L)\n            if (!playing && radioRetry < 2) { radioRetry++; playStation(stationIndex) }\n            else if (!playing) { radioWanted = false; runCatching { player.reset() }; act.toast(\"Radyo bağlanamadı · Tekrar dene\") }\n        }\n    }", "bounded radio connection attempts")
+s = replace(s, "MapBtn(\"◎\") { drivingMode=true; driveZoom=17.0; mapView.controller.setZoom(17.0); loc?.let { mapView.controller.setCenter(it) } }", "MapBtn(\"◎\") { drivingMode=true; driveZoom=17.0; mapView.controller.setZoom(17.0); gpsRequestEpoch++; hasLoc=locationAllowed(); if(!hasLoc) act.tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else if(loc==null) act.toast(\"GPS konumu aranıyor\"); loc?.let { mapView.controller.setCenter(it) } }", "GPS locate button")
+s = replace(s, "MapBtn(if(drive3DReady) \"3D\" else \"2D\") { drive3D=!drive3D }", "MapBtn(if(drive3DReady) \"3D\" else \"2D\") { if(native3DSupported) drive3D=!drive3D else act.toast(\"Bu cihazda uyumlu 2D sürüş modu kullanılıyor\") }", "guard 3D button")
+s = replace(s, "drive3D = true\n                                driveZoom", "drive3D = native3DSupported\n                                driveZoom", "guard car button")
+s = replace(s, "drive3D = true\n                        driveZoom", "drive3D = native3DSupported\n                        driveZoom", "guard route menu")
+s = replace(s, "drive3D=true\n                driveZoom", "drive3D=native3DSupported\n                driveZoom", "guard voice target")
+s = replace(s, "drive3D=true\n            driveZoom", "drive3D=native3DSupported\n            driveZoom", "guard route result")
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 10
-        versionName = "1.3.6-free-test"''', "version")
+'''versionCode = 11
+        versionName = "1.3.7-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
