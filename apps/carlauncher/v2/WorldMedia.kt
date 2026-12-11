@@ -43,6 +43,19 @@ private fun mediaGet(address: String): String {
     return try { c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } } finally { c.disconnect() }
 }
 
+private fun readDirectoryCache(context: Context?, key: String): String? =
+    runCatching { context?.filesDir?.resolve("directory_$key.json")?.takeIf { it.isFile }?.readText() }.getOrNull()
+
+private fun writeDirectoryCache(context: Context?, key: String, data: String) {
+    if (data.isBlank()) return
+    runCatching {
+        val file = context?.filesDir?.resolve("directory_$key.json") ?: return
+        val tmp = file.resolveSibling(file.name + ".tmp")
+        tmp.writeText(data)
+        if (!tmp.renameTo(file)) { file.writeText(data); tmp.delete() }
+    }
+}
+
 private fun streamUrl(url: String) = url.startsWith("https://", true) || url.startsWith("http://", true)
 
 data class RadioStation(val title: String, val url: String, val stationId: String)
@@ -62,34 +75,43 @@ fun worldCountries(lang: String): List<CountryEntry> {
     }.sortedBy { it.name.lowercase(locale) }
 }
 
-fun fetchWorldRadio(code: String): List<RadioStation> {
+fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean = false): List<RadioStation> {
     val country = code.uppercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } } ?: return emptyList()
-    val servers = listOf("https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://all.api.radio-browser.info")
+    fun parse(response: String): List<RadioStation> {
+        val array = JSONArray(response)
+        val result = mutableListOf<RadioStation>()
+        for (i in 0 until array.length()) {
+            val station = array.optJSONObject(i) ?: continue
+            val url = station.optString("url_resolved").ifBlank { station.optString("url") }
+            val name = station.optString("name").trim()
+            if (streamUrl(url) && name.isNotBlank()) result += RadioStation(name, url, station.optString("stationuuid"))
+        }
+        return result.distinctBy { it.url }
+    }
+    val key = "radio_$country"
+    fun cached() = runCatching { parse(readDirectoryCache(context,key) ?: "[]") }.getOrDefault(emptyList())
+    if(cachedOnly) return cached()
+    val servers = listOf("https://all.api.radio-browser.info", "https://de1.api.radio-browser.info")
     for (server in servers) {
         try {
             val endpoint = if(country == "XX") "stations" else "stations/bycountrycodeexact/$country"
             val response = mediaGet("$server/json/$endpoint?hidebroken=true&order=clickcount&reverse=true&limit=100000")
-            val array = JSONArray(response)
-            val result = mutableListOf<RadioStation>()
-            for (i in 0 until array.length()) {
-                val station = array.getJSONObject(i)
-                val url = station.optString("url_resolved").ifBlank { station.optString("url") }
-                val name = station.optString("name").trim()
-                if (streamUrl(url) && name.isNotBlank()) {
-                    result += RadioStation(name, url, station.optString("stationuuid"))
-                }
+            val result = parse(response)
+            if(result.isNotEmpty()) {
+                writeDirectoryCache(context,key,response)
+                return result
             }
-            if(result.isNotEmpty()) return result.distinctBy { it.url }
-        } catch (_: Exception) { /* try a second public server */ }
+        } catch (_: Exception) { }
     }
-    return emptyList()
+    return cached()
 }
 
-fun loadInternetTV(countryCode: String): List<TvChannel> {
+fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Boolean = false): List<TvChannel> {
     val country = countryCode.lowercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'a'..'z' } } ?: return emptyList()
     // Public link directory: broadcasters control streams and their rights. No channel is packaged or rebroadcast.
     val relative = if(country == "xx") "index.m3u" else "countries/$country.m3u"
-    val playlist = mediaGet("https://iptv-org.github.io/iptv/$relative")
+    val key = "tv_$country"
+    val playlist = if(cachedOnly) readDirectoryCache(context,key).orEmpty() else runCatching { mediaGet("https://iptv-org.github.io/iptv/$relative") }.getOrElse { readDirectoryCache(context,key).orEmpty() }
     val found = mutableListOf<TvChannel>()
     var title = ""
     var category = ""
@@ -107,6 +129,7 @@ fun loadInternetTV(countryCode: String): List<TvChannel> {
             title = ""
         }
     }
+    if(!cachedOnly && found.isNotEmpty()) writeDirectoryCache(context,key,playlist)
     return found.distinctBy { it.url }.sortedBy { it.title.lowercase(Locale.ROOT) }
 }
 
@@ -207,11 +230,11 @@ fun TelevisionWindow(
     LaunchedEffect(autoRetry) { if(autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(2000L * autoRetry); retry++ } }
     LaunchedEffect(selectedCountry, reload) {
         chosen = null
-        channels = emptyList()
+        channels = withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,true) }
         player.stop()
         loading = true
         error = ""
-        channels = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry) } }
+        channels = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context) } }
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(channels.isEmpty() && error.isEmpty()) error = "Kanal bulunamadı · Yenile"
         loading = false
