@@ -25,6 +25,16 @@ import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.osmdroid.util.GeoPoint
 
+// Avoid loading native GL on older/low-memory head units or after an interrupted initialization.
+fun canStartDrive3D(activity: ComponentActivity): Boolean {
+    val manager=activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val prefs=activity.getSharedPreferences("drive3d_health", android.content.Context.MODE_PRIVATE)
+    val gl=manager.deviceConfigurationInfo.reqGlEsVersion
+    val abi=android.os.Build.SUPPORTED_ABIS.any { it=="arm64-v8a" || it=="x86_64" }
+    val info=android.app.ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+    return gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
+}
+
 private const val DRIVE_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 private const val ROUTE_SOURCE = "rasaser-drive-route"
 private const val DEST_SOURCE = "rasaser-drive-destination"
@@ -62,19 +72,22 @@ fun DriveMap3D(
         fallback()
         return
     }
+    val health=remember(activity) { activity.getSharedPreferences("drive3d_health",android.content.Context.MODE_PRIVATE) }
     val view=remember(activity) {
+        health.edit().putBoolean("initializing",true).commit()
         runCatching {
             MapLibre.getInstance(activity.applicationContext)
             MapView(activity, MapLibreMapOptions.createFromAttributes(activity).textureMode(true)).apply { onCreate(null) }
         }.getOrNull()
     }
     if(view==null) {
-        LaunchedEffect(Unit) { onReady(false) }
+        LaunchedEffect(Unit) { onReady(false); health.edit().putBoolean("initializing",false).apply() }
         fallback()
         return
     }
     var map by remember(view) { mutableStateOf<MapLibreMap?>(null) }
     var ready by remember(view) { mutableStateOf(false) }
+    var failed by remember(view) { mutableStateOf(false) }
     val reportReady by rememberUpdatedState(onReady)
     DisposableEffect(view) {
         var disposed=false
@@ -125,7 +138,8 @@ fun DriveMap3D(
             }
         }
     }
-    LaunchedEffect(ready) { reportReady(ready) }
+    LaunchedEffect(ready) { reportReady(ready); if(ready) { delay(3500); health.edit().putBoolean("initializing",false).apply() } }
+    LaunchedEffect(view) { delay(18000); if(!ready) { failed=true; health.edit().putBoolean("initializing",false).apply(); reportReady(false) } }
     LaunchedEffect(map,ready,location,heading,zoom) {
         val engine=map ?: return@LaunchedEffect
         if(!ready) return@LaunchedEffect
@@ -145,7 +159,7 @@ fun DriveMap3D(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        if(!ready) fallback()
-        AndroidView(factory={view},modifier=Modifier.fillMaxSize().alpha(if(ready)1f else 0f))
+        fallback()
+        if(!failed) AndroidView(factory={view},modifier=Modifier.fillMaxSize().alpha(if(ready)1f else 0f))
     }
 }
