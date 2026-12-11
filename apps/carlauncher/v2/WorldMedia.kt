@@ -47,6 +47,7 @@ private fun mediaGet(address: String): String {
 private fun readDirectoryCache(context: Context?, key: String): String? =
     runCatching { context?.filesDir?.resolve("directory_$key.json")?.takeIf { it.isFile }?.readText() }.getOrNull()
 
+@Synchronized
 private fun writeDirectoryCache(context: Context?, key: String, data: String) {
     if (data.isBlank()) return
     runCatching {
@@ -60,25 +61,27 @@ private fun writeDirectoryCache(context: Context?, key: String, data: String) {
 private fun streamUrl(url: String) = url.startsWith("https://", true) || url.startsWith("http://", true)
 
 data class RadioStation(val title: String, val url: String, val stationId: String, val tags: String = "", val countryCode: String = "")
-data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "")
+data class TvChannel(val title: String, val url: String, val category: String = "", val id: String = "", val countryCode: String = "")
 data class CountryEntry(val iso: String, val name: String, val flag: String)
 
 val mediaGroupNames = listOf("Tümü","Haber","Müzik","Çocuk","Belgesel","Spor","Film / Dizi","Dini","Eğlence","Diğer")
+private val mediaPatterns = linkedMapOf(
+    "Haber" to listOf("news","haber","actualités","nachrichten","noticias","talk","current affairs","أخبار","新闻","ニュース"),
+    "Müzik" to listOf("music","müzik","muzik","pop","rock","jazz","classical","dance","hip hop","hip-hop","oldies","hits","country music","electronic","folk","arabesk","türkçe","radio music","musica","musik","音楽","音乐","موسيقى"),
+    "Çocuk" to listOf("kids","children","child","çocuk","cocuk","cartoon","animation","infantil","kinder","أطفال","儿童","キッズ"),
+    "Belgesel" to listOf("documentary","documentaries","belgesel","science","history","nature","dokumentation","documental","وثائقي","纪录片"),
+    "Spor" to listOf("sport","sports","spor","football","soccer","basketball","deportes","رياضة"),
+    "Film / Dizi" to listOf("movies","movie","film","cinema","series","drama","dizi"),
+    "Dini" to listOf("religious","religion","islam","quran","kur'an","kuran","christian","gospel","dini"),
+    "Eğlence" to listOf("entertainment","eğlence","comedy","variety","lifestyle","culture","general")
+).mapValues { (_, terms) ->
+    Regex("(?<![\\p{L}\\p{N}])(?:" + terms.joinToString("|") { Regex.escape(it) } + ")(?![\\p{L}\\p{N}])")
+}
+
 fun mediaGroups(title: String, metadata: String): Set<String> {
-    val words = (metadata + " " + title).lowercase(Locale.ROOT)
-    val found = linkedSetOf<String>()
-    fun matches(vararg terms: String) = terms.any { term ->
-        Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(term) + "(?![\\p{L}\\p{N}])").containsMatchIn(words)
-    }
-    if(matches("news","haber","actualités","nachrichten","noticias","talk","current affairs","أخبار","新闻","ニュース")) found += "Haber"
-    if(matches("music","müzik","muzik","pop","rock","jazz","classical","dance","hip hop","hip-hop","oldies","hits","country music","electronic","folk","arabesk","türkçe","radio music","musica","musik","音楽","音乐","موسيقى")) found += "Müzik"
-    if(matches("kids","children","child","çocuk","cocuk","cartoon","animation","infantil","kinder","أطفال","儿童","キッズ")) found += "Çocuk"
-    if(matches("documentary","documentaries","belgesel","science","history","nature","dokumentation","documental","وثائقي","纪录片")) found += "Belgesel"
-    if(matches("sport","sports","spor","football","soccer","basketball","deportes","رياضة")) found += "Spor"
-    if(matches("movies","movie","film","cinema","series","drama","dizi")) found += "Film / Dizi"
-    if(matches("religious","religion","islam","quran","kur'an","kuran","christian","gospel","dini")) found += "Dini"
-    if(matches("entertainment","eğlence","comedy","variety","lifestyle","culture","general")) found += "Eğlence"
-    return if(found.isEmpty()) setOf("Diğer") else found
+    val words=(metadata+" "+title).lowercase(Locale.ROOT)
+    val result=mediaPatterns.filterValues { it.containsMatchIn(words) }.keys
+    return if(result.isEmpty()) setOf("Diğer") else result
 }
 
 @Composable
@@ -104,9 +107,10 @@ fun rememberMediaNetworkEpoch(): Int {
         val callback=object: android.net.ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
                 handler.post {
-                    if(!disposed && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) && last!=network) {
-                        last=network
-                        epoch++
+                    if(!disposed) {
+                        if(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                            if(last!=network) { last=network; epoch++ }
+                        } else if(last==network) last=null
                     }
                 }
             }
@@ -141,13 +145,13 @@ private fun readTvFavorites(context: Context): List<TvChannel> {
         val a = JSONArray(raw ?: "[]")
         List(a.length()) { i ->
             val x = a.getJSONObject(i)
-            TvChannel(x.getString("title"),x.getString("url"),x.optString("category"),x.optString("id"))
+            TvChannel(x.getString("title"),x.getString("url"),x.optString("category"),x.optString("id"),x.optString("country"))
         }.filter { streamUrl(it.url) }.distinctBy { it.url }
     }.getOrDefault(emptyList())
 }
 private fun saveTvFavorites(context: Context, channels: List<TvChannel>) {
     val a = JSONArray()
-    channels.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("category",it.category).put("id",it.id)) }
+    channels.distinctBy { it.url }.forEach { a.put(JSONObject().put("title",it.title).put("url",it.url).put("category",it.category).put("id",it.id).put("country",it.countryCode)) }
     context.getSharedPreferences("media_favorites_v33", Context.MODE_PRIVATE).edit().putString("tv",a.toString()).apply()
 }
 
@@ -205,26 +209,60 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
     // Public link directory: broadcasters control streams and their rights. No channel is packaged or rebroadcast.
     val relative = if(country == "xx") "index.category.m3u" else "countries/$country.m3u"
     val key = "tv_$country"
-    val playlist = if(cachedOnly) readDirectoryCache(context,key).orEmpty() else runCatching { mediaGet("https://iptv-org.github.io/iptv/$relative") }.getOrElse { readDirectoryCache(context,key).orEmpty() }
-    val found = mutableListOf<TvChannel>()
-    var title = ""
-    var category = ""
-    var id = ""
-    fun attribute(line: String, key: String): String =
-        line.substringAfter(key + "=\"", "").substringBefore('"')
-    for (line in playlist.lineSequence()) {
-        val value = line.trim()
-        if (value.startsWith("#EXTINF:", true)) {
-            title = value.substringAfterLast(',').trim()
-            category = attribute(value, "group-title")
-            id = attribute(value, "tvg-id")
-        } else if (streamUrl(value)) {
-            if (title.isNotEmpty()) found += TvChannel(title, value, category, id)
-            title = ""
+    // Use the channel directory's country and categories to enrich the playlist.
+    val metadataKey="tv_channel_metadata"
+    val metadataRaw=if(country=="xx" && !cachedOnly) {
+        runCatching { mediaGet("https://iptv-org.github.io/api/channels.json") }.getOrNull()?.let { raw ->
+            if(runCatching { JSONArray(raw).length()>0 }.getOrDefault(false)) { writeDirectoryCache(context,metadataKey,raw); raw } else null
+        } ?: readDirectoryCache(context,metadataKey).orEmpty()
+    } else readDirectoryCache(context,metadataKey).orEmpty()
+    val metadata=runCatching {
+        val array=JSONArray(metadataRaw)
+        buildMap<String,Pair<String,String>> {
+            for(i in 0 until array.length()) {
+                val x=array.optJSONObject(i) ?: continue
+                val id=x.optString("id")
+                val cats=x.optJSONArray("categories")
+                val labels=if(cats==null) "" else (0 until cats.length()).joinToString(",") { cats.optString(it) }
+                if(id.isNotBlank()) put(id, x.optString("country") to labels)
+            }
         }
+    }.getOrDefault(emptyMap())
+    fun parse(playlist: String): List<TvChannel> {
+        val found=linkedMapOf<String,TvChannel>()
+        var title=""
+        var category=""
+        var id=""
+        fun attribute(line: String, key: String): String =
+            line.substringAfter(key + "=\"", "").substringBefore('"')
+        for(line in playlist.lineSequence()) {
+            val value=line.trim()
+            if(value.startsWith("#EXTINF:",true)) {
+                title=value.substringAfterLast(',').trim()
+                category=attribute(value,"group-title")
+                id=attribute(value,"tvg-id")
+            } else if(streamUrl(value)) {
+                if(title.isNotEmpty()) {
+                    val meta=metadata[id]
+                    val previous=found[value]
+                    val categories=listOf(previous?.category.orEmpty(),category,meta?.second.orEmpty()).filter { it.isNotBlank() }.distinct().joinToString(",")
+                    found[value]=TvChannel(title,value,categories,id,meta?.first.orEmpty())
+                }
+                title=""
+            }
+        }
+        return found.values.sortedBy { it.title.lowercase(Locale.ROOT) }
     }
-    if(!cachedOnly && found.isNotEmpty()) writeDirectoryCache(context,key,playlist)
-    return found.distinctBy { it.url }.sortedBy { it.title.lowercase(Locale.ROOT) }
+    if(country!="xx") {
+        val world=parse(readDirectoryCache(context,"tv_xx").orEmpty()).filter { it.countryCode.equals(country,true) }
+        if(world.isNotEmpty()) return world
+    }
+    val cached=readDirectoryCache(context,key).orEmpty()
+    if(cachedOnly) return parse(cached)
+    val fresh=runCatching { mediaGet("https://iptv-org.github.io/iptv/$relative") }.getOrNull()
+    val result=parse(fresh.orEmpty())
+    if(result.isNotEmpty() && fresh!=null) { writeDirectoryCache(context,key,fresh); return result }
+    return parse(cached)
 }
 
 @Composable
