@@ -60,6 +60,7 @@ class CameraVoice(private val context: Context) {
             "tr" -> Locale("tr", "TR")
             "de" -> Locale.GERMAN
             "es" -> Locale("es", "ES")
+            "ar" -> Locale.forLanguageTag("ar")
             "ja" -> Locale.JAPANESE
             else -> Locale.ENGLISH
         }

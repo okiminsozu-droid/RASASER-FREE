@@ -25,7 +25,7 @@ private val translations: Map<String, Map<String, String>> = mapOf(
         "save" to "Kaydet", "remove" to "Kısayolu kaldır", "uninstall" to "Uygulamayı kaldır",
         "cancel" to "İptal", "widgetChoose" to "Widget seçin", "noWidget" to "Widget bulunamadı",
         "driving" to "Sürüş Modu", "gpsMissing" to "GPS bekleniyor",
-        "radarDistance" to "500 metre ileride hız kamerası", "country" to "Ülkeler",
+        "radarDistance" to "Yakında hız kamerası", "country" to "Ülkeler",
         "addShortcut" to "+ Uygulama", "chooseApp" to "Uygulama seç"
     ),
     "en" to mapOf(
@@ -48,7 +48,7 @@ private val translations: Map<String, Map<String, String>> = mapOf(
         "save" to "Save", "remove" to "Remove shortcut", "uninstall" to "Uninstall app",
         "cancel" to "Cancel", "widgetChoose" to "Choose a widget", "noWidget" to "No widgets found",
         "driving" to "Driving Mode", "gpsMissing" to "Waiting for GPS",
-        "radarDistance" to "Speed camera in 500 metres", "country" to "Countries",
+        "radarDistance" to "Nearby speed camera", "country" to "Countries",
         "addShortcut" to "+ App", "chooseApp" to "Choose app"
     ),
     "de" to mapOf(
@@ -71,7 +71,7 @@ private val translations: Map<String, Map<String, String>> = mapOf(
         "save" to "Speichern", "remove" to "Verknüpfung entfernen", "uninstall" to "App deinstallieren",
         "cancel" to "Abbrechen", "widgetChoose" to "Widget auswählen", "noWidget" to "Keine Widgets",
         "driving" to "Fahrmodus", "gpsMissing" to "Warte auf GPS",
-        "radarDistance" to "Blitzer in 500 Metern", "country" to "Länder",
+        "radarDistance" to "Blitzer in der Nähe", "country" to "Länder",
         "addShortcut" to "+ App", "chooseApp" to "App auswählen"
     ),
     "es" to mapOf(
@@ -94,8 +94,11 @@ private val translations: Map<String, Map<String, String>> = mapOf(
         "save" to "Guardar", "remove" to "Quitar acceso directo", "uninstall" to "Desinstalar aplicación",
         "cancel" to "Cancelar", "widgetChoose" to "Elegir widget", "noWidget" to "Sin widgets",
         "driving" to "Modo conducción", "gpsMissing" to "Esperando GPS",
-        "radarDistance" to "Radar a 500 metros", "country" to "Países",
+        "radarDistance" to "Radar cercano", "country" to "Países",
         "addShortcut" to "+ Aplicación", "chooseApp" to "Elegir aplicación"
+    ),
+    "ar" to mapOf(
+        "home" to "الرئيسية", "route" to "الخريطة والمسار", "music" to "الموسيقى", "phone" to "الهاتف", "apps" to "التطبيقات", "settings" to "الإعدادات", "search" to "إلى أين؟", "shortcuts" to "الاختصارات", "maps" to "الخرائط", "addapp" to "إضافة تطبيق", "radar" to "كاميرات السرعة", "inactive" to "بانتظار البيانات", "source" to "© OpenStreetMap", "gpsspeed" to "سرعة GPS", "navi" to "الملاحة", "radio" to "راديو الإنترنت", "video" to "الفيديو", "tv" to "البث المباشر", "files" to "الملفات", "camera" to "الكاميرا", "rec" to "التسجيل", "cast" to "عرض الشاشة", "bt" to "بلوتوث", "car" to "معلومات السيارة", "obd" to "OBD", "themes" to "السمات", "widget" to "الأدوات", "close" to "إغلاق", "notfound" to "العنوان غير موجود", "soon" to "قريباً", "error" to "خطأ في الاتصال", "me" to "موقعي", "playstore" to "Play Store", "selectChannel" to "اختر قناة", "tvUnavailable" to "القنوات غير متاحة", "streamError" to "تعذر تشغيل البث", "tvParked" to "التلفاز متاح عند التوقف فقط", "noStations" to "لا توجد محطات", "loading" to "جار التحميل", "save" to "حفظ", "remove" to "إزالة الاختصار", "uninstall" to "إلغاء تثبيت التطبيق", "cancel" to "إلغاء", "widgetChoose" to "اختر أداة", "noWidget" to "لا توجد أدوات", "driving" to "وضع القيادة", "gpsMissing" to "بانتظار GPS", "radarDistance" to "كاميرا سرعة قريبة", "country" to "البلدان", "addShortcut" to "+ تطبيق", "chooseApp" to "اختر تطبيقاً"
     ),
     "ja" to mapOf(
         "home" to "ホーム", "route" to "地図とルート", "music" to "音楽",
@@ -117,7 +120,7 @@ private val translations: Map<String, Map<String, String>> = mapOf(
         "save" to "保存", "remove" to "ショートカットを削除", "uninstall" to "アプリをアンインストール",
         "cancel" to "キャンセル", "widgetChoose" to "ウィジェットを選択", "noWidget" to "ウィジェットなし",
         "driving" to "運転モード", "gpsMissing" to "GPS待機中",
-        "radarDistance" to "500m先に速度カメラ", "country" to "国",
+        "radarDistance" to "付近に速度カメラ", "country" to "国",
         "addShortcut" to "+ アプリ", "chooseApp" to "アプリを選択"
     )
 )
@@ -142,6 +145,7 @@ fun weatherText(code: Int, lang: String): String {
         "en" to listOf("Clear", "Partly Cloudy", "Overcast", "Fog", "Rain", "Snow", "Storm", "Unknown"),
         "de" to listOf("Klar", "Teilweise bewölkt", "Bedeckt", "Nebel", "Regen", "Schnee", "Gewitter", "Unbekannt"),
         "es" to listOf("Despejado", "Parcialmente nublado", "Cubierto", "Niebla", "Lluvia", "Nieve", "Tormenta", "Desconocido"),
+        "ar" to listOf("صحو", "غائم جزئياً", "غائم", "ضباب", "مطر", "ثلج", "عاصفة", "غير معروف"),
         "ja" to listOf("晴れ", "晴れ時々曇り", "曇り", "霧", "雨", "雪", "嵐", "不明")
     )
     return (words[lang] ?: words.getValue("en"))[kind]
