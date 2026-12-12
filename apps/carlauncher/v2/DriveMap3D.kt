@@ -29,14 +29,14 @@ import org.osmdroid.util.GeoPoint
 import kotlin.math.*
 
 // Avoid loading native GL on older/low-memory head units or after an interrupted initialization.
-fun canStartDrive3D(activity: ComponentActivity): Boolean {
+fun canStartDrive3D(activity: ComponentActivity): Boolean = runCatching {
     val manager=activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
     val prefs=activity.getSharedPreferences("drive3d_health", android.content.Context.MODE_PRIVATE)
     val gl=manager.deviceConfigurationInfo.reqGlEsVersion
     val abi=android.os.Process.is64Bit() && android.os.Build.SUPPORTED_ABIS.any { it=="arm64-v8a" || it=="x86_64" }
     val info=android.app.ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
-    return !StartupHealth.conservative(activity) && gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
-}
+    !StartupHealth.conservative(activity) && gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
+}.getOrDefault(false)
 
 private const val DRIVE_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 private const val ROUTE_SOURCE = "rasaser-drive-route"
@@ -145,16 +145,18 @@ fun DriveMap3D(
     DisposableEffect(view) {
         var disposed=false
         val observer=LifecycleEventObserver { _,event ->
-            when(event) {
-                Lifecycle.Event.ON_START -> view.onStart()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_STOP -> view.onStop()
-                else -> Unit
-            }
+            runCatching {
+                when(event) {
+                    Lifecycle.Event.ON_START -> view.onStart()
+                    Lifecycle.Event.ON_RESUME -> view.onResume()
+                    Lifecycle.Event.ON_PAUSE -> view.onPause()
+                    Lifecycle.Event.ON_STOP -> view.onStop()
+                    else -> Unit
+                }
+            }.onFailure { failed=true; ready=false; reportReady(false) }
         }
         activity.lifecycle.addObserver(observer)
-        view.getMapAsync { result ->
+        runCatching { view.getMapAsync { result ->
             if(!disposed) {
                 result.uiSettings.isTiltGesturesEnabled=false
                 result.uiSettings.isRotateGesturesEnabled=false
@@ -162,7 +164,7 @@ fun DriveMap3D(
                 result.uiSettings.isZoomGesturesEnabled=false
                 map=result
             }
-        }
+        } }.onFailure { failed=true; ready=false; reportReady(false) }
         onDispose {
             disposed=true
             activity.lifecycle.removeObserver(observer)

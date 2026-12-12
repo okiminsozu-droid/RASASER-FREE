@@ -63,7 +63,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-FREE-V31-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-FREE-V41-TEST-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

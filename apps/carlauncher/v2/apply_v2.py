@@ -844,6 +844,18 @@ s = replace(s, "Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).backgrou
 s = replace(s, "Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(tint)", "Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(tint.copy(alpha=.85f),tint,Color(0xFF15120D))))", "shortcut icon depth")
 s = replace(s, "Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(8.dp))", "Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(8.dp)).dashboardDepth(accent,8f,lang==code)", "flag buttons raised")
 s = replace(s, "Text(\"RaSaSeR\", color = accent, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic)", "Text(\"RaSaSeR\", color = accent, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, modifier=Modifier.pointerInput(Unit) { detectTapGestures(onLongPress={ StartupHealth.report(act) }) })", "local diagnostics from logo")
+
+# V4.1: keep original archive, preferences, navigation and handlers untouched.
+# The dashboard is always embossed; native GL starts only by explicit map action.
+s = replace(s, "    LaunchedEffect(dashboardStarted) { if(dashboardStarted && native3DSupported) drive3D=true }", "    // Native 3D is opt-in after the stable 2D dashboard appears.", "avoid automatic native GL startup")
+s = replace(s, "val resume = radioFirstLoad && savedUrl != null", "val resume = radioFirstLoad && savedUrl != null && !conservativeStartup", "avoid saved stream auto-start in recovery")
+s = replace(s, "    LaunchedEffect(Unit) { delay(1800L); dashboardStarted=true; delay(18000L); StartupHealth.stable(act) }", "    LaunchedEffect(Unit) { delay(2500L); dashboardStarted=true; delay(18000L); StartupHealth.stable(act) }", "allow first frame before media startup")
+s = replace(s, "        if(dashboardStarted) engine = runCatching", "        if(dashboardStarted && !StartupHealth.recovery) engine = runCatching", "skip greeting only after interrupted startup")
+# Every circular transport control retains its original click handler and size.
+s = s.replace(".clip(CircleShape)", ".clip(CircleShape).dashboardDepth(accent,50f)")
+# Preserve category colors and make radio list tiles embossed.
+s = s.replace(".background(mediaRowColor(station.title,station.tags),RoundedCornerShape(22.dp))", ".clip(RoundedCornerShape(22.dp)).dashboardDepth(mediaRowColor(station.title,station.tags),22f)")
+
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt"]:
@@ -851,8 +863,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 14
-        versionName = "1.4.0-free-test"''', "version")
+'''versionCode = 15
+        versionName = "1.4.1-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

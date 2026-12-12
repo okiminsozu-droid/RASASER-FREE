@@ -102,8 +102,8 @@ fun mediaRowColor(title: String, metadata: String): Color {
 
 @Composable
 fun MediaAction(label:String, accent:Color, selected:Boolean=false, onClick:()->Unit) {
-    Surface(color=if(selected) accent else Color(0xFF302B23),shape=RoundedCornerShape(16.dp),modifier=Modifier.dashboardDepth(accent,16f,selected).clickable(onClick=onClick)) {
-        Text(label,color=if(selected)Color.Black else Color.White,fontSize=11.sp,maxLines=1,modifier=Modifier.padding(horizontal=8.dp,vertical=7.dp))
+    Surface(color=Color.Transparent,shape=RoundedCornerShape(16.dp),modifier=Modifier.dashboardDepth(accent,16f,selected).clickable(onClick=onClick)) {
+        Text(label,color=if(selected)accent else Color.White,fontSize=11.sp,maxLines=1,modifier=Modifier.padding(horizontal=8.dp,vertical=7.dp))
     }
 }
 
@@ -328,7 +328,7 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
     Text(
         text = "${current?.flag ?: "🌍"} ${current?.name ?: selected}  ▾",
         color = accent, fontSize = 12.sp, maxLines = 1,
-        modifier = Modifier.clickable { search = ""; expanded = true }.padding(vertical = 3.dp)
+        modifier = Modifier.dashboardDepth(accent,12f).clickable { search = ""; expanded = true }.padding(horizontal=5.dp,vertical = 5.dp)
     )
     if (expanded) {
         val filtered = remember(countries, search) {
