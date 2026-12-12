@@ -390,7 +390,7 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
 @Composable
 fun TelevisionWindow(
     country: String, lang: String, speedKmh: Int, parkedVerified: Boolean, accent: Color,
-    modifier: Modifier = Modifier, directoryRevision: Int = 0, onClose: () -> Unit
+    modifier: Modifier = Modifier, directoryRevision: Int = 0, voiceQuery: String = "", voiceRevision: Int = 0, onClose: () -> Unit
 ) {
     val context = LocalContext.current
     var selectedCountry by remember { mutableStateOf(country) }
@@ -455,11 +455,21 @@ fun TelevisionWindow(
         if(channels.isEmpty() && error.isEmpty()) error = "Kanal bulunamadı · Yenile"
         loading = false
     }
+    var consumedVoice by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(voiceRevision, voiceQuery, channels, parkedVerified) {
+        if(voiceQuery.isNotBlank() && consumedVoice!=voiceRevision) {
+            channelSearch=voiceQuery; onlyFavorites=false; onlyNew=false; tvGroup="Tümü"
+            val exact=channels.firstOrNull { CarVoiceCommands.norm(it.title)==CarVoiceCommands.norm(voiceQuery) }
+            if(exact!=null && parkedVerified) { consumedVoice=voiceRevision; chosen=exact; autoRetry=0; attempt=0; retry++ }
+        }
+    }
+    LaunchedEffect(parkedVerified) { if(!parkedVerified) { chosen=null; runCatching { player.stop() }; buffering=false } }
     LaunchedEffect(channels) {
         val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
         if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
     }
-    LaunchedEffect(chosen, retry, tvOnline) {
+    LaunchedEffect(chosen, retry, tvOnline, parkedVerified) {
+        if(!parkedVerified) { runCatching { player.stop() }; return@LaunchedEffect }
         if(!tvOnline) { if(chosen!=null) error="Offline"; return@LaunchedEffect }
         if (chosen != null) error = ""
         if (chosen == null) {
@@ -542,7 +552,7 @@ fun TelevisionWindow(
                                 Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(mediaRowColor(ch.title,ch.category),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
                                 Text((if(ch.mediaKey() in freshKeys) "✦ " else "")+ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; retry++ }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { if(parkedVerified) { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; retry++ } else error=uiText(lang,"tvParked") }.padding(8.dp))
                                 Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
                                 }
                             }
