@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,16 @@ fun ProSpeedGauge(speed:Int,valid:Boolean,accent:Color,modifier:Modifier=Modifie
             drawCircle(Brush.verticalGradient(listOf(Color(0xFFD4E0E9),Color(0xFF485766),Color(0xFF151D27)),center.y-r,center.y+r),radius=r*1.05f,center=center,style=Stroke(3.dp.toPx()))
             drawArc(Color(0xFF34465A),135f,270f,false,top,bounds,style=Stroke(stroke,cap=StrokeCap.Round))
             if(valid) drawArc(accent,135f,270f*(speed.coerceIn(0,180)/180f),false,top,bounds,style=Stroke(stroke,cap=StrokeCap.Round))
+            val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color=android.graphics.Color.rgb(190,207,221); textAlign=android.graphics.Paint.Align.CENTER
+                textSize=r*.115f; typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL)
+            }
+            for(i in 0..9) {
+                val rad=Math.toRadians(135.0+i*30.0)
+                val x=center.x+cos(rad).toFloat()*r*.66f
+                val y=center.y+sin(rad).toFloat()*r*.66f-(paint.ascent()+paint.descent())/2
+                drawContext.canvas.nativeCanvas.drawText((i*20).toString(),x,y,paint)
+            }
             for(i in 0..36) {
                 val rad=Math.toRadians((135+i*7.5))
                 val inner=if(i%4==0) r*.76f else r*.84f

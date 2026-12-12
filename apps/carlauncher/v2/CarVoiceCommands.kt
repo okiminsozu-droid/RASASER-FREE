@@ -44,7 +44,10 @@ object CarVoiceCommands {
         languages.entries.firstOrNull { q==norm(it.key)||q==norm("dil "+it.key) }?.let { return CarCommand("language",it.value) }
         val commands=mapOf("music" to listOf("müzik","müzik aç","music","open music"),"apps" to listOf("uygulamalar","uygulamaları aç","apps"),"add" to listOf("uygulama ekle","kısayol ekle","add app"),"widget" to listOf("widget","widget aç"),"bluetooth" to listOf("bluetooth","bluetooth aç"),"phone" to listOf("telefon","telefon aç","phone"),"youtube" to listOf("youtube","youtube aç"),"spotify" to listOf("spotify","spotify aç"),"chrome" to listOf("chrome","chrome aç"),"store" to listOf("play store","play store aç"),"files" to listOf("dosyalar","dosyaları aç","files"),"camera" to listOf("kamera","kamera aç","camera"),"rec" to listOf("ses kayıt","ses kaydı","recorder"),"settings" to listOf("ayarlar","ayarları aç","settings"),"home" to listOf("ana ekran","ana ekrana dön","home"),"weather" to listOf("hava durumu","weather"),"speed" to listOf("hızım","hız","speed"),"radar" to listOf("radar","radar bilgisi"),"close" to listOf("launcher kapat","uygulamayı kapat","close launcher"))
         commands.entries.firstOrNull { (_,v)->v.any { norm(it)==q } }?.let { return CarCommand(it.key) }
-        if(has("rota","navigasyon ","navigate to","go to"," götür"," git")) return CarCommand("route",raw)
+        if(has("rota","navigasyon ","navigate to","go to"," götür"," git")) {
+            val target=q.removePrefix("navigate to ").removePrefix("go to ").removePrefix("navigasyon ").removePrefix("rota ").removeSuffix(" rota olustur").removeSuffix(" gotur").removeSuffix(" git").trim()
+            return CarCommand("route",target)
+        }
         return CarCommand("unknown",q.removeSuffix(" ac").removePrefix("open ").trim())
     }
     fun help(lang:String):String=if(lang=="tr") "Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • TV TRT 1 • Google Maps • Uşak'a git • 3D harita • GPS • Müzik aç • Uygulamalar • Bluetooth • Telefon • YouTube • Spotify • Hava durumu • Radar • Mavi tema • Klasik tema • Ana ekran • Ayarlar" else "Open radio • radio BBC • next station • open TV • Google Maps • navigate to London • 3D • GPS • music • apps • Bluetooth • phone • YouTube • Spotify • weather • speed • blue theme • classic layout • home • settings"

@@ -96,7 +96,7 @@ fun mediaRowColor(title: String, metadata: String): Color {
         "Spor" -> Color(0xFF334C33)
         "Film / Dizi" -> Color(0xFF44364D)
         "Dini" -> Color(0xFF35483B)
-        else -> Color(0xFF302B23)
+        else -> Color(0xFF24303D)
     }
 }
 
@@ -131,7 +131,7 @@ fun mediaGroups(title: String, metadata: String): Set<String> {
 fun MediaGroupBar(selected: String, accent: Color, onSelect: (String) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         items(mediaGroupNames) { name ->
-            Surface(color=if(name==selected) accent else Color(0xFF28241E),shape=RoundedCornerShape(18.dp),modifier=Modifier.clickable { onSelect(name) }) {
+            Surface(color=if(name==selected) accent else Color(0xFF202D3B),shape=RoundedCornerShape(18.dp),modifier=Modifier.clickable { onSelect(name) }) {
                 Text(name,color=if(name==selected) Color.Black else Color.White,fontSize=12.sp,modifier=Modifier.padding(horizontal=12.dp,vertical=7.dp))
             }
         }
@@ -347,7 +347,7 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.64f).fillMaxHeight(0.82f),
-                color = Color(0xFF15110B),
+                color = Color(0xFF111B27),
                 border = BorderStroke(1.dp, accent),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -499,7 +499,7 @@ fun TelevisionWindow(
 
     Surface(
             modifier = modifier.fillMaxWidth(if(fullScreen) 1f else 0.94f).fillMaxHeight(if(fullScreen) 1f else 0.88f),
-            color = Color(0xFF15110B),
+            color = Color(0xFF111B27),
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(2.dp, accent)
         ) {

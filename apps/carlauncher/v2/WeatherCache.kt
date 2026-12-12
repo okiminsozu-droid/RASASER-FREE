@@ -66,6 +66,19 @@ object WeatherCache {
         lastCached=true
         throw IOException("No valid cached weather for this location")
     }
+    data class Observation(val temperature:Double,val code:Int,val cached:Boolean)
+    fun observation(lat:Double,lon:Double,online:Boolean):Observation?=runCatching {
+        val ctx=context ?: return null
+        val file=AtomicFile(File(ctx.filesDir,"weather_last_valid_v44.json"))
+        val record=JSONObject(String(file.readFully(),Charsets.UTF_8))
+        val age=System.currentTimeMillis()-record.optLong("at")
+        if(age !in 0L..86400000L || abs(lat-record.optDouble("lat"))>.10 || abs(lon-record.optDouble("lon"))>.10) return null
+        val body=JSONObject(record.getString("body"))
+        val current=body.optJSONObject("current_weather") ?: body.optJSONObject("current") ?: return null
+        val temp=current.optDouble("temperature",current.optDouble("temperature_2m"))
+        if(!temp.isFinite()) return null
+        Observation(temp,current.optInt("weathercode",current.optInt("weather_code",-1)),!online || age>1800000L || lastCached)
+    }.getOrNull()
     fun badge(lang:String,online:Boolean):String {
         if(!lastCached && online && lastAt>0L && System.currentTimeMillis()-lastAt in 0L..1800000L) return ""
         val label=when(lang) { "tr"->"Kayıtlı"; "de"->"Gespeichert"; "es"->"Guardado"; "ar"->"محفوظ"; "ja"->"保存済み"; else->"Cached" }
