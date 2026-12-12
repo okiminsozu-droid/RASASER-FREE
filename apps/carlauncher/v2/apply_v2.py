@@ -1090,6 +1090,18 @@ s = replace(s, "ProDockItem(\"TV\",t(\"tv\"),accent,Modifier.weight(1f)) { tvOpe
 s = replace(s, "ProDockItem(\"♫\",t(\"music\"),accent,Modifier.weight(1f)) { musicOpen=true }", "ProDockItem(\"♫\",t(\"radio\"),accent,Modifier.weight(1f)) { openRadioDirectory() }", "dedicated online radio dock button")
 s = replace(s, "                    t(\"maps\") to { mapChoiceOpen=true },", "                    t(\"maps\") to { mapChoiceOpen=true },\n                    \"Google Maps\" to { openGoogleMaps() },\n                    t(\"music\") to { musicOpen=true },\n                    t(\"themes\") to { setProTheme((proTheme+1)%4) },\n                    \"RaSaSeR AI\" to { voiceHelp=true },", "all shared features in menu")
 s = replace(s, "accent, Modifier.align(Alignment.Center), worldDirectoryRevision\n    ) { tvOpen = false }", "accent, Modifier.align(Alignment.Center), worldDirectoryRevision, tvVoiceQuery, tvVoiceRevision\n    ) { tvOpen = false }", "pass TV voice selection")
+
+# V4.8 build fix: the weather card's local w is not visible in the voice dispatcher.
+# Publish the current weather description from either layout after composition.
+s=replace(s, "    val voiceHandler = remember { arrayOf<(String)->Unit>({ runSearch(it) }) }",
+    "    val weatherVoiceSnapshot = remember { arrayOf(\"\") }\n    val voiceHandler = remember { arrayOf<(String)->Unit>({ runSearch(it) }) }", "shared live weather description")
+s=replace(s, '                "weather" -> act.toast(w?.let { weatherText(it.code,lang)+WeatherCache.badge(lang,internetAvailable) } ?: t("loading"))',
+    '                "weather" -> act.toast(weatherVoiceSnapshot[0].ifBlank { t("loading") })', "weather command scope fix")
+weather_line='T(w?.let { weatherText(it.code, lang) + WeatherCache.badge(lang, internetAvailable) } ?: "", 14)'
+if s.count(weather_line)!=2:
+    raise SystemExit("Expected both classic and PRO weather descriptions")
+s=s.replace(weather_line, 'SideEffect { weatherVoiceSnapshot[0] = w?.let { weatherText(it.code, lang) + WeatherCache.badge(lang, internetAvailable) } ?: "" }\n                                '+weather_line)
+
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt"]:
