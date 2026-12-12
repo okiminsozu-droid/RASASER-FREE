@@ -44,7 +44,7 @@ object StartupHealth {
     }.getOrDefault(true)
     fun report(context: Context) {
         val report=runCatching { File(context.filesDir,"last_launcher_error.txt").takeIf { it.isFile }?.readText() }.getOrNull()
-        val details="RaSaSeR V4.4 | Android "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+Build.MANUFACTURER+" "+Build.MODEL+" | "+Build.SUPPORTED_ABIS.joinToString()+"\nUyumlu açılış: "+conservative(context)+"\n"+(report ?: "Java hata kaydı yok. Native GPU hataları bu dosyada görünmeyebilir.")
+        val details="RaSaSeR V4.5 | Android "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+Build.MANUFACTURER+" "+Build.MODEL+" | "+Build.SUPPORTED_ABIS.joinToString()+"\nUyumlu açılış: "+conservative(context)+"\n"+(report ?: "Java hata kaydı yok. Native GPU hataları bu dosyada görünmeyebilir.")
         runCatching { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,details),"Hata raporu")) }
     }
 }

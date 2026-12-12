@@ -913,6 +913,19 @@ if len(weather_calls)==1:
 else:
     print("Existing weather polling retained (weather call not unique)")
 
+# V4.5: foreground GPS and explicit offline navigation handoff
+s = replace(s, "    var gpsRequestEpoch by remember { mutableIntStateOf(0) }", "    var gpsRequestEpoch by remember { mutableIntStateOf(0) }\n    var gpsForeground by remember { mutableStateOf(act.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) }", "track foreground for GPS")
+s = replace(s, "    DisposableEffect(hasLoc, gpsRequestEpoch) {", "    DisposableEffect(hasLoc, gpsRequestEpoch, gpsForeground) {", "stop listener in background")
+s = replace(s, "        if (hasLoc) {\n            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {", "        if (hasLoc && gpsForeground) {\n            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {", "register GPS only in foreground")
+s = replace(s, "androidx.lifecycle.Lifecycle.Event.ON_RESUME -> runCatching { mapView.onResume(); mapView.invalidate(); gpsRequestEpoch++ }", "androidx.lifecycle.Lifecycle.Event.ON_RESUME -> { gpsForeground=true; hasLoc=locationAllowed(); gpsRequestEpoch++; runCatching { mapView.onResume(); mapView.invalidate() } }", "resume location independently of map")
+s = replace(s, "androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> runCatching { mapView.onPause() }", "androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { gpsForeground=false; runCatching { mapView.onPause() } }", "pause location independently of map")
+s = replace(s, "if(!hasLoc) act.tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else if(loc==null)", "if(!hasLoc) initialPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) else if(loc==null)", "allow GPS permission request again from locate control")
+s = replace(s, "    var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }", "    var searchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }\n    var pendingOfflineAddress by remember { mutableStateOf<String?>(null) }", "queue address only in memory")
+s = replace(s, "        searchJob?.cancel()\n        autoRouteRetry=0\n        query=cleaned", "        searchJob?.cancel()\n        pendingOfflineAddress=null\n        autoRouteRetry=0\n        query=cleaned\n        if(!internetAvailable && parseDestinationCoordinates(cleaned)==null) {\n            pendingOfflineAddress=cleaned\n            routePending=false\n            routeInfo=\"İnternet bekleniyor · \"+cleaned\n            return\n        }", "defer address lookup offline")
+s = replace(s, "    val gpsReady = hasLoc && loc != null && lastFixAt > 0L", "    LaunchedEffect(internetAvailable,pendingOfflineAddress) {\n        if(internetAvailable) pendingOfflineAddress?.let { runSearch(it) }\n    }\n    val gpsReady = hasLoc && loc != null && lastFixAt > 0L", "resume pending address search on reconnect")
+s = replace(s, "                    \"net.osmand.plus\", \"com.sygic.aura\", \"ru.yandex.yandexnavi\", \"ru.yandex.yandexmaps\")", "                    \"net.osmand.plus\", \"com.sygic.aura\", \"ru.yandex.yandexnavi\", \"ru.yandex.yandexmaps\", \"com.rasaser.free.navigasyon\", \"com.rasaser.free.navigasyon.fieldtest14\")", "include separate offline navigation app")
+s = replace(s, "pkg to (if (pkg == \"ru.yandex.yandexnavi\") \"Yandex Navigator\" else", "pkg to (if (pkg.startsWith(\"com.rasaser.free.navigasyon\")) \"RaSaSeR Navigasyon\" else if (pkg == \"ru.yandex.yandexnavi\") \"Yandex Navigator\" else", "clear navigation label")
+s = replace(s, "                        if(!internetAvailable) Box(Modifier.align(Alignment.TopCenter).padding(top=46.dp).background(Color(0xD9192026),RoundedCornerShape(8.dp)).padding(6.dp)) { T(\"○ Offline · Cache\",11,Color.White) }", "                        if(!internetAvailable) Box(Modifier.align(Alignment.TopCenter).padding(top=46.dp).background(Color(0xD9192026),RoundedCornerShape(8.dp)).padding(6.dp)) { T(if(route.isNotEmpty()) (if(lang==\"tr\") \"○ Kayıtlı rota\" else \"○ Saved route\") else \"○ Offline · Cache\",11,Color.White) }", "distinguish prior route from fresh offline calculation")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt"]:
@@ -920,8 +933,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 18
-        versionName = "1.4.4-free-test"''', "version")
+'''versionCode = 19
+        versionName = "1.4.5-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
@@ -970,5 +983,11 @@ else:
     m = m.replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"')
 if "android.permission.ACCESS_NETWORK_STATE" not in m:
     m = m.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
+# Make the separately installed RaSaSeR navigation app visible without new broad permissions.
+nav_queries = '<package android:name="com.rasaser.free.navigasyon" />\n        <package android:name="com.rasaser.free.navigasyon.fieldtest14" />'
+if '<queries>' in m:
+    m = m.replace('<queries>', '<queries>\n        '+nav_queries, 1)
+else:
+    m = m.replace('<application', '<queries>\n        '+nav_queries+'\n    </queries>\n    <application', 1)
 MANIFEST.write_text(m,encoding="utf-8")
 print(f"Dashboard v2 patch applied to {MAIN}; original packed ZIP remains unchanged")
