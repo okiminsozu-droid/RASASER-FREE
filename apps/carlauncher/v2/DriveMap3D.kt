@@ -35,7 +35,7 @@ fun canStartDrive3D(activity: ComponentActivity): Boolean {
     val gl=manager.deviceConfigurationInfo.reqGlEsVersion
     val abi=android.os.Process.is64Bit() && android.os.Build.SUPPORTED_ABIS.any { it=="arm64-v8a" || it=="x86_64" }
     val info=android.app.ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
-    return gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
+    return !StartupHealth.conservative(activity) && gl>=0x30000 && abi && !manager.isLowRamDevice && info.totalMem>=1800000000L && !prefs.getBoolean("initializing",false)
 }
 
 private const val DRIVE_STYLE = "https://tiles.openfreemap.org/styles/liberty"
