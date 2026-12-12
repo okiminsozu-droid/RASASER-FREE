@@ -81,7 +81,10 @@ suspend fun prepareTvSource(player: ExoPlayer, channel: TvChannel, forceHls: Boo
 
 // Small adapter retains existing dashboard controls and saved station behavior.
 class RadioStreamPlayer(context: Context) {
-    private val engine=newLivePlayer(context,true)
+    private val appContext=context.applicationContext
+    private var engine: ExoPlayer?=null
+    private var legacy: android.media.MediaPlayer?=null
+    private fun modernPlayer(): ExoPlayer = engine ?: newLivePlayer(appContext,true).also { it.addListener(listener); engine=it }
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private var task: Job?=null
     private var source=""
@@ -100,7 +103,6 @@ class RadioStreamPlayer(context: Context) {
         }
         override fun onPlayerError(e:PlaybackException) { error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
     }
-    init { engine.addListener(listener) }
     fun setDataSource(url: String, tryHls: Boolean = false) { source=url; forceHls=tryHls }
     fun setOnBufferingListener(callback:(Boolean)->Unit) { stalled=callback }
     fun setOnPreparedListener(callback:(RadioStreamPlayer)->Unit) { prepared=callback }
@@ -112,14 +114,24 @@ class RadioStreamPlayer(context: Context) {
         task=scope.launch {
             try {
                 val item=liveItem(url,forceHls=forceHls)
-                engine.setMediaItem(item)
-                engine.prepare()
+                if(StartupHealth.conservative(appContext)) {
+                    val p=android.media.MediaPlayer()
+                    legacy=p
+                    p.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    p.setOnPreparedListener { if(legacy===p) { notified=true; prepared?.invoke(this@RadioStreamPlayer) } }
+                    p.setOnErrorListener { _,what,extra -> if(legacy===p) error?.invoke(this@RadioStreamPlayer,what,extra); true }
+                    p.setOnInfoListener { _,what,_ -> if(legacy===p) { if(what==701) stalled?.invoke(true); if(what==702) stalled?.invoke(false) }; true }
+                    p.setDataSource(appContext,item.localConfiguration!!.uri,mapOf("User-Agent" to "RaSaSeR-Car/4.0"))
+                    p.prepareAsync()
+                } else {
+                    modernPlayer().apply { setMediaItem(item); prepare() }
+                }
             } catch(e:CancellationException) { throw e }
             catch(_:Exception) { error?.invoke(this@RadioStreamPlayer,-1,0) }
         }
     }
-    fun start() { engine.play() }
-    fun pause() { engine.pause() }
-    fun reset() { task?.cancel(); notified=false; engine.stop(); engine.clearMediaItems() }
-    fun release() { scope.cancel(); engine.removeListener(listener); engine.release() }
+    fun start() { legacy?.start() ?: engine?.play() }
+    fun pause() { legacy?.pause() ?: engine?.pause() }
+    fun reset() { task?.cancel(); notified=false; val p=legacy; legacy=null; runCatching { p?.release() }; engine?.let { it.stop(); it.clearMediaItems() } }
+    fun release() { scope.cancel(); reset(); engine?.let { it.removeListener(listener); it.release() }; engine=null }
 }
