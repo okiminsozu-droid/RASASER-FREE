@@ -36,12 +36,25 @@ fun distanceToCameraMetres(lat: Double, lon: Double, point: CameraPoint): Float 
 }
 
 class CameraVoice(private val context: Context) {
-    private val tts = TextToSpeech(context) {}
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private var initializing = false
+    private var closed = false
+    private fun engine(): TextToSpeech? {
+        if(closed) return null
+        if(tts==null && !initializing) {
+            initializing=true
+            tts=runCatching { TextToSpeech(context.applicationContext) { status -> ready=status==TextToSpeech.SUCCESS; initializing=false } }.getOrNull()
+            if(tts==null) initializing=false
+        }
+        return tts?.takeIf { ready }
+    }
     private val lastAnnouncements = mutableMapOf<Long, Long>()
 
     fun announce(point: CameraPoint, lang: String) {
         val now = SystemClock.elapsedRealtime()
         if (now - (lastAnnouncements[point.id] ?: -3_600_000L) < 3_600_000L) return
+        val speaker=engine() ?: return
         lastAnnouncements[point.id] = now
         val locale = when (lang) {
             "tr" -> Locale("tr", "TR")
@@ -50,12 +63,12 @@ class CameraVoice(private val context: Context) {
             "ja" -> Locale.JAPANESE
             else -> Locale.ENGLISH
         }
-        tts.language = locale
-        tts.speak(uiText(lang, "radarDistance"), TextToSpeech.QUEUE_FLUSH, null, "camera-${point.id}")
+        runCatching { speaker.language = locale; speaker.speak(uiText(lang, "radarDistance"), TextToSpeech.QUEUE_FLUSH, null, "camera-${point.id}") }
     }
 
     fun stop() {
-        tts.stop()
-        tts.shutdown()
+        closed=true
+        runCatching { tts?.stop(); tts?.shutdown() }
+        tts=null
     }
 }
