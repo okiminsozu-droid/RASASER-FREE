@@ -142,11 +142,11 @@ fun mediaGroups(title: String, metadata: String): Set<String> {
 }
 
 @Composable
-fun MediaGroupBar(selected: String, accent: Color, onSelect: (String) -> Unit) {
+fun MediaGroupBar(selected: String, accent: Color, lang:String="tr", onSelect: (String) -> Unit) {
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         items(mediaGroupNames) { name ->
             Surface(color=if(name==selected) accent else Color(0xFF202D3B),shape=RoundedCornerShape(18.dp),modifier=Modifier.clickable { onSelect(name) }) {
-                Text(name,color=if(name==selected) Color.Black else Color.White,fontSize=12.sp,modifier=Modifier.padding(horizontal=12.dp,vertical=7.dp))
+                Text(mediaLabel(lang,name),color=if(name==selected) Color.Black else Color.White,fontSize=12.sp,modifier=Modifier.padding(horizontal=12.dp,vertical=7.dp))
             }
         }
     }
@@ -478,7 +478,7 @@ fun TelevisionWindow(
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(fresh.isNotEmpty()) channels=fresh
         freshKeys=newMediaKeys(context,"tv")
-        if(channels.isEmpty() && error.isEmpty()) error = "Kanal bulunamadı · Yenile"
+        if(channels.isEmpty() && error.isEmpty()) error = mediaLabel(lang,"noResults")
         loading = false
     }
     var consumedVoice by remember { mutableIntStateOf(-1) }
@@ -535,10 +535,10 @@ fun TelevisionWindow(
                     Spacer(Modifier.width(6.dp))
                     if(!fullScreen) androidx.compose.foundation.lazy.LazyRow(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
                         item { CountryMenu(lang,selectedCountry,accent) { selectedCountry=it; onlyFavorites=false; onlyNew=false } }
-                        item { MediaAction("🌍 Dünya",accent,selectedCountry=="XX" && !onlyFavorites && !onlyNew) { selectedCountry="XX"; onlyFavorites=false; onlyNew=false } }
-                        item { MediaAction("🇹🇷 Türkiye",accent,selectedCountry=="TR" && !onlyFavorites && !onlyNew) { selectedCountry="TR"; onlyFavorites=false; onlyNew=false } }
-                        item { MediaAction("★ Favoriler",accent,onlyFavorites) { onlyFavorites=!onlyFavorites; onlyNew=false } }
-                        item { MediaAction("✦ Yeniler",accent,onlyNew) { onlyNew=!onlyNew; onlyFavorites=false } }
+                        item { MediaAction("🌍 "+mediaLabel(lang,"world"),accent,selectedCountry=="XX" && !onlyFavorites && !onlyNew) { selectedCountry="XX"; onlyFavorites=false; onlyNew=false } }
+                        item { MediaAction("🇹🇷 "+mediaLabel(lang,"turkey"),accent,selectedCountry=="TR" && !onlyFavorites && !onlyNew) { selectedCountry="TR"; onlyFavorites=false; onlyNew=false } }
+                        item { MediaAction("★ "+mediaLabel(lang,"favorites"),accent,onlyFavorites) { onlyFavorites=!onlyFavorites; onlyNew=false } }
+                        item { MediaAction("✦ "+mediaLabel(lang,"new"),accent,onlyNew) { onlyNew=!onlyNew; onlyFavorites=false } }
                         item { MediaAction("⟳",accent) { reload++ } }
                     }
                     if(chosen!=null) MediaAction(if(fullScreen) "⤡" else "⛶",accent,fullScreen) { fullScreen=!fullScreen }
@@ -550,17 +550,17 @@ fun TelevisionWindow(
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(2f).fillMaxHeight().background(Color.Black), contentAlignment = Alignment.Center) {
                         if (chosen == null) {
-                            Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("📺",fontSize=40.sp); Text("Bir kanal seçin",color=accent); Text("Dünya • Türkiye • Favoriler • Yeniler",color=Color.LightGray,fontSize=12.sp) }
+                            Column(horizontalAlignment=Alignment.CenterHorizontally) { CarUiIcon("tv",accent,Modifier.size(52.dp)); Text(uiText(lang,"selectChannel"),color=accent); Text(listOf("world","turkey","favorites","new").joinToString(" • "){mediaLabel(lang,it)},color=Color.LightGray,fontSize=12.sp) }
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {
                                 useController = true
                                 this.player = player
                             } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
                         }
-                        if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ Tekrar bağlan",accent) { autoRetry=0; attempt=0; retry++ } }
+                        if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ "+mediaLabel(lang,"retry"),accent) { autoRetry=0; attempt=0; retry++ } }
                         if(buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color=accent)
-                            Text("Yayın bağlanıyor…",color=Color.White,fontSize=12.sp)
+                            Text(mediaLabel(lang,"connecting"),color=Color.White,fontSize=12.sp)
                         }
                     }
                     if(!fullScreen) {
@@ -570,10 +570,10 @@ fun TelevisionWindow(
                         if (error.isNotEmpty()) Text("$error · ⟳", color = Color.Yellow, fontSize = 12.sp, modifier=Modifier.clickable { if(chosen!=null) retry++ else reload++ })
                         Text("${if(onlyFavorites) favoriteChannels.size else channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
                         MediaSearchField(channelSearch,{channelSearch=it},mediaLabel(lang,"channelSearch"),accent,Modifier.fillMaxWidth())
-                        MediaGroupBar(tvGroup,accent) { tvGroup=it }
+                        MediaGroupBar(tvGroup,accent,lang) { tvGroup=it }
                         val filtered = remember(channels,favoriteChannels,onlyFavorites,onlyNew,freshKeys,channelSearch,tvGroup) { (if(onlyFavorites) favoriteChannels else channels).filter { (it.title.contains(channelSearch,true) || it.category.contains(channelSearch,true) || it.id.contains(channelSearch,true)) && (!onlyNew || it.mediaKey() in freshKeys) && (tvGroup=="Tümü" || tvGroup in mediaGroups(it.title,it.category)) } }
                         LazyColumn(Modifier.weight(1f)) {
-                            if(filtered.isEmpty()) item { Text(if(loading) "Kanallar yükleniyor…" else if(onlyNew) "Henüz yeni kanal yok" else if(onlyFavorites) "☆ ile favori ekleyin" else "Kanal bulunamadı · ⟳",color=accent,modifier=Modifier.padding(12.dp)) }
+                            if(filtered.isEmpty()) item { Text(if(loading) uiText(lang,"loading") else if(onlyNew) mediaLabel(lang,"noNew") else if(onlyFavorites) mediaLabel(lang,"addFavorite") else mediaLabel(lang,"noResults"),color=accent,modifier=Modifier.padding(12.dp)) }
                             items(filtered,key={it.url}) { ch ->
                                 Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(mediaRowColor(ch.title,ch.category),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
                                 MediaArtwork(ch.logo,"tv",accent,tvOnline,Modifier.padding(start=6.dp).size(34.dp))

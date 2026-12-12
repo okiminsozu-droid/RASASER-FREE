@@ -1157,15 +1157,22 @@ s=replace(s,"p0.accuracy<=25f && p0.hasSpeed() && timestamp-p0.elapsedRealtimeNa
 s=replace(s,"if(p0.hasBearing()) p0.bearing else null,timestamp)","if(p0.hasBearing() && p0.bearing.isFinite()) p0.bearing else null,measuredAt)","accurate road fix timestamp")
 s=replace(s,"androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { gpsForeground=false; runCatching { mapView.onPause() } }","androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { gpsForeground=false; roadFix=null; stopSince=0L; runCatching { mapView.onPause() } }","discard stationary evidence on pause")
 s=replace(s,"    LaunchedEffect(proDashboard,mapView) { if(proDashboard) mapView.overlayManager.tilesOverlay.setColorFilter(org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS); mapView.invalidate() }","    LaunchedEffect(proDashboard,mapView) { mapView.overlayManager.tilesOverlay.setColorFilter(if(proDashboard) org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS else null); mapView.invalidate() }","restore classic map tint")
+# V5.5: localized media controls and road warning regression rules
+s=replace(s,"MediaGroupBar(radioGroup,accent) {","MediaGroupBar(radioGroup,accent,lang) {","localized radio categories")
+s=replace(s,"MediaAction(\"🌍 Dünya\",","MediaAction(\"🌍 \"+mediaLabel(lang,\"world\"),","radio language MediaAction(\"🌍 Dünya\",")
+s=replace(s,"MediaAction(\"🇹🇷 Türkiye\",","MediaAction(\"🇹🇷 \"+mediaLabel(lang,\"turkey\"),","radio language MediaAction(\"🇹🇷 Türkiye")
+s=replace(s,"MediaAction(\"★ Favoriler\",","MediaAction(\"★ \"+mediaLabel(lang,\"favorites\"),","radio language MediaAction(\"★ Favoriler\"")
+s=replace(s,"MediaAction(\"✦ Yeniler\",","MediaAction(\"✦ \"+mediaLabel(lang,\"new\"),","radio language MediaAction(\"✦ Yeniler\",")
+s=replace(s,"if(radioLoading) \"Radyolar yükleniyor…\" else if(radioOnlyNew) \"Henüz yeni radyo yok\" else if(radioOnlyFavorites) \"☆ ile favori ekleyin\" else \"İstasyon bulunamadı · ⟳\"","if(radioLoading) t(\"loading\") else if(radioOnlyNew) mediaLabel(lang,\"noNew\") else if(radioOnlyFavorites) mediaLabel(lang,\"addFavorite\") else mediaLabel(lang,\"noResults\")","radio language if(radioLoading) \"Radyola")
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 28
-        versionName = "1.5.4-free-test"''', "version")
+'''versionCode = 29
+        versionName = "1.5.5-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

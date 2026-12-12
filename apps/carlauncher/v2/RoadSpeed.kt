@@ -72,11 +72,6 @@ private fun match(f:RoadFix,w:Way):Match? {
     }
     return best
 }
-internal fun numericRoadSpeed(raw:String):Int? {
-    val m=Regex("^([0-9]{1,3})(?:\\s*(mph|km/h|kmh|kph))?$",RegexOption.IGNORE_CASE).matchEntire(raw.trim())?:return null
-    val n=m.groupValues[1].toInt()
-    return (if(m.groupValues[2].equals("mph",true)) (n*1.609344).roundToInt() else n).takeIf { it in 5..160 }
-}
 private fun limitFor(m:Match):RoadLimit? {
     val t=m.way.tags
     // Dynamic, conditional and lane-specific rules cannot be resolved safely here.
@@ -171,8 +166,8 @@ fun RoadLimitAlerts(limit:RoadLimit?,fix:RoadFix?,lang:String,speak:(String)->Un
         if(now-candidateAt<2500)return@LaunchedEffect
         if(lastLimit!=l.kmh){lastLimit=l.kmh;level=0}
         if(f.speed<l.kmh-10){level=0;return@LaunchedEffect}
-        val next=if(f.speed>l.kmh+1)2 else if(f.speed>=l.kmh-5)1 else 0
-        if(next>level&&(lastAt==0L||now-lastAt>=25000L||next==2&&level==1&&now-lastAt>=5000L)){
+        val next=roadWarningLevel(f.speed,l.kmh,l.estimated)
+        if(canWarnRoad(next,level,if(lastAt==0L)Long.MAX_VALUE else now-lastAt)){
             latestSpeak(warning(l,lang,next==2));level=next;lastAt=now
         }
     }
@@ -185,7 +180,7 @@ fun RoadLimitPanel(limit:RoadLimit?,fix:RoadFix?,gps:Boolean,online:Boolean,came
         }
         Column(Modifier.weight(1f)) {
             Text(when(lang){"tr"->"HIZ SINIRI / RADAR";"de"->"TEMPOLIMIT";"es"->"LÍMITE";"ar"->"حد السرعة";"ja"->"制限速度";else->"SPEED LIMIT"},fontSize=11.sp,fontWeight=FontWeight.Bold,color=accent,maxLines=1)
-            Text(when {camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+(if(lang=="tr")"Levhalar esas" else "Follow signs");!gps->uiText(lang,"gpsMissing");!online->if(lang=="tr")"Çevrimdışı" else "Offline";else->if(lang=="tr")"Limit verisi yok" else "No limit data"},fontSize=11.sp,color=Color.White,maxLines=1)
+            Text(when {camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+(mediaLabel(lang,"signs"));!gps->uiText(lang,"gpsMissing");!online->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},fontSize=11.sp,color=Color.White,maxLines=1)
         }
     }
 }
