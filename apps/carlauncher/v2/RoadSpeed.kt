@@ -102,33 +102,45 @@ private fun select(batch:RoadBatch,f:RoadFix):RoadLimit? {
     if(matches.drop(1).takeWhile { it.score-first.score<8 }.any { other->val x=limitFor(other);x==null||x.kmh!=limit.kmh||x.estimated!=limit.estimated })return null
     return limit
 }
+private data class RoadReading(val limit:RoadLimit,val fix:RoadFix,val batchAt:Long)
 @Composable
 fun rememberRoadLimit(fix:RoadFix?,online:Boolean):RoadLimit? {
     val latest by rememberUpdatedState(fix)
     var batch by remember { mutableStateOf<RoadBatch?>(null) }
-    var result by remember { mutableStateOf<RoadLimit?>(null) }
+    var reading by remember { mutableStateOf<RoadReading?>(null) }
     LaunchedEffect(online) {
         var lastAttempt=0L
         var failures=0
         while(true) {
             val f=latest
             val now=SystemClock.elapsedRealtime()
-            if(f==null||now-f.at !in 0L..12000L){result=null;delay(1000);continue}
             val old=batch
-            val need=old==null||now-old.at>120000L||metres(old.origin,Pt(f.lat,f.lon))>550
-            if(online&&need&&(lastAttempt==0L||now-lastAttempt>=if(failures==0)30000L else (30000L*failures).coerceAtMost(180000L))) {
-                lastAttempt=now
-                try {batch=withContext(Dispatchers.IO){loadRoads(f)};failures=0}
-                catch(e:CancellationException){throw e}
-                catch(_:Exception){failures=(failures+1).coerceAtMost(6)}
+            if(f!=null && now-f.at in 0L..12000L && online) {
+                val need=old==null||now-old.at>120000L||metres(old.origin,Pt(f.lat,f.lon))>550
+                if(need&&(lastAttempt==0L||now-lastAttempt>=if(failures==0)30000L else (30000L*failures).coerceAtMost(180000L))) {
+                    lastAttempt=now
+                    try {batch=withContext(Dispatchers.IO){loadRoads(f)};failures=0}
+                    catch(e:CancellationException){throw e}
+                    catch(_:Exception){failures=(failures+1).coerceAtMost(6)}
+                }
             }
-            val current=latest
-            result=if(current!=null&&SystemClock.elapsedRealtime()-current.at in 0L..12000L)batch?.let { b->withContext(Dispatchers.Default){select(b,current)} } else null
-            delay(1500)
+            delay(2000L)
         }
     }
-    // Clear immediately for an invalid GPS fix, and don't carry a stale road's speed to a different location.
-    return result.takeIf { fix!=null && SystemClock.elapsedRealtime()-fix.at in 0L..12000L && batch?.let { metres(it.origin,Pt(fix.lat,fix.lon))<950 && SystemClock.elapsedRealtime()-it.at<=180000L }==true }
+    LaunchedEffect(fix,batch) {
+        val f=fix
+        val b=batch
+        if(f==null || b==null || SystemClock.elapsedRealtime()-f.at !in 0L..12000L) {reading=null;return@LaunchedEffect}
+        val selected=withContext(Dispatchers.Default){select(b,f)}
+        reading=selected?.let {RoadReading(it,f,b.at)}
+    }
+    val r=reading ?: return null
+    val f=fix ?: return null
+    val now=SystemClock.elapsedRealtime()
+    if(now-f.at !in 0L..12000L || now-r.batchAt !in 0L..180000L || f.at-r.fix.at !in 0L..3500L ||
+        metres(Pt(f.lat,f.lon),Pt(r.fix.lat,r.fix.lon))>18.0 ||
+        (f.bearing!=null && r.fix.bearing!=null && f.speed>=8f && angle(f.bearing.toDouble(),r.fix.bearing.toDouble())>25.0))return null
+    return r.limit
 }
 fun roadLimitMessage(l:RoadLimit,lang:String):String=when(lang){
     "tr"->if(l.estimated) "Tahmini sınır ${l.kmh}. Trafik levhasını kontrol edin." else "Harita verisine göre bu yolda hız sınırı ${l.kmh} kilometre saat."

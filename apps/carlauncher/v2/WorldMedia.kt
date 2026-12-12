@@ -41,7 +41,21 @@ private fun mediaGet(address: String): String {
     c.instanceFollowRedirects = true
     c.setRequestProperty("User-Agent", "RaSaSeR-Car/3.3")
     c.setRequestProperty("Accept", "*/*")
-    return try { c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } } finally { c.disconnect() }
+    // Bound decompressed catalog size, retaining the last valid cache on oversized or failed responses.
+    return try {
+        val maxChars=24*1024*1024
+        c.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+            val out=StringBuilder()
+            val buf=CharArray(8192)
+            while(true) {
+                val n=reader.read(buf)
+                if(n<0)break
+                if(out.length+n>maxChars)throw java.io.IOException("Media directory exceeds size limit")
+                out.append(buf,0,n)
+            }
+            out.toString()
+        }
+    } finally { c.disconnect() }
 }
 
 private fun readDirectoryCache(context: Context?, key: String): String? =
@@ -153,16 +167,26 @@ private fun networkSnapshot(context: Context): Pair<android.net.Network?, Boolea
 fun rememberCarNetwork(): CarNetwork {
     val context=LocalContext.current.applicationContext
     var status by remember(context) { mutableStateOf(CarNetwork(networkSnapshot(context).second,0)) }
-    LaunchedEffect(context) {
-        var previous=networkSnapshot(context)
-        status=CarNetwork(previous.second,status.epoch)
+    var revision by remember(context) { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val handler=android.os.Handler(android.os.Looper.getMainLooper())
+        val signal=Runnable { revision++ }
+        val cb=object:android.net.ConnectivityManager.NetworkCallback() {
+            private fun update(){handler.removeCallbacks(signal);handler.postDelayed(signal,200L)}
+            override fun onAvailable(network:android.net.Network){update()}
+            override fun onLost(network:android.net.Network){update()}
+            override fun onCapabilitiesChanged(network:android.net.Network,caps:android.net.NetworkCapabilities){update()}
+        }
+        val registered=runCatching {cm.registerDefaultNetworkCallback(cb);true}.getOrDefault(false)
+        onDispose {if(registered)runCatching{cm.unregisterNetworkCallback(cb)};handler.removeCallbacks(signal)}
+    }
+    var previous by remember(context){mutableStateOf(networkSnapshot(context))}
+    LaunchedEffect(context,revision) {
         while(true) {
-            kotlinx.coroutines.delay(1500L)
             val next=networkSnapshot(context)
-            if(next!=previous) {
-                status=CarNetwork(next.second,status.epoch+1)
-                previous=next
-            }
+            if(next!=previous) {status=CarNetwork(next.second,status.epoch+1);previous=next}
+            kotlinx.coroutines.delay(5000L)
         }
     }
     return status

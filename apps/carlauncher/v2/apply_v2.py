@@ -1150,6 +1150,13 @@ s=replace(s,"            if(cmd.action in listOf(\"weather\",\"speed\",\"radar\"
 s=replace(s,"        voiceHandler[0]={ raw ->","        voiceHandler[0]=voiceAction@{ raw ->","label")
 s=replace(s,"                \"help\" -> { voiceHelp=true }","                \"help\" -> { voiceHelp=!motionActive }","driving help")
 s=replace(s,"                        voiceMessage=\"\"; voiceHelp=true; startProVoice()","                        voiceMessage=\"\"; voiceHelp=!motionActive; startProVoice()","driving voice")
+# V5.4: stale GPS protection, road snapshot freshness, network and memory guardrails
+s=replace(s,"                val timestamp = SystemClock.elapsedRealtime()\n                if (p0.provider == LocationManager.GPS_PROVIDER) lastGpsFix = timestamp","                val timestamp = SystemClock.elapsedRealtime()\n                val measuredAt=p0.elapsedRealtimeNanos/1_000_000L\n                if(timestamp-measuredAt !in 0L..12000L || measuredAt<=lastFixAt || !p0.latitude.isFinite() || !p0.longitude.isFinite() || p0.latitude !in -90.0..90.0 || p0.longitude !in -180.0..180.0) return\n                if(!p0.hasAccuracy() || !p0.accuracy.isFinite() || p0.accuracy>150f) return\n                if (p0.provider == LocationManager.GPS_PROVIDER) lastGpsFix = timestamp","reject stale and invalid locations")
+s=replace(s,"                lastFixAt = timestamp\n                speed = if (p0.hasSpeed()) (p0.speed * 3.6f).roundToInt() else 0","                lastFixAt = measuredAt\n                speed = if (p0.hasSpeed() && p0.speed.isFinite() && p0.speed>=0f) (p0.speed * 3.6f).roundToInt() else 0","use measurement age")
+s=replace(s,"p0.accuracy<=25f && p0.hasSpeed() && timestamp-p0.elapsedRealtimeNanos/1_000_000L in 0L..12000L","p0.accuracy<=25f && p0.hasSpeed() && p0.speed.isFinite() && p0.speed>=0f && timestamp-measuredAt in 0L..12000L","valid speed")
+s=replace(s,"if(p0.hasBearing()) p0.bearing else null,timestamp)","if(p0.hasBearing() && p0.bearing.isFinite()) p0.bearing else null,measuredAt)","accurate road fix timestamp")
+s=replace(s,"androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { gpsForeground=false; runCatching { mapView.onPause() } }","androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { gpsForeground=false; roadFix=null; stopSince=0L; runCatching { mapView.onPause() } }","discard stationary evidence on pause")
+s=replace(s,"    LaunchedEffect(proDashboard,mapView) { if(proDashboard) mapView.overlayManager.tilesOverlay.setColorFilter(org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS); mapView.invalidate() }","    LaunchedEffect(proDashboard,mapView) { mapView.overlayManager.tilesOverlay.setColorFilter(if(proDashboard) org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS else null); mapView.invalidate() }","restore classic map tint")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt"]:
@@ -1157,8 +1164,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 27
-        versionName = "1.5.3-free-test"''', "version")
+'''versionCode = 28
+        versionName = "1.5.4-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
