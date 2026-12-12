@@ -102,7 +102,7 @@ fun mediaRowColor(title: String, metadata: String): Color {
 
 @Composable
 fun MediaAction(label:String, accent:Color, selected:Boolean=false, onClick:()->Unit) {
-    Surface(color=if(selected) accent else Color(0xFF302B23),shape=RoundedCornerShape(16.dp),modifier=Modifier.clickable(onClick=onClick)) {
+    Surface(color=if(selected) accent else Color(0xFF302B23),shape=RoundedCornerShape(16.dp),modifier=Modifier.dashboardDepth(accent,16f,selected).clickable(onClick=onClick)) {
         Text(label,color=if(selected)Color.Black else Color.White,fontSize=11.sp,maxLines=1,modifier=Modifier.padding(horizontal=8.dp,vertical=7.dp))
     }
 }
@@ -212,7 +212,7 @@ fun worldCountries(lang: String): List<CountryEntry> {
     }.sortedBy { it.name.lowercase(locale) }
 }
 
-fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean = false): List<RadioStation> {
+fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean = false, preferWorldCache: Boolean = true): List<RadioStation> {
     val country = code.uppercase(Locale.ROOT).takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } } ?: return emptyList()
     fun parse(response: String): List<RadioStation> {
         val array = JSONArray(response)
@@ -227,7 +227,7 @@ fun fetchWorldRadio(code: String, context: Context? = null, cachedOnly: Boolean 
     }
     val key = "radio_$country"
     fun cached() = runCatching { parse(readDirectoryCache(context,key) ?: "[]") }.getOrDefault(emptyList())
-    if(country != "XX") {
+    if(country != "XX" && preferWorldCache) {
         val global = runCatching { parse(readDirectoryCache(context,"radio_XX") ?: "[]").filter { it.countryCode.equals(country,true) } }.getOrDefault(emptyList())
         if(global.isNotEmpty()) return global
     }
@@ -437,7 +437,7 @@ fun TelevisionWindow(
         error = ""
         val manualRefresh=lastReload!=reload
         lastReload=reload
-        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,preferWorldCache=!manualRefresh) } }
+        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,preferWorldCache=!manualRefresh && !StartupHealth.conservative(context)) } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(fresh.isNotEmpty()) channels=fresh
