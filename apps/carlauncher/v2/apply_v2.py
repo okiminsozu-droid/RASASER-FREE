@@ -1134,15 +1134,22 @@ s=replace(s,"                            T(t(\"radar\"),12,accent,true,maxLines=
 s=replace(s,"                \"radar\" -> if(nearbyCamera==null) t(\"inactive\") else t(\"radarDistance\")","                \"radar\" -> roadLimit?.let { roadLimitMessage(it,lang) } ?: if(nearbyCamera==null) t(\"inactive\") else t(\"radarDistance\")","assistant speed limit information")
 s=replace(s,"                            T(\"OBD  —\",12,Color(0xFF9AAABD),maxLines=1)\n                            T(\"TPMS  —\",12,Color(0xFF9AAABD),maxLines=1)","                            T(\"OBD  —\",12,Color(0xFF9AAABD),maxLines=1)\n                            T(\"TPMS  —\",12,Color(0xFF9AAABD),maxLines=1)","retain truthful unavailable vehicle data")
 s=replace(s,"        loc != null && lastFixAt > 0L &&\n            SystemClock.elapsedRealtime() - lastFixAt < 15_000L && speed < 5,","        gpsReady && roadFix?.let { SystemClock.elapsedRealtime()-it.at in 0L..12000L && it.speed<.5f*3.6f }==true && stopSince>0L && SystemClock.elapsedRealtime()-stopSince>=20000L && !motionActive,","conservative stationary TV safety")
+# V5.2: bounded artwork loading and consistent media panels
+s=replace(s,"    if (radioSearchOpen) androidx.compose.ui.window.Dialog(","    if (radioSearchOpen) androidx.compose.ui.window.Dialog(","radio dialog anchor")
+s=replace(s,"        Surface(modifier=Modifier.fillMaxWidth(.92f).fillMaxHeight(.86f),color=Color(0xFF15110B),shape=RoundedCornerShape(24.dp)) {","        Surface(modifier=Modifier.fillMaxWidth(.92f).fillMaxHeight(.86f),color=Color(0xFF111B27),shape=RoundedCornerShape(18.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(proDashboard) proAccent else accent)) {\n            val accent=if(proDashboard) proAccent else accent","radio selected theme")
+s=replace(s,"                androidx.compose.material3.OutlinedTextField(radioSearch,{radioSearch=it},singleLine=true,placeholder={Text(\"İstasyon ara\")},modifier=Modifier.fillMaxWidth())","                MediaSearchField(radioSearch,{radioSearch=it},mediaLabel(lang,\"stationSearch\"),accent,Modifier.fillMaxWidth())","readable radio search")
+s=replace(s,"                            Text((if(station.mediaKey() in radioFreshKeys) \"✦ \" else \"\")+station.title,color=Color.White,","                            MediaArtwork(station.logo,\"radio\",accent,internetAvailable,Modifier.padding(start=6.dp).size(32.dp))\n                            Text((if(station.mediaKey() in radioFreshKeys) \"✦ \" else \"\")+station.title,color=Color.White,","radio list logo")
+s=replace(s,"CarUiIcon(\"radio\",accent,Modifier.size(32.dp))","MediaArtwork(stations.getOrNull(stationIndex)?.logo.orEmpty(),\"radio\",accent,internetAvailable,Modifier.size(32.dp))","now playing logo")
+s=replace(s,"ProMenuTile(label,accent,Modifier.weight(1f))","ProMenuTile(label,accent,Modifier.weight(1f),menuIcon(label,lang,switchLabel))","distinct menu icons")
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 25
-        versionName = "1.5.1-free-test"''', "version")
+'''versionCode = 26
+        versionName = "1.5.2-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

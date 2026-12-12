@@ -83,10 +83,10 @@ fun ProSettingsDialog(onDismissRequest:()->Unit,heading:String,accent:Color,cont
 }
 
 @Composable
-fun ProMenuTile(label:String,accent:Color,modifier:Modifier=Modifier,action:()->Unit) {
+fun ProMenuTile(label:String,accent:Color,modifier:Modifier=Modifier,kind:String="settings",action:()->Unit) {
     val shape=RoundedCornerShape(10.dp)
     Row(modifier.heightIn(min=42.dp).background(Color(0xFF243343),shape).clickable(onClick=action).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
-        CarUiIcon("settings",accent,Modifier.size(23.dp));Spacer(Modifier.width(7.dp))
+        CarUiIcon(kind,accent,Modifier.size(26.dp));Spacer(Modifier.width(7.dp))
         Text(label,color=Color.White,fontSize=13.sp,maxLines=2)
     }
 }
@@ -129,4 +129,19 @@ fun ProVoicePanel(lang:String,accent:Color,transcript:String,message:String,onLi
             }
         }
     },closeLabel=if(tr) "Kapat" else "Close")
+}
+
+fun menuIcon(label:String,lang:String,classic:String):String=when(label){
+    classic->"apps"
+    uiText(lang,"home")->"apps"
+    uiText(lang,"maps")->"navigation"
+    "Google Maps"->"google"
+    uiText(lang,"music")->"music"
+    uiText(lang,"themes")->"widget"
+    "RaSaSeR AI"->"mic"
+    uiText(lang,"radio")->"radio"
+    uiText(lang,"addapp")->"plus"
+    uiText(lang,"widget")->"widget"
+    uiText(lang,"close")->"power"
+    else->"settings"
 }
