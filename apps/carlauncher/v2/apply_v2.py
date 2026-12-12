@@ -930,15 +930,164 @@ s = replace(s, "                        if(!internetAvailable) Box(Modifier.alig
 s = replace(s, "    var musicOpen by remember { mutableStateOf(false) }", "    var musicOpen by remember { mutableStateOf(false) }\n    var musicUsed by remember { mutableStateOf(false) }\n    LaunchedEffect(musicOpen) { if(musicOpen) musicUsed=true }", "lazy music initialization")
 s = replace(s, "    LocalMusicPanel(musicOpen, accent, { musicOpen = false }) {", "    if(musicOpen || musicUsed) LocalMusicPanel(musicOpen, accent, { musicOpen = false }) {", "do not allocate music decoder before first use")
 s = replace(s, "        onDispose { act.lifecycle.removeObserver(observer) }", "        onDispose { act.lifecycle.removeObserver(observer); runCatching { mapView.onDetach() } }", "release map resources on dashboard disposal")
+
+# V4.7: Native reference-style dashboard. Keep the full previous layout as a fallback.
+# The existing embedded map, live weather, dialog actions and service states are reused.
+def dashboard_card(marker, modifier):
+    begin=s.index(marker)
+    start=s.index("Card2(",begin)
+    line=s.rfind("\n",0,start)+1
+    indent=s[line:start]
+    if indent.strip():
+        raise SystemExit("Unexpected dashboard card indent: "+marker)
+    close=re.search(r"(?m)^"+re.escape(indent)+r"\}[ \t]*$",s[start:])
+    if close is None:
+        raise SystemExit("Cannot locate card close: "+marker)
+    card=s[start:start+close.end()]
+    first=card.index(", accent) {")
+    return "ProCard("+modifier+card[first:]
+map_card=dashboard_card("// Harita, mevcut yerleşim", "Modifier.weight(1f).fillMaxWidth()")
+weather_card=dashboard_card("// Hava durumu", "Modifier.weight(1f).fillMaxWidth()")
+modern=r'''
+    else {
+        val accent=Color(0xFF48BDF8)
+        var proMenu by remember { mutableStateOf(false) }
+        val menuLabel=when(lang){"tr"->"Diğer";"de"->"Mehr";"es"->"Más";"ar"->"المزيد";"ja"->"その他";else->"More"}
+        val switchLabel=when(lang){"tr"->"Klasik görünüm";"de"->"Klassisch";"es"->"Clásico";"ar"->"كلاسيكي";"ja"->"クラシック";else->"Classic layout"}
+        Column(Modifier.fillMaxSize().background(Color(0xFF090F19)).padding(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            ProCard(Modifier.fillMaxWidth().height(47.dp),accent) {
+                Row(Modifier.fillMaxSize().padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    T(java.text.SimpleDateFormat("HH:mm",Locale.forLanguageTag(lang)).format(now),23,Color.White,true)
+                    T(java.text.SimpleDateFormat("EEE, d MMM",Locale.forLanguageTag(lang)).format(now),12,Color(0xFF9AAABD),maxLines=1)
+                    Spacer(Modifier.weight(1f))
+                    T(if(gpsReady) "● GPS" else "○ GPS",12,if(gpsReady) Color(0xFF56D6AA) else Color(0xFF9AAABD),true)
+                    T(if(internetAvailable) "● NET" else "○ NET",12,if(internetAvailable) Color(0xFF56D6AA) else Color(0xFF9AAABD),true)
+                    ProButton("ᛒ",accent) { act.tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                    T("RaSaSeR",14,accent,true)
+                    ProButton("⚙",accent) { proMenu=true }
+                }
+            }
+            Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1.02f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    ProCard(Modifier.weight(1f).fillMaxWidth(),accent) { ProSpeedGauge(speed,gpsReady,accent,Modifier.fillMaxSize()) }
+                    ProCard(Modifier.fillMaxWidth().height(54.dp),accent) {
+                        Column(Modifier.fillMaxSize().padding(7.dp),verticalArrangement=Arrangement.Center) {
+                            T(t("radar"),12,accent,true,maxLines=1)
+                            T(if(nearbyCamera==null) "○ "+t("inactive") else "⚠ "+t("radarDistance"),12,Color.White,maxLines=1)
+                        }
+                    }
+                    ProCard(Modifier.fillMaxWidth().height(43.dp),accent) {
+                        Row(Modifier.fillMaxSize().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly) {
+                            T("OBD  —",12,Color(0xFF9AAABD),maxLines=1)
+                            T("TPMS  —",12,Color(0xFF9AAABD),maxLines=1)
+                        }
+                    }
+                }
+                Column(Modifier.weight(1.35f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    ProCard(Modifier.fillMaxWidth().height(45.dp),accent) {
+                        Row(Modifier.fillMaxSize().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                            T("➤",23,accent,true)
+                            Spacer(Modifier.width(6.dp))
+                            Column(Modifier.weight(1f)) {
+                                T(destinationLabel.ifBlank { t("navi") },13,Color.White,true,maxLines=1)
+                                T(routeInfo.ifBlank { if(gpsReady) t("search") else t("gpsMissing") },11,Color(0xFF9AAABD),maxLines=1)
+                            }
+                        }
+                    }
+                    __MAP_CARD__
+                }
+                Column(Modifier.weight(1.12f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    ProCard(Modifier.weight(1.45f).fillMaxWidth(),accent) {
+                        Column(Modifier.fillMaxSize().padding(8.dp),verticalArrangement=Arrangement.SpaceBetween) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF18354C)),contentAlignment=Alignment.Center) { CarUiIcon("radio",accent,Modifier.size(32.dp)) }
+                                Spacer(Modifier.width(7.dp))
+                                Column(Modifier.weight(1f)) {
+                                    T(t("radio"),12,accent,true,maxLines=1)
+                                    T(stations.getOrNull(stationIndex)?.title ?: t("noStations"),14,Color.White,true,maxLines=1)
+                                    T(radioStatus.ifBlank { if(playing) "● LIVE" else "○" },11,Color(0xFF9AAABD),maxLines=1)
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                                ProButton("⏮",accent) { nextStation(-1) }
+                                ProButton(if(playing) "Ⅱ" else "▶",accent) { togglePlay() }
+                                ProButton("⏭",accent) { nextStation(1) }
+                                ProButton("⌕",accent) { radioSearchOpen=true }
+                            }
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                CountryMenu(lang,radioCountry,accent) { radioCountry=it }
+                                Text(t("music"),color=accent,fontSize=12.sp,modifier=Modifier.clickable { musicOpen=true }.padding(5.dp))
+                            }
+                        }
+                    }
+                    ProCard(Modifier.fillMaxWidth().height(49.dp),accent) {
+                        Row(Modifier.fillMaxSize().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                            ProButton("☎",accent) { act.tryStart(Intent(Intent.ACTION_DIAL)) }
+                            T(t("phone"),14,Color.White,true,maxLines=1)
+                            Spacer(Modifier.weight(1f))
+                            ProButton("ᛒ",accent) { act.tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                        }
+                    }
+                    __WEATHER_CARD__
+                }
+            }
+            ProCard(Modifier.fillMaxWidth().height(50.dp),accent) {
+                Row(Modifier.fillMaxSize().padding(horizontal=6.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically) {
+                    ProDockItem("▦",t("apps"),accent,Modifier.weight(1f)) { addingShortcut=false; showApps=true }
+                    ProDockItem("TV",t("tv"),accent,Modifier.weight(1f)) { tvOpen=!tvOpen }
+                    ProDockItem("♫",t("music"),accent,Modifier.weight(1f)) { musicOpen=true }
+                    ProDockItem("▶","YouTube",accent,Modifier.weight(1f)) { act.launchPkg("com.google.android.youtube") }
+                    ProDockItem("＋",menuLabel,accent,Modifier.weight(1f)) { proMenu=true }
+                    ProDockItem("🎙","RaSaSeR AI",accent,Modifier.weight(1.45f)) {
+                        runCatching {
+                            speech.launch(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,lang))
+                        }.onFailure { act.toast(t("error")) }
+                    }
+                }
+            }
+        }
+        if(proMenu) AlertDialog(
+            onDismissRequest={proMenu=false},
+            title={Text("RaSaSeR • "+menuLabel)},
+            text={Column(Modifier.fillMaxWidth().heightIn(max=300.dp).verticalScroll(rememberScrollState())) {
+                val actions: List<Pair<String,()->Unit>> = listOf(
+                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },
+                    t("home") to { requestHomeRoleIfNeeded() },
+                    t("maps") to { mapChoiceOpen=true },
+                    t("radio") to { radioSearchOpen=true },
+                    t("addapp") to { addingShortcut=true; showApps=true },
+                    t("widget") to { widgetsOpen=true },
+                    t("playstore") to { act.launchPkg("com.android.vending") },
+                    t("files") to { act.tryStart(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) },
+                    t("camera") to { act.tryStart(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) },
+                    t("rec") to { act.tryStart(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION)) },
+                    t("settings") to { act.tryStart(Intent(Settings.ACTION_SETTINGS)) },
+                    t("close") to { act.moveTaskToBack(true) }
+                )
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                    listOf("tr","en","de","es","ar","ja").forEach { code -> TextButton(onClick={lang=code}) { Text(code.uppercase(),color=if(lang==code) accent else Color.White) } }
+                }
+                actions.forEach { (label,action) -> TextButton(onClick={proMenu=false; action()}) { Text(label) } }
+                shortcutPkgs.forEach { pkg -> TextButton(onClick={proMenu=false; act.launchPkg(pkg)}) { Text(runCatching { act.packageManager.getApplicationLabel(act.packageManager.getApplicationInfo(pkg,0)).toString() }.getOrDefault(pkg)) } }
+            }},
+            confirmButton={TextButton(onClick={proMenu=false}){Text(t("cancel"))}}
+        )
+    }
+'''
+modern=modern.replace("__MAP_CARD__",map_card).replace("__WEATHER_CARD__",weather_card)
+s=replace(s,"    // ---------- UI ----------\n    Box(Modifier.fillMaxSize()) {\n    Column(Modifier.fillMaxSize().background(Bg).padding(6.dp)) {",
+"    // ---------- UI ----------\n    val proDashboard=remember { prefs.getBoolean(\"pro_dashboard_v47\",true) }\n    Box(Modifier.fillMaxSize()) {\n    if(!proDashboard) Column(Modifier.fillMaxSize().background(Bg).padding(6.dp)) {\n        Text(\"PRO UI\", color=accent, fontSize=11.sp, modifier=Modifier.fillMaxWidth().clickable { prefs.edit().putBoolean(\"pro_dashboard_v47\",true).apply(); act.recreate() })","classic fallback toggle")
+s=replace(s,"    }\n    if (tvOpen) TelevisionWindow(\n        radioCountry, lang, speed,","    }\n"+modern+"\n    if (tvOpen) TelevisionWindow(\n        radioCountry, lang, speed,","insert modern native layout without changing shared dialogs")
+
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 20
-        versionName = "1.4.6-free-test"''', "version")
+'''versionCode = 21
+        versionName = "1.4.7-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
