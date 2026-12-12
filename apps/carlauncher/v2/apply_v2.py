@@ -884,15 +884,44 @@ s = replace(s, "    LaunchedEffect(destination,routeInfo,gpsReady,internetAvaila
 s = replace(s, "    LaunchedEffect(hasLoc, internetAvailable) {\n        while (hasLoc && internetAvailable) {", "    LaunchedEffect(hasLoc, internetAvailable) {\n        var failures=0\n        while (hasLoc && internetAvailable) {", "radar retry state")
 s = replace(s, "                if(fresh!=null) cameras=fresh\n            }\n            delay(if (point == null) 5_000L else 180_000L)", "                if(fresh!=null) { cameras=fresh; failures=0 } else failures=(failures+1).coerceAtMost(4)\n            }\n            delay(if(point==null) 5_000L else if(failures>0) 15000L*(1L shl (failures-1)) else 180_000L)", "radar bounded exponential retry")
 s = replace(s, "    val mediaNetworkEpoch = carNetwork.epoch\n    val internetAvailable = carNetwork.online", "    val mediaNetworkEpoch = carNetwork.epoch\n    val internetAvailable = carNetwork.online", "verify connection state")
+# V4.4 weather cache and map reconnection
+s = replace(s, "            overlayManager.tilesOverlay.setLoadingBackgroundColor(android.graphics.Color.rgb(40,45,50))", "            setBackgroundColor(android.graphics.Color.rgb(27,33,38))\n            overlayManager.tilesOverlay.setLoadingBackgroundColor(android.graphics.Color.rgb(40,45,50))", "dark map loading surface")
+s = replace(s, "        runCatching { mapView.setUseDataConnection(internetAvailable); mapView.invalidate() }", "        runCatching {\n            mapView.setUseDataConnection(internetAvailable)\n            if(internetAvailable) mapView.tileProvider.clearTileCache()\n            mapView.invalidate()\n        }", "refresh in-memory map tiles on network transition")
+s = replace(s, "T(w?.let { weatherText(it.code, lang) } ?: \"\", 14)", "T(w?.let { weatherText(it.code, lang) + WeatherCache.badge(lang, internetAvailable) } ?: \"\", 14)", "mark cached weather")
+
+# Wrap only weather HTTP requests; all other services retain the existing network code.
+import re
+weather_http = re.search(r'\bfun\s+httpGet\s*\(\s*(\w+)\s*:\s*String\s*\)\s*:\s*String\s*\{', s)
+if weather_http is None:
+    raise SystemExit("Expected httpGet signature for weather cache")
+http_arg=weather_http.group(1)
+header=weather_http.group(0)
+s=replace(s, header, "fun httpGet("+http_arg+": String): String {\n    if(WeatherCache.isWeather("+http_arg+")) return WeatherCache.get("+http_arg+") { rawHttpGet("+http_arg+") }\n    return rawHttpGet("+http_arg+")\n}\n\nprivate fun rawHttpGet("+http_arg+": String): String {", "weather HTTP cache wrapper")
+# Re-key the existing weather effect if it has a simple argument list, without
+# rewriting its loop or spawning a competing request.
+weather_calls=list(re.finditer(r'\bfetchWeather\s*\(', s))
+weather_calls=[m for m in weather_calls if not re.search(r'\bfun\s*$',s[max(0,m.start()-20):m.start()])]
+if len(weather_calls)==1:
+    candidates=list(re.finditer(r'\bLaunchedEffect\(([^()\n]*)\)\s*\{',s[:weather_calls[0].start()]))
+    if candidates and weather_calls[0].start()-candidates[-1].end()<2500:
+        m=candidates[-1]
+        keys=m.group(1).strip()
+        s=s[:m.start()]+("LaunchedEffect("+keys+(", " if keys else "")+"internetAvailable, mediaNetworkEpoch) {")+s[m.end():]
+        print("Existing weather refresh restarts on network changes")
+    else:
+        print("Existing weather polling retained (effect not safely identified)")
+else:
+    print("Existing weather polling retained (weather call not unique)")
+
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 17
-        versionName = "1.4.3-free-test"''', "version")
+'''versionCode = 18
+        versionName = "1.4.4-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

@@ -134,7 +134,7 @@ fun DriveMap3D(
         }.getOrNull()
     }
     if(view==null) {
-        LaunchedEffect(Unit) { onReady(false); health.edit().putBoolean("initializing",false).apply() }
+        LaunchedEffect(Unit) { onReady(false) }
         fallback()
         return
     }
