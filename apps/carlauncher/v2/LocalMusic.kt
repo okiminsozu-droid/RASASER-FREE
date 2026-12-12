@@ -63,7 +63,7 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
     } }
     var scanned by remember { mutableStateOf<List<LocalSong>>(emptyList()) }
     var added by remember { mutableStateOf(prefs.getStringSet("added", emptySet()).orEmpty().map { LocalSong(it, Uri.parse(it).lastPathSegment ?: "Audio") }) }
-    val songs = (scanned + added).distinctBy { it.uri }
+    val songs = remember(scanned,added) { (scanned + added).distinctBy { it.uri } }
     var refresh by remember { mutableIntStateOf(0) }
     var search by remember { mutableStateOf("") }
     var position by remember { mutableLongStateOf(0L) }
@@ -96,10 +96,14 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
         player.play()
     }
     DisposableEffect(player) {
-        onDispose { eq?.release(); bass?.release(); player.release() }
+        onDispose {
+            runCatching { player.currentMediaItem?.let { prefs.edit().putString("last",it.mediaId).putLong("position",player.currentPosition.coerceAtLeast(0L)).apply() } }
+            runCatching { eq?.release() }; runCatching { bass?.release() }; runCatching { player.release() }
+        }
     }
 
     LaunchedEffect(refresh,open) {
+        if(!open) return@LaunchedEffect
         scanned = withContext(Dispatchers.IO) { scanSongs(ctx) }
         if (!restored && (scanned + added).isNotEmpty()) {
             restored = true
@@ -112,13 +116,21 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
             }
         }
     }
-    LaunchedEffect(player) {
+    LaunchedEffect(player,open) {
+        var lastSaveAt=0L
+        var lastSavedId:String?=null
         while(true) {
             playing = player.isPlaying
             position = player.currentPosition.coerceAtLeast(0L)
             duration = player.duration.coerceAtLeast(0L)
             title = player.mediaMetadata.title?.toString().orEmpty()
-            player.currentMediaItem?.let { if(player.playbackState == Player.STATE_READY) prefs.edit().putString("last",it.mediaId).putLong("position",position).apply() }
+            player.currentMediaItem?.let {
+                val now=android.os.SystemClock.elapsedRealtime()
+                if(player.playbackState==Player.STATE_READY && (it.mediaId!=lastSavedId || now-lastSaveAt>=10000L)) {
+                    prefs.edit().putString("last",it.mediaId).putLong("position",position).apply()
+                    lastSavedId=it.mediaId; lastSaveAt=now
+                }
+            }
             if(eq == null && player.audioSessionId > 0) {
                 eq = runCatching { Equalizer(0,player.audioSessionId).apply { enabled = true } }.getOrNull()
                 eq?.let { e -> bands = List(e.numberOfBands.toInt()) { i ->
@@ -127,7 +139,7 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
                 } }
                 bass = runCatching { BassBoost(0,player.audioSessionId).apply { enabled = true; setStrength(bassValue.toShort()) } }.getOrNull()
             }
-            delay(1000)
+            delay(if(open || playing) 1000L else 5000L)
         }
     }
     var preset by remember { mutableIntStateOf(prefs.getInt("preset",0)) }

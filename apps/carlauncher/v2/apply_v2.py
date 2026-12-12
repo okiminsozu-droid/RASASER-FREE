@@ -926,6 +926,10 @@ s = replace(s, "    val gpsReady = hasLoc && loc != null && lastFixAt > 0L", "  
 s = replace(s, "                    \"net.osmand.plus\", \"com.sygic.aura\", \"ru.yandex.yandexnavi\", \"ru.yandex.yandexmaps\")", "                    \"net.osmand.plus\", \"com.sygic.aura\", \"ru.yandex.yandexnavi\", \"ru.yandex.yandexmaps\", \"com.rasaser.free.navigasyon\", \"com.rasaser.free.navigasyon.fieldtest14\")", "include separate offline navigation app")
 s = replace(s, "pkg to (if (pkg == \"ru.yandex.yandexnavi\") \"Yandex Navigator\" else", "pkg to (if (pkg.startsWith(\"com.rasaser.free.navigasyon\")) \"RaSaSeR Navigasyon\" else if (pkg == \"ru.yandex.yandexnavi\") \"Yandex Navigator\" else", "clear navigation label")
 s = replace(s, "                        if(!internetAvailable) Box(Modifier.align(Alignment.TopCenter).padding(top=46.dp).background(Color(0xD9192026),RoundedCornerShape(8.dp)).padding(6.dp)) { T(\"○ Offline · Cache\",11,Color.White) }", "                        if(!internetAvailable) Box(Modifier.align(Alignment.TopCenter).padding(top=46.dp).background(Color(0xD9192026),RoundedCornerShape(8.dp)).padding(6.dp)) { T(if(route.isNotEmpty()) (if(lang==\"tr\") \"○ Kayıtlı rota\" else \"○ Saved route\") else \"○ Offline · Cache\",11,Color.White) }", "distinguish prior route from fresh offline calculation")
+# V4.6: lazy player allocation and map disposal; retain all controls
+s = replace(s, "    var musicOpen by remember { mutableStateOf(false) }", "    var musicOpen by remember { mutableStateOf(false) }\n    var musicUsed by remember { mutableStateOf(false) }\n    LaunchedEffect(musicOpen) { if(musicOpen) musicUsed=true }", "lazy music initialization")
+s = replace(s, "    LocalMusicPanel(musicOpen, accent, { musicOpen = false }) {", "    if(musicOpen || musicUsed) LocalMusicPanel(musicOpen, accent, { musicOpen = false }) {", "do not allocate music decoder before first use")
+s = replace(s, "        onDispose { act.lifecycle.removeObserver(observer) }", "        onDispose { act.lifecycle.removeObserver(observer); runCatching { mapView.onDetach() } }", "release map resources on dashboard disposal")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt"]:
@@ -933,8 +937,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 19
-        versionName = "1.4.5-free-test"''', "version")
+'''versionCode = 20
+        versionName = "1.4.6-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
