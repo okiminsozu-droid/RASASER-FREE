@@ -27,23 +27,23 @@ import kotlin.math.sin
 @Composable
 fun ProCard(modifier:Modifier,accent:Color,content:@Composable BoxScope.()->Unit) {
     val shape=RoundedCornerShape(14.dp)
-    Box(modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF1C2A3A),Color(0xFF111A27),Color(0xFF101720))))
-        .border(1.dp,Color(0xFF35475A),shape),content=content)
+    Box(modifier.clip(shape).background(Brush.verticalGradient(listOf(accent.copy(alpha=.13f).let { androidx.compose.ui.graphics.lerp(Color(0xFF26313C),accent,.12f) },Color(0xFF131B24),Color(0xFF0B1118))))
+        .border(1.dp,Brush.verticalGradient(listOf(accent.copy(alpha=.55f),Color(0xFF34414E),Color(0xFF1C252F))),shape),content=content)
 }
 
 @Composable
 fun ProButton(label:String,accent:Color,action:()->Unit) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(Color(0xFF30475E),Color(0xFF172536))))
+    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(Color(0xFF414D59),Color(0xFF19242E),Color(0xFF101720))))
         .border(1.dp,Color(0xFF425C73),RoundedCornerShape(10.dp)).clickable(onClick=action),contentAlignment=Alignment.Center) {
-        Text(label,color=accent,fontSize=18.sp,fontWeight=FontWeight.Bold)
+        CarUiIcon(proIconKind(label),accent,Modifier.size(30.dp))
     }
 }
 
 @Composable
 fun ProDockItem(icon:String,label:String,accent:Color,modifier:Modifier,action:()->Unit) {
-    Row(modifier.fillMaxHeight().padding(vertical=4.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF213146))
+    Row(modifier.fillMaxHeight().padding(vertical=4.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(Color(0xFF303C48),Color(0xFF17212C),Color(0xFF101822)))).border(1.dp,accent.copy(alpha=.35f),RoundedCornerShape(10.dp))
         .clickable(onClick=action).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-        Text(icon,color=accent,fontSize=17.sp,fontWeight=FontWeight.Bold,maxLines=1)
+        CarUiIcon(if(label=="YouTube") "youtube" else if(proIconKind(icon)=="music") "radio" else proIconKind(icon),accent,Modifier.size(28.dp))
         Spacer(Modifier.width(4.dp))
         Text(label,color=Color.White,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
@@ -61,7 +61,7 @@ fun ProSpeedGauge(speed:Int,valid:Boolean,accent:Color,modifier:Modifier=Modifie
             val bounds=Size(r*2,r*2)
             val stroke=(r*.10f).coerceAtLeast(1f)
             drawCircle(Brush.radialGradient(listOf(Color(0xFF1D3349),Color(0xFF0C131E)),center,r),radius=r,center=center)
-            drawCircle(Color(0xFF526578),radius=r*1.05f,center=center,style=Stroke(2.dp.toPx()))
+            drawCircle(Brush.verticalGradient(listOf(Color(0xFFD4E0E9),Color(0xFF485766),Color(0xFF151D27)),center.y-r,center.y+r),radius=r*1.05f,center=center,style=Stroke(3.dp.toPx()))
             drawArc(Color(0xFF34465A),135f,270f,false,top,bounds,style=Stroke(stroke,cap=StrokeCap.Round))
             if(valid) drawArc(accent,135f,270f*(speed.coerceIn(0,180)/180f),false,top,bounds,style=Stroke(stroke,cap=StrokeCap.Round))
             for(i in 0..36) {

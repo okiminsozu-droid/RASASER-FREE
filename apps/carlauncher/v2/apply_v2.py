@@ -1102,6 +1102,8 @@ print("Weather card description matches:", s.count(weather_line))
 # Layouts can reuse or omit this exact description. Never block a build on the count.
 s=s.replace(weather_line, 'SideEffect { weatherVoiceSnapshot[0] = w?.let { weatherText(it.code, lang) + WeatherCache.badge(lang, internetAvailable) } ?: "" }\n                                '+weather_line)
 
+# V4.9 visual-only: modern local vector icon for the navigation header.
+s=replace(s,'T("➤",23,accent,true)','CarUiIcon("navigation",accent,Modifier.size(32.dp))',"premium navigation header icon")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt"]:
@@ -1109,8 +1111,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 22
-        versionName = "1.4.8-free-test"''', "version")
+'''versionCode = 23
+        versionName = "1.4.9-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
