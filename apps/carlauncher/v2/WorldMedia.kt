@@ -407,7 +407,9 @@ fun TelevisionWindow(
     var fullScreen by remember { mutableStateOf(false) }
     var freshKeys by remember { mutableStateOf(newMediaKeys(context,"tv")) }
     var attempt by remember { mutableIntStateOf(0) }
-    val networkEpoch=rememberMediaNetworkEpoch()
+    val tvNetwork=rememberCarNetwork()
+    val networkEpoch=tvNetwork.epoch
+    val tvOnline=tvNetwork.online
     var favoriteChannels by remember { mutableStateOf(readTvFavorites(context)) }
     var autoRetry by remember { mutableIntStateOf(0) }
     var hadPlayback by remember { mutableStateOf(false) }
@@ -430,9 +432,12 @@ fun TelevisionWindow(
         onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry) { if(autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(800L * autoRetry); attempt++; retry++ } }
-    LaunchedEffect(networkEpoch) { if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ } }
-    LaunchedEffect(selectedCountry, reload, directoryRevision) {
+    LaunchedEffect(autoRetry,tvOnline) { if(tvOnline && autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(800L * autoRetry); attempt++; retry++ } }
+    LaunchedEffect(networkEpoch,tvOnline) {
+        if(!tvOnline) { runCatching { player.stop() }; buffering=false; if(chosen!=null) error="Offline" }
+        else if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ }
+    }
+    LaunchedEffect(selectedCountry, reload, directoryRevision, tvOnline) {
         if(loadedCountry != selectedCountry) {
             loadedCountry=selectedCountry
             // Keep the current playing channel while browsing another country.
@@ -442,7 +447,7 @@ fun TelevisionWindow(
         error = ""
         val manualRefresh=lastReload!=reload
         lastReload=reload
-        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,preferWorldCache=!manualRefresh && !StartupHealth.conservative(context)) } }
+        val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,cachedOnly=!tvOnline,preferWorldCache=!manualRefresh && !StartupHealth.conservative(context)) } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { error = uiText(lang, "tvUnavailable"); emptyList() }
         if(fresh.isNotEmpty()) channels=fresh
@@ -454,7 +459,8 @@ fun TelevisionWindow(
         val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
         if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
     }
-    LaunchedEffect(chosen, retry) {
+    LaunchedEffect(chosen, retry, tvOnline) {
+        if(!tvOnline) { if(chosen!=null) error="Offline"; return@LaunchedEffect }
         if (chosen != null) error = ""
         if (chosen == null) {
             player.pause()
@@ -470,8 +476,8 @@ fun TelevisionWindow(
             catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
         }
     }
-    LaunchedEffect(chosen,retry,buffering) {
-        if(chosen!=null && buffering) {
+    LaunchedEffect(chosen,retry,buffering,tvOnline) {
+        if(tvOnline && chosen!=null && buffering) {
             kotlinx.coroutines.delay(if(hadPlayback) 18000L else 13000L)
             if(buffering) {
                 player.stop(); buffering=false

@@ -24,11 +24,11 @@ fun Modifier.dashboardDepth(accent: Color, radius: Float=20f, selected: Boolean=
     val corner=CornerRadius(r,r)
     drawRoundRect(Color(0xFF070605),cornerRadius=corner)
     drawRoundRect(Color(0xFF090807),topLeft=Offset(inset,inset+edge),size=Size(faceW,faceH),cornerRadius=corner)
-    val top=if(selected) accent.copy(alpha=.48f) else Color(0xFF4B4030)
+    val top=if(selected) accent.copy(alpha=.48f) else Color(0xFF35312A)
     val middle=if(selected) Color(0xFF44321A) else Color(0xFF24201A)
     val bottom=Color(0xFF14110D)
     drawRoundRect(Brush.verticalGradient(listOf(top,middle,bottom),startY=inset,endY=inset+faceH),
         topLeft=Offset(inset,inset),size=Size(faceW,faceH),cornerRadius=corner)
-    drawRoundRect(Brush.verticalGradient(listOf(accent.copy(alpha=.85f),Color(0xFF5C4930),Color(0xFF20170E)),startY=inset,endY=inset+faceH),
+    drawRoundRect(Brush.verticalGradient(listOf(accent.copy(alpha=.55f),Color(0xFF40372B),Color(0xFF20170E)),startY=inset,endY=inset+faceH),
         topLeft=Offset(inset,inset),size=Size(faceW,faceH),cornerRadius=corner,style=Stroke(inset))
 }

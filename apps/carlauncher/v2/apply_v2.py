@@ -875,6 +875,15 @@ s = replace(s, "        val fresh = withContext(Dispatchers.IO) { fetchWorldRadi
 s = replace(s, "                            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())\n                        }", "                            AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())\n                        }\n                        if(!internetAvailable) Box(Modifier.align(Alignment.TopCenter).padding(top=46.dp).background(Color(0xD9192026),RoundedCornerShape(8.dp)).padding(6.dp)) { T(\"○ Offline · Cache\",11,Color.White) }", "visible offline map status")
 s = replace(s, "            Card2(Modifier.width(170.dp).fillMaxHeight(), accent) {", "            Card2(Modifier.width(145.dp).fillMaxHeight(), accent) {", "widen central dashboard")
 s = replace(s, "T(\"📍 \" + if (loc == null) t(\"gpsMissing\") else placeName.ifBlank { t(\"me\") }, 14,", "T(\"📍 \" + if (!gpsReady) t(\"gpsMissing\") else placeName.ifBlank { t(\"me\") }, 14,", "GPS label reflects valid fix")
+# V4.3: retain every action; improve toolbar readability and recovery.
+s = replace(s, "        val tools: List<Triple<String, String, () -> Unit>> = listOf(", "        var moreToolsOpen by remember { mutableStateOf(false) }\n        val tools: List<Triple<String, String, () -> Unit>> = listOf(", "secondary toolbar state")
+s = replace(s, "        Row(Modifier.fillMaxWidth().height(62.dp)) {\n            tools.forEach { (emoji, label, action) ->", "        val primaryTools = tools.filter { it.first in setOf(\"APP_ICON\",\"📺\",\"ᛒ\",\"＋\",\"POWER_ICON\") }\n        val secondaryTools = tools.filterNot { it in primaryTools }\n        val moreLabel = when(lang) { \"tr\"->\"Diğer\"; \"de\"->\"Mehr\"; \"es\"->\"Más\"; \"ar\"->\"المزيد\"; \"ja\"->\"その他\"; else->\"More\" }\n        Row(Modifier.fillMaxWidth().height(62.dp)) {\n            (primaryTools + Triple(\"⋯\",moreLabel,{moreToolsOpen=true})).forEach { (emoji, label, action) ->", "six large primary controls")
+s = replace(s, "                        T(label, 10, maxLines = 1)", "                        T(label, 12, maxLines = 1)", "larger toolbar labels")
+s = replace(s, "        }\n    }\n    if (tvOpen) TelevisionWindow(", "        }\n        if(moreToolsOpen) AlertDialog(\n            onDismissRequest={moreToolsOpen=false},\n            title={Text(moreLabel)},\n            text={ Column(Modifier.fillMaxWidth().heightIn(max=230.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(5.dp)) {\n                secondaryTools.forEach { (emoji,label,action) ->\n                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).dashboardDepth(accent,12f).clickable { moreToolsOpen=false; action() }.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {\n                        if(emoji==\"WIDGET_ICON\") CarUiIcon(\"widget\",accent,Modifier.size(26.dp)) else T(emoji,22,accent)\n                        Spacer(Modifier.width(12.dp)); T(label,15,Color.White)\n                    }\n                }\n            } },\n            confirmButton={TextButton(onClick={moreToolsOpen=false}){Text(t(\"close\"))}}\n        )\n    }\n    if (tvOpen) TelevisionWindow(", "preserve all secondary actions in dialog")
+s = replace(s, "    LaunchedEffect(destination,routeInfo,gpsReady,internetAvailable) {", "    LaunchedEffect(mediaNetworkEpoch) { if(internetAvailable) autoRouteRetry=0 }\n    LaunchedEffect(destination,routeInfo,gpsReady,internetAvailable,autoRouteRetry) {", "allow bounded repeated retry after connectivity restoration")
+s = replace(s, "    LaunchedEffect(hasLoc, internetAvailable) {\n        while (hasLoc && internetAvailable) {", "    LaunchedEffect(hasLoc, internetAvailable) {\n        var failures=0\n        while (hasLoc && internetAvailable) {", "radar retry state")
+s = replace(s, "                if(fresh!=null) cameras=fresh\n            }\n            delay(if (point == null) 5_000L else 180_000L)", "                if(fresh!=null) { cameras=fresh; failures=0 } else failures=(failures+1).coerceAtMost(4)\n            }\n            delay(if(point==null) 5_000L else if(failures>0) 15000L*(1L shl (failures-1)) else 180_000L)", "radar bounded exponential retry")
+s = replace(s, "    val mediaNetworkEpoch = carNetwork.epoch\n    val internetAvailable = carNetwork.online", "    val mediaNetworkEpoch = carNetwork.epoch\n    val internetAvailable = carNetwork.online", "verify connection state")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt"]:
@@ -882,8 +891,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 16
-        versionName = "1.4.2-free-test"''', "version")
+'''versionCode = 17
+        versionName = "1.4.3-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
