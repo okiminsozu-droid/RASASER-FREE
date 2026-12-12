@@ -138,33 +138,38 @@ fun MediaGroupBar(selected: String, accent: Color, onSelect: (String) -> Unit) {
     }
 }
 
+data class CarNetwork(val online:Boolean, val epoch:Int)
+
+private fun networkSnapshot(context: Context): Pair<android.net.Network?, Boolean> = runCatching {
+    val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val network=cm.activeNetwork
+    val caps=cm.getNetworkCapabilities(network)
+    // Some aftermarket head units do not implement Android's validation probe.
+    // INTERNET capability is permission to attempt a connection, not proof of server availability.
+    network to (caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)==true)
+}.getOrDefault(null to false)
+
 @Composable
-fun rememberMediaNetworkEpoch(): Int {
+fun rememberCarNetwork(): CarNetwork {
     val context=LocalContext.current.applicationContext
-    var epoch by remember { mutableIntStateOf(0) }
-    DisposableEffect(context) {
-        val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        val handler=android.os.Handler(android.os.Looper.getMainLooper())
-        var last: android.net.Network? = null
-        var disposed=false
-        val callback=object: android.net.ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
-                handler.post {
-                    if(!disposed) {
-                        if(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
-                            if(last!=network) { last=network; epoch++ }
-                        } else if(last==network) last=null
-                    }
-                }
+    var status by remember(context) { mutableStateOf(CarNetwork(networkSnapshot(context).second,0)) }
+    LaunchedEffect(context) {
+        var previous=networkSnapshot(context)
+        status=CarNetwork(previous.second,status.epoch)
+        while(true) {
+            kotlinx.coroutines.delay(1500L)
+            val next=networkSnapshot(context)
+            if(next!=previous) {
+                status=CarNetwork(next.second,status.epoch+1)
+                previous=next
             }
-            override fun onLost(network: android.net.Network) { handler.post { if(last==network) last=null } }
         }
-        val registered=runCatching { cm.registerDefaultNetworkCallback(callback); true }.getOrDefault(false)
-        onDispose { disposed=true; if(registered) runCatching { cm.unregisterNetworkCallback(callback) } }
     }
-    return epoch
+    return status
 }
 
+@Composable
+fun rememberMediaNetworkEpoch(): Int = rememberCarNetwork().epoch
 
 // Store favorite names together with URLs so they survive country changes and restarts.
 fun readRadioFavorites(context: Context): List<RadioStation> {
