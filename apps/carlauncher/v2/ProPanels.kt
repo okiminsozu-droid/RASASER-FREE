@@ -114,21 +114,21 @@ fun ProVoicePanel(lang:String,accent:Color,transcript:String,message:String,onLi
         Row(Modifier.weight(1f).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(.7f),horizontalAlignment=Alignment.CenterHorizontally) {
                 CarUiIcon("mic",accent,Modifier.size(67.dp).clickable(onClick=onListen))
-                TextButton(onClick=onListen){Text(if(tr) "Tekrar dinle" else "Listen again",color=accent)}
-                Text(if(tr) "Sesli komut" else "Voice command",color=Color(0xFFB6C8D7),fontSize=11.sp)
+                TextButton(onClick=onListen){Text(VoiceUi.word(lang,"listen"),color=accent)}
+                Text(VoiceUi.word(lang,"voice"),color=Color(0xFFB6C8D7),fontSize=11.sp)
             }
             Column(Modifier.weight(1.5f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Text(message.ifBlank {if(tr) "Nasıl yardımcı olabilirim?" else "How can I help?"},color=Color.White,fontSize=16.sp)
+                Text(message.ifBlank {VoiceUi.word(lang,"help")},color=Color.White,fontSize=16.sp)
                 if(transcript.isNotBlank()) Text(transcript,color=accent,fontSize=13.sp)
-                OutlinedTextField(typed,{typed=it},singleLine=true,label={Text(if(tr) "Komut yazın" else "Type a command")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(typed,{typed=it},singleLine=true,label={Text(VoiceUi.word(lang,"type"))},modifier=Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Button(onClick={if(typed.isNotBlank()){onCommand(typed);typed=""}},enabled=typed.isNotBlank()){Text(if(tr) "Uygula" else "Run")}
-                    TextButton(onClick={showCommands=!showCommands}){Text(if(tr) "Komutlar" else "Commands")}
+                    Button(onClick={if(typed.isNotBlank()){onCommand(typed);typed=""}},enabled=typed.isNotBlank()){Text(VoiceUi.word(lang,"run"))}
+                    TextButton(onClick={showCommands=!showCommands}){Text(VoiceUi.word(lang,"commands"))}
                 }
                 if(showCommands) Text(CarVoiceCommands.help(lang),color=Color(0xFFB6C8D7),fontSize=12.sp)
             }
         }
-    },closeLabel=if(tr) "Kapat" else "Close")
+    },closeLabel=uiText(lang,"close"))
 }
 
 fun menuIcon(label:String,lang:String,classic:String):String=when(label){

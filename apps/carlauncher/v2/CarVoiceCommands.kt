@@ -7,7 +7,209 @@ data class CarCommand(val action:String,val arg:String="")
 object CarVoiceCommands {
     fun norm(text:String):String=Normalizer.normalize(text.lowercase(Locale.ROOT).replace('ı','i'),Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"),"").replace(Regex("[^\\p{L}\\p{N} .,+-]+")," ").trim().replace(Regex("\\s+")," ")
+    private val extra=mapOf(
+"hilfe" to CarCommand("help"),
+"ayuda" to CarCommand("help"),
+"comandos" to CarCommand("help"),
+"مساعدة" to CarCommand("help"),
+"الأوامر" to CarCommand("help"),
+"ヘルプ" to CarCommand("help"),
+"radio öffnen" to CarCommand("radio"),
+"radio einschalten" to CarCommand("radio"),
+"abrir radio" to CarCommand("radio"),
+"افتح الراديو" to CarCommand("radio"),
+"شغل الراديو" to CarCommand("radio"),
+"ラジオを開いて" to CarCommand("radio"),
+"radio ausschalten" to CarCommand("radioStop"),
+"radio stoppen" to CarCommand("radioStop"),
+"apagar radio" to CarCommand("radioStop"),
+"أوقف الراديو" to CarCommand("radioStop"),
+"ラジオを停止" to CarCommand("radioStop"),
+"radio abspielen" to CarCommand("radioPlay"),
+"reproducir radio" to CarCommand("radioPlay"),
+"استئناف الراديو" to CarCommand("radioPlay"),
+"ラジオを再生" to CarCommand("radioPlay"),
+"nächster sender" to CarCommand("next"),
+"siguiente emisora" to CarCommand("next"),
+"المحطة التالية" to CarCommand("next"),
+"次の局" to CarCommand("next"),
+"vorheriger sender" to CarCommand("previous"),
+"emisora anterior" to CarCommand("previous"),
+"المحطة السابقة" to CarCommand("previous"),
+"前の局" to CarCommand("previous"),
+"fernsehen öffnen" to CarCommand("tv"),
+"tv öffnen" to CarCommand("tv"),
+"abrir televisión" to CarCommand("tv"),
+"abrir tv" to CarCommand("tv"),
+"افتح التلفاز" to CarCommand("tv"),
+"テレビを開いて" to CarCommand("tv"),
+"fernsehen schließen" to CarCommand("tvStop"),
+"tv schließen" to CarCommand("tvStop"),
+"cerrar tv" to CarCommand("tvStop"),
+"أغلق التلفاز" to CarCommand("tvStop"),
+"テレビを閉じて" to CarCommand("tvStop"),
+"google maps öffnen" to CarCommand("google"),
+"abrir google maps" to CarCommand("google"),
+"افتح خرائط جوجل" to CarCommand("google"),
+"グーグルマップを開いて" to CarCommand("google"),
+"karte öffnen" to CarCommand("map"),
+"navigation öffnen" to CarCommand("map"),
+"abrir mapa" to CarCommand("map"),
+"افتح الخريطة" to CarCommand("map"),
+"地図を開いて" to CarCommand("map"),
+"mein standort" to CarCommand("gps"),
+"mi ubicación" to CarCommand("gps"),
+"موقعي" to CarCommand("gps"),
+"現在地" to CarCommand("gps"),
+"konumumu göster" to CarCommand("gps"),
+"3d karte" to CarCommand("3d"),
+"mapa 3d" to CarCommand("3d"),
+"خريطة ثلاثية الأبعاد" to CarCommand("3d"),
+"3d 地図" to CarCommand("3d"),
+"3d map" to CarCommand("3d"),
+"2d karte" to CarCommand("2d"),
+"mapa 2d" to CarCommand("2d"),
+"خريطة ثنائية الأبعاد" to CarCommand("2d"),
+"2d 地図" to CarCommand("2d"),
+"2d map" to CarCommand("2d"),
+"vergrößern" to CarCommand("zoomIn"),
+"acercar" to CarCommand("zoomIn"),
+"تكبير" to CarCommand("zoomIn"),
+"拡大" to CarCommand("zoomIn"),
+"verkleinern" to CarCommand("zoomOut"),
+"alejar" to CarCommand("zoomOut"),
+"تصغير" to CarCommand("zoomOut"),
+"縮小" to CarCommand("zoomOut"),
+"musik öffnen" to CarCommand("music"),
+"abrir música" to CarCommand("music"),
+"افتح الموسيقى" to CarCommand("music"),
+"音楽を開いて" to CarCommand("music"),
+"apps öffnen" to CarCommand("apps"),
+"abrir aplicaciones" to CarCommand("apps"),
+"افتح التطبيقات" to CarCommand("apps"),
+"アプリを開いて" to CarCommand("apps"),
+"app hinzufügen" to CarCommand("add"),
+"añadir aplicación" to CarCommand("add"),
+"إضافة تطبيق" to CarCommand("add"),
+"アプリを追加" to CarCommand("add"),
+"widgets öffnen" to CarCommand("widget"),
+"abrir widgets" to CarCommand("widget"),
+"افتح الأدوات" to CarCommand("widget"),
+"ウィジェット" to CarCommand("widget"),
+"bluetooth öffnen" to CarCommand("bluetooth"),
+"abrir bluetooth" to CarCommand("bluetooth"),
+"افتح البلوتوث" to CarCommand("bluetooth"),
+"ブルートゥース" to CarCommand("bluetooth"),
+"telefon öffnen" to CarCommand("phone"),
+"abrir teléfono" to CarCommand("phone"),
+"افتح الهاتف" to CarCommand("phone"),
+"電話を開いて" to CarCommand("phone"),
+"youtube öffnen" to CarCommand("youtube"),
+"abrir youtube" to CarCommand("youtube"),
+"افتح يوتيوب" to CarCommand("youtube"),
+"ユーチューブを開いて" to CarCommand("youtube"),
+"spotify öffnen" to CarCommand("spotify"),
+"abrir spotify" to CarCommand("spotify"),
+"افتح سبوتيفاي" to CarCommand("spotify"),
+"スポティファイ" to CarCommand("spotify"),
+"chrome öffnen" to CarCommand("chrome"),
+"abrir chrome" to CarCommand("chrome"),
+"افتح كروم" to CarCommand("chrome"),
+"クローム" to CarCommand("chrome"),
+"play store öffnen" to CarCommand("store"),
+"abrir play store" to CarCommand("store"),
+"افتح متجر بلاي" to CarCommand("store"),
+"プレイストア" to CarCommand("store"),
+"dateien öffnen" to CarCommand("files"),
+"abrir archivos" to CarCommand("files"),
+"افتح الملفات" to CarCommand("files"),
+"ファイルを開いて" to CarCommand("files"),
+"kamera öffnen" to CarCommand("camera"),
+"abrir cámara" to CarCommand("camera"),
+"افتح الكاميرا" to CarCommand("camera"),
+"カメラを開いて" to CarCommand("camera"),
+"aufnahme öffnen" to CarCommand("rec"),
+"abrir grabadora" to CarCommand("rec"),
+"افتح التسجيل" to CarCommand("rec"),
+"録音" to CarCommand("rec"),
+"einstellungen öffnen" to CarCommand("settings"),
+"abrir ajustes" to CarCommand("settings"),
+"افتح الإعدادات" to CarCommand("settings"),
+"設定を開いて" to CarCommand("settings"),
+"startseite" to CarCommand("home"),
+"volver al inicio" to CarCommand("home"),
+"العودة للرئيسية" to CarCommand("home"),
+"ホームに戻って" to CarCommand("home"),
+"wetter" to CarCommand("weather"),
+"wie ist das wetter" to CarCommand("weather"),
+"clima" to CarCommand("weather"),
+"حالة الطقس" to CarCommand("weather"),
+"天気" to CarCommand("weather"),
+"hava nasıl" to CarCommand("weather"),
+"geschwindigkeit" to CarCommand("speed"),
+"velocidad" to CarCommand("speed"),
+"سرعتي" to CarCommand("speed"),
+"現在の速度" to CarCommand("speed"),
+"tempolimit" to CarCommand("radar"),
+"límite de velocidad" to CarCommand("radar"),
+"حد السرعة" to CarCommand("radar"),
+"制限速度" to CarCommand("radar"),
+"hız sınırı" to CarCommand("radar"),
+"hız limiti" to CarCommand("radar"),
+"bu yolda hız sınırı kaç" to CarCommand("radar"),
+"speed limit" to CarCommand("radar"),
+"klassische ansicht" to CarCommand("classic"),
+"vista clásica" to CarCommand("classic"),
+"الوضع الكلاسيكي" to CarCommand("classic"),
+"クラシック表示" to CarCommand("classic"),
+"pro ansicht" to CarCommand("pro"),
+"vista pro" to CarCommand("pro"),
+"الوضع الاحترافي" to CarCommand("pro"),
+"プロ表示" to CarCommand("pro"),
+"design wechseln" to CarCommand("theme"),
+"cambiar tema" to CarCommand("theme"),
+"غيّر السمة" to CarCommand("theme"),
+"テーマを変更" to CarCommand("theme"),
+"blaues design" to CarCommand("theme","0"),
+"tema azul" to CarCommand("theme","0"),
+"السمة الزرقاء" to CarCommand("theme","0"),
+"青いテーマ" to CarCommand("theme","0"),
+"goldenes design" to CarCommand("theme","1"),
+"tema dorado" to CarCommand("theme","1"),
+"السمة الذهبية" to CarCommand("theme","1"),
+"金色のテーマ" to CarCommand("theme","1"),
+"grünes design" to CarCommand("theme","2"),
+"tema verde" to CarCommand("theme","2"),
+"السمة الخضراء" to CarCommand("theme","2"),
+"緑のテーマ" to CarCommand("theme","2"),
+"violettes design" to CarCommand("theme","3"),
+"tema morado" to CarCommand("theme","3"),
+"السمة البنفسجية" to CarCommand("theme","3"),
+"紫のテーマ" to CarCommand("theme","3")
+    ).mapKeys { norm(it.key) }
+    private val prefixes=listOf(
+        "reproducir radio" to "radio","spiele radio" to "radio","شغل راديو" to "radio","ラジオ" to "radio",
+        "شغل قناة" to "tv","قناة" to "tv","テレビ" to "tv","canal" to "tv",
+        "navigate to" to "route","go to" to "route","fahre nach" to "route","route nach" to "route","navegar a" to "route","llévame a" to "route","ir a" to "route","اذهب إلى" to "route","خذني إلى" to "route","目的地" to "route"
+    ).sortedByDescending { it.first.length }
     fun parse(raw:String):CarCommand {
+        val input=raw.trim().replace(Regex("^(?i:rasaser)(?:\\s+ai)?[\\s,.:!?-]*"),"").trim()
+        val q=norm(input)
+        extra[q]?.let{return it}
+        for((prefix,action) in prefixes) {
+            if(input.length>prefix.length && norm(input.take(prefix.length))==norm(prefix) &&
+                (input[prefix.length].isWhitespace() || prefix.last().code>=0x3000)) {
+                val arg=input.drop(prefix.length).trim()
+                if(arg.isNotBlank())return CarCommand(action,arg)
+            }
+        }
+        val old=parseLegacy(input)
+        if(old.action=="route" && Regex("(?i)\\s+(git|götür|gotur)$").containsMatchIn(input)) {
+            return CarCommand("route",input.replace(Regex("(?i)\\s+(git|götür|gotur)$"),"").replace(Regex("['’](?:a|e|ya|ye)$",RegexOption.IGNORE_CASE),"").trim())
+        }
+        return old
+    }
+    private fun parseLegacy(raw:String):CarCommand {
         val q=norm(raw).removePrefix("rasaser ai ").removePrefix("rasaser ").trim()
         fun eq(vararg s:String)=s.any { q==norm(it) }
         fun has(vararg s:String)=s.any { q.contains(norm(it)) }
@@ -50,5 +252,29 @@ object CarVoiceCommands {
         }
         return CarCommand("unknown",q.removeSuffix(" ac").removePrefix("open ").trim())
     }
-    fun help(lang:String):String=if(lang=="tr") "Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • TV TRT 1 • Google Maps • Uşak'a git • 3D harita • GPS • Müzik aç • Uygulamalar • Bluetooth • Telefon • YouTube • Spotify • Hava durumu • Radar • Mavi tema • Klasik tema • Ana ekran • Ayarlar" else "Open radio • radio BBC • next station • open TV • Google Maps • navigate to London • 3D • GPS • music • apps • Bluetooth • phone • YouTube • Spotify • weather • speed • blue theme • classic layout • home • settings"
+    fun help(lang:String):String=when(lang){
+        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Mavi tema • Ayarlar"
+        "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Blaues Design • Einstellungen öffnen"
+        "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Tema azul • Abrir ajustes"
+        "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • السمة الزرقاء • افتح الإعدادات"
+        "ja"->"ラジオを開いて • 次の局 • テレビを開いて • 目的地 東京 • 制限速度 • 天気 • 青いテーマ • 設定を開いて"
+        else->"Open radio • Radio BBC • Next station • Open TV • Navigate to London • Speed limit • Weather • Blue theme • Settings"
+    }
+}
+
+object VoiceUi {
+    private val words=mapOf(
+        "listen" to listOf("Tekrar dinle","Listen again","Erneut hören","Escuchar de nuevo","استمع مجدداً","もう一度聞く"),
+        "type" to listOf("Komut yazın","Type a command","Befehl eingeben","Escribe un comando","اكتب أمراً","コマンドを入力"),
+        "run" to listOf("Uygula","Run","Ausführen","Ejecutar","تنفيذ","実行"),
+        "commands" to listOf("Komutlar","Commands","Befehle","Comandos","الأوامر","コマンド"),
+        "voice" to listOf("Sesli komut","Voice command","Sprachbefehl","Comando de voz","أمر صوتي","音声コマンド"),
+        "help" to listOf("Nasıl yardımcı olabilirim?","How can I help?","Wie kann ich helfen?","¿Cómo puedo ayudar?","كيف أساعدك؟","何をしますか？"),
+        "unknown" to listOf("Komut anlaşılmadı.","Command not recognized.","Befehl nicht erkannt.","Comando no reconocido.","لم أفهم الأمر.","コマンドを認識できません。"),
+        "received" to listOf("Komut alındı.","Command received.","Befehl empfangen.","Comando recibido.","تم استلام الأمر.","コマンドを受信しました。"),
+        "radio" to listOf("Radyo isteği alındı.","Radio request received.","Radio-Anfrage empfangen.","Solicitud de radio recibida.","تم استلام طلب الراديو.","ラジオの要求を受信しました。"),
+        "route" to listOf("Rota aranıyor.","Searching for a route.","Route wird gesucht.","Buscando ruta.","جار البحث عن المسار.","ルートを検索します。")
+    )
+    fun word(lang:String,key:String):String=words[key]?.get(listOf("tr","en","de","es","ar","ja").indexOf(lang).let{if(it<0)1 else it}).orEmpty()
+    fun acknowledge(lang:String,action:String)=word(lang,action).ifBlank{word(lang,"received")}
 }

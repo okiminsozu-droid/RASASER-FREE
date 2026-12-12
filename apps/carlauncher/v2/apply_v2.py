@@ -1141,6 +1141,15 @@ s=replace(s,"                androidx.compose.material3.OutlinedTextField(radioS
 s=replace(s,"                            Text((if(station.mediaKey() in radioFreshKeys) \"✦ \" else \"\")+station.title,color=Color.White,","                            MediaArtwork(station.logo,\"radio\",accent,internetAvailable,Modifier.padding(start=6.dp).size(32.dp))\n                            Text((if(station.mediaKey() in radioFreshKeys) \"✦ \" else \"\")+station.title,color=Color.White,","radio list logo")
 s=replace(s,"CarUiIcon(\"radio\",accent,Modifier.size(32.dp))","MediaArtwork(stations.getOrNull(stationIndex)?.logo.orEmpty(),\"radio\",accent,internetAvailable,Modifier.size(32.dp))","now playing logo")
 s=replace(s,"ProMenuTile(label,accent,Modifier.weight(1f))","ProMenuTile(label,accent,Modifier.weight(1f),menuIcon(label,lang,switchLabel))","distinct menu icons")
+# V5.3: six-language assistant
+s=replace(s,"            voiceHelp=cmd.action in listOf(\"help\",\"unknown\",\"weather\",\"speed\",\"radar\")","            voiceHelp=!motionActive && cmd.action in listOf(\"help\",\"unknown\",\"weather\",\"speed\",\"radar\")","no driving modal")
+s=replace(s,"                \"unknown\" -> if(lang==\"tr\") \"Komut anlaşılmadı. Tekrar söyleyin veya yazın.\" else \"Command not recognized. Try again.\"","                \"unknown\" -> VoiceUi.word(lang,\"unknown\")","localized unknown")
+s=replace(s,"                \"help\" -> if(lang==\"tr\") \"Bir komut söyleyin veya yazın.\" else \"Say or type a command.\"","                \"help\" -> VoiceUi.word(lang,\"help\")","localized help")
+s=replace(s,"                else -> if(lang==\"tr\") \"Komut alındı.\" else \"Command received.\"","                else -> VoiceUi.acknowledge(lang,cmd.action)","localized feedback")
+s=replace(s,"            if(cmd.action in listOf(\"weather\",\"speed\",\"radar\",\"unknown\")) commandSpeaker(voiceMessage)","            if(cmd.action==\"tv\" && motionActive) { voiceHelp=false; voiceMessage=t(\"tvParked\"); commandSpeaker(voiceMessage); return@voiceAction }\n            if(cmd.action !in listOf(\"help\",\"classic\",\"pro\",\"language\",\"close\")) commandSpeaker(voiceMessage)","voice feedback and TV safety")
+s=replace(s,"        voiceHandler[0]={ raw ->","        voiceHandler[0]=voiceAction@{ raw ->","label")
+s=replace(s,"                \"help\" -> { voiceHelp=true }","                \"help\" -> { voiceHelp=!motionActive }","driving help")
+s=replace(s,"                        voiceMessage=\"\"; voiceHelp=true; startProVoice()","                        voiceMessage=\"\"; voiceHelp=!motionActive; startProVoice()","driving voice")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt"]:
@@ -1148,8 +1157,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 26
-        versionName = "1.5.2-free-test"''', "version")
+'''versionCode = 27
+        versionName = "1.5.3-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
