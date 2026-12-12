@@ -14,3 +14,16 @@ internal fun roadWarningLevel(speed:Float,limit:Int,estimated:Boolean):Int {
 }
 internal fun canWarnRoad(next:Int,previous:Int,elapsed:Long):Boolean =
     next>previous && (elapsed>=25000L || (next==2 && previous==1 && elapsed>=5000L))
+
+internal fun canRetrySpeech(lastAttempt:Long,now:Long):Boolean =
+    lastAttempt==0L || now-lastAttempt>=3000L
+
+internal fun shouldAnnounceLimitChange(previous:Int,current:Int,speed:Float,elapsed:Long,warningLevel:Int):Boolean =
+    previous in 5..160 && current in 5..160 && previous!=current && speed.isFinite() && speed>=7.2f &&
+        elapsed>=25000L && warningLevel==0
+
+internal fun roadAlertLabel(lang:String,level:Int):String {
+    val labels=if(level==2) listOf("Sınır aşıldı · OSM","Limit exceeded · OSM","Limit überschritten","Límite superado","تجاوز الحد","制限速度超過")
+        else listOf("Sınıra yaklaşıldı","Approaching limit","Tempolimit nahe","Cerca del límite","اقتراب من الحد","制限速度に接近")
+    return labels[listOf("tr","en","de","es","ar","ja").indexOf(lang).let{if(it<0)1 else it}]
+}

@@ -1171,8 +1171,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 29
-        versionName = "1.5.5-free-test"''', "version")
+'''versionCode = 30
+        versionName = "1.5.6-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

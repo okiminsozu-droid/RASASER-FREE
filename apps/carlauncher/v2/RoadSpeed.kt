@@ -150,25 +150,40 @@ private fun warning(l:RoadLimit,lang:String,over:Boolean):String=when(lang){
     else->(if(over)"Speed limit exceeded. " else "Approaching the speed limit. ")+roadLimitMessage(l,lang)
 }
 @Composable
-fun RoadLimitAlerts(limit:RoadLimit?,fix:RoadFix?,lang:String,speak:(String)->Unit) {
+fun RoadLimitAlerts(limit:RoadLimit?,fix:RoadFix?,lang:String,speak:(String)->Boolean) {
     var lastLimit by remember {mutableIntStateOf(-1)}
     var level by remember {mutableIntStateOf(0)}
     var lastAt by remember {mutableLongStateOf(0L)}
+    var lastAttemptAt by remember {mutableLongStateOf(0L)}
+    var lastAnnouncedLimit by remember {mutableIntStateOf(-1)}
     var candidateAt by remember {mutableLongStateOf(0L)}
     var candidate by remember {mutableStateOf<RoadLimit?>(null)}
     val latestSpeak by rememberUpdatedState(speak)
     LaunchedEffect(limit,fix,lang) {
-        val f=fix?:return@LaunchedEffect
+        val f=fix?:run {candidate=null;return@LaunchedEffect}
         val l=limit?:run {candidate=null;return@LaunchedEffect}
-        if(l.estimated||SystemClock.elapsedRealtime()-f.at !in 0L..12000L)return@LaunchedEffect
+        if(l.estimated||SystemClock.elapsedRealtime()-f.at !in 0L..12000L){candidate=null;return@LaunchedEffect}
         val now=SystemClock.elapsedRealtime()
         if(candidate?.way!=l.way||candidate?.kmh!=l.kmh){candidate=l;candidateAt=now;return@LaunchedEffect}
         if(now-candidateAt<2500)return@LaunchedEffect
         if(lastLimit!=l.kmh){lastLimit=l.kmh;level=0}
-        if(f.speed<l.kmh-10){level=0;return@LaunchedEffect}
+        if(f.speed<l.kmh-10)level=0
         val next=roadWarningLevel(f.speed,l.kmh,l.estimated)
-        if(canWarnRoad(next,level,if(lastAt==0L)Long.MAX_VALUE else now-lastAt)){
-            latestSpeak(warning(l,lang,next==2));level=next;lastAt=now
+        val elapsed=if(lastAt==0L)Long.MAX_VALUE else now-lastAt
+        if(!canRetrySpeech(lastAttemptAt,now))return@LaunchedEffect
+        if(canWarnRoad(next,level,elapsed)){
+            lastAttemptAt=now
+            if(latestSpeak(warning(l,lang,next==2))){
+                level=next;lastAt=now;lastAnnouncedLimit=l.kmh
+            }
+        } else if(lastAnnouncedLimit==-1) {
+            // Do not announce every initial GPS fix.
+            lastAnnouncedLimit=l.kmh
+        } else if(shouldAnnounceLimitChange(lastAnnouncedLimit,l.kmh,f.speed,elapsed,next)) {
+            lastAttemptAt=now
+            if(latestSpeak(roadLimitMessage(l,lang))){
+                lastAt=now;lastAnnouncedLimit=l.kmh
+            }
         }
     }
 }
@@ -180,7 +195,8 @@ fun RoadLimitPanel(limit:RoadLimit?,fix:RoadFix?,gps:Boolean,online:Boolean,came
         }
         Column(Modifier.weight(1f)) {
             Text(when(lang){"tr"->"HIZ SINIRI / RADAR";"de"->"TEMPOLIMIT";"es"->"LÍMITE";"ar"->"حد السرعة";"ja"->"制限速度";else->"SPEED LIMIT"},fontSize=11.sp,fontWeight=FontWeight.Bold,color=accent,maxLines=1)
-            Text(when {camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+(mediaLabel(lang,"signs"));!gps->uiText(lang,"gpsMissing");!online->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},fontSize=11.sp,color=Color.White,maxLines=1)
+            val alert=if(gps && fix!=null && limit!=null && SystemClock.elapsedRealtime()-fix.at in 0L..12000L) roadWarningLevel(fix.speed,limit.kmh,limit.estimated) else 0
+            Text(when {alert>0->roadAlertLabel(lang,alert);camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+mediaLabel(lang,"signs");!gps->uiText(lang,"gpsMissing");!online->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},fontSize=11.sp,color=when(alert){2->Color(0xFFFF8888);1->Color(0xFFFFC66A);else->Color.White},maxLines=1)
         }
     }
 }
