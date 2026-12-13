@@ -34,7 +34,7 @@ fun newLivePlayer(context: Context, audioOnly: Boolean = false): ExoPlayer {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(if(audioOnly) C.AUDIO_CONTENT_TYPE_MUSIC else C.AUDIO_CONTENT_TYPE_MOVIE).build(),true)
             setHandleAudioBecomingNoisy(true)
-            if(!audioOnly) trackSelectionParameters=trackSelectionParameters.buildUpon().setMaxVideoSize(1280,720).setMaxVideoBitrate(3500000).build()
+            trackSelectionParameters=trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,audioOnly).setMaxVideoSize(1280,720).setMaxVideoBitrate(3500000).build()
         }
 }
 
@@ -44,8 +44,10 @@ private fun isWebUrl(value: String) = value.startsWith("https://",true) || value
 suspend fun liveItem(url: String, television: Boolean = false, forceHls: Boolean = false): MediaItem = withContext(Dispatchers.IO) {
     var target=url
     var hls=false
+    var dash=false
     val path=runCatching { URL(url).path.lowercase(Locale.ROOT) }.getOrDefault(url.lowercase(Locale.ROOT))
     if(path.endsWith(".m3u8")) hls=true
+    if(path.endsWith(".mpd")) dash=true
     if(path.endsWith(".m3u") || path.endsWith(".pls")) {
         val c=URL(url).openConnection() as HttpURLConnection
         c.connectTimeout=5000
@@ -63,7 +65,8 @@ suspend fun liveItem(url: String, television: Boolean = false, forceHls: Boolean
         } catch(_:Exception) { } finally { c.disconnect() }
     }
     val builder=MediaItem.Builder().setUri(target)
-    if(hls || forceHls || runCatching { URL(target).path.endsWith(".m3u8",true) }.getOrDefault(false)) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    if(dash) builder.setMimeType(MimeTypes.APPLICATION_MPD)
+    else if(hls || forceHls || runCatching { URL(target).path.endsWith(".m3u8",true) }.getOrDefault(false)) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
     builder.build()
 }
 
@@ -72,8 +75,8 @@ suspend fun prepareTvSource(player: ExoPlayer, channel: TvChannel, forceHls: Boo
     val item=liveItem(channel.url,true,forceHls)
     val factory=DefaultHttpDataSource.Factory()
         .setUserAgent(channel.userAgent.ifBlank { "RaSaSeR-Car/3.9" })
-        .setConnectTimeoutMs(7000).setReadTimeoutMs(12000).setAllowCrossProtocolRedirects(true)
-    if(channel.referrer.isNotBlank()) factory.setDefaultRequestProperties(mapOf("Referer" to channel.referrer))
+        .setConnectTimeoutMs(10000).setReadTimeoutMs(20000).setAllowCrossProtocolRedirects(true)
+    if(channel.referrer.startsWith("https://") || channel.referrer.startsWith("http://")) factory.setDefaultRequestProperties(mapOf("Referer" to channel.referrer))
     player.setMediaSource(DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)).createMediaSource(item))
     player.prepare()
     player.playWhenReady=true
@@ -90,6 +93,7 @@ class RadioStreamPlayer(context: Context) {
     private var source=""
     private var notified=false
     private var forceHls=false
+    private var useLegacy=false
     private var stalled: ((Boolean)->Unit)?=null
     private var prepared: ((RadioStreamPlayer)->Unit)?=null
     private var error: ((RadioStreamPlayer,Int,Int)->Boolean)?=null
@@ -103,7 +107,7 @@ class RadioStreamPlayer(context: Context) {
         }
         override fun onPlayerError(e:PlaybackException) { error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
     }
-    fun setDataSource(url: String, tryHls: Boolean = false) { source=url; forceHls=tryHls }
+    fun setDataSource(url: String, tryHls: Boolean = false, attempt:Int=0) { source=url; forceHls=tryHls; useLegacy=StartupHealth.conservative(appContext) xor (attempt%2==1) }
     fun setOnBufferingListener(callback:(Boolean)->Unit) { stalled=callback }
     fun setOnPreparedListener(callback:(RadioStreamPlayer)->Unit) { prepared=callback }
     fun setOnErrorListener(callback:(RadioStreamPlayer,Int,Int)->Boolean) { error=callback }
@@ -114,7 +118,7 @@ class RadioStreamPlayer(context: Context) {
         task=scope.launch {
             try {
                 val item=liveItem(url,forceHls=forceHls)
-                if(StartupHealth.conservative(appContext)) {
+                if(useLegacy && !forceHls && !url.contains(".m3u8",true) && !url.contains(".mpd",true)) {
                     val p=android.media.MediaPlayer()
                     legacy=p
                     p.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())

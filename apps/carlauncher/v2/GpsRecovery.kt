@@ -20,17 +20,21 @@ fun availableCarProviders(lm:LocationManager):List<String> {
 }
 data class GpsMotion(val kmh:Float,val bearing:Float)
 class GpsMotionTracker {
-    private var base:Location?=null
-    private var baseAt=0L
+    private val bases=mutableMapOf<String,Pair<Location,Long>>()
+    private val motion=mutableMapOf<String,Pair<GpsMotion,Long>>()
     fun update(p:Location,at:Long,precise:Boolean):GpsMotion? {
-        if(!precise || !p.hasAccuracy() || p.accuracy>15f) {base=null;return null}
-        val b=base
-        if(b==null || b.provider!=p.provider || at-baseAt>15000L || at<=baseAt) {base=Location(p);baseAt=at;return null}
-        val elapsed=at-baseAt
-        if(elapsed<5000L)return null
+        val provider=p.provider ?: return null
+        if(!precise || !p.hasAccuracy() || p.accuracy>15f) {bases.remove(provider);motion.remove(provider);return null}
+        val base=bases[provider]
+        if(base==null || at-base.second>15000L || at<=base.second) {bases[provider]=Location(p) to at;motion.remove(provider);return null}
+        val b=base.first
+        val elapsed=at-base.second
+        if(elapsed<5000L)return motion[provider]?.takeIf{at-it.second in 0L..5000L}?.first
         val v=derivedMotionKmh(b.distanceTo(p),b.accuracy,p.accuracy,elapsed)
-        if(v!=null || elapsed>=10000L) {base=Location(p);baseAt=at}
-        return v?.let { GpsMotion(it,b.bearingTo(p)) }
+        if(v!=null || elapsed>=10000L) {bases[provider]=Location(p) to at}
+        if(v!=null) return GpsMotion(v,b.bearingTo(p)).also{motion[provider]=it to at}
+        motion.remove(provider)
+        return null
     }
 }
 @Composable

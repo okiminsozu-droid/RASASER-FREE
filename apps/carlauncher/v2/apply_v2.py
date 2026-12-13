@@ -1180,6 +1180,13 @@ s=replace(s,"    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) r
 # V5.8: automatically use internet when available; preserve offline GPS
 s=replace(s,"    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable)","    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable,mediaNetworkEpoch)","refresh road data on network transition")
 s=replace(s,"    LaunchedEffect(internetAvailable,pendingOfflineAddress) {","    LaunchedEffect(internetAvailable,mediaNetworkEpoch) {\n        if(internetAvailable && hasLoc && gpsForeground && (lastFixAt==0L || SystemClock.elapsedRealtime()-lastFixAt>12000L)) gpsRequestEpoch++\n    }\n    LaunchedEffect(internetAvailable,pendingOfflineAddress) {","reacquire enabled network location automatically")
+# V5.9: media recovery, audio-only TV independent of GPS, provider diagnostics
+s=replace(s,"    LaunchedEffect(motionActive) { if(motionActive) tvOpen=false }","    // TV audio remains available; video tracks and surface are disabled until stationary evidence is valid.","audio access independent of GPS")
+s=replace(s,"            if(cmd.action==\"tv\" && motionActive) { voiceHelp=false; voiceMessage=t(\"tvParked\"); commandSpeaker(voiceMessage); return@voiceAction }\n","","allow audio TV command")
+s=replace(s,"            player.setDataSource(source,radioRetry>=2 && !source.contains(\".m3u8\",true))","            player.setDataSource(source,radioRetry>=3 && !source.contains(\".m3u8\",true) && !source.contains(\".mpd\",true),radioRetry)","alternate radio engines and last format fallback")
+s=replace(s,"            delay(14000L + radioRetry*5000L)","            delay(25000L + radioRetry*5000L)","allow slow buffers to finish")
+s=replace(s,"    DisposableEffect(hasLoc, gpsRequestEpoch, gpsForeground) {","    val gpsFine=ContextCompat.checkSelfPermission(act,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED\n    DisposableEffect(hasLoc, gpsFine, gpsRequestEpoch, gpsForeground) {","restart provider after precise permission upgrade")
+s=replace(s,"    LaunchedEffect(hasLoc) {\n        while(hasLoc) {\n            delay(120000L)","    LaunchedEffect(hasLoc,gpsForeground) {\n        var lastProviders=availableCarProviders(act.getSystemService(Context.LOCATION_SERVICE) as LocationManager)\n        var nextRestart=SystemClock.elapsedRealtime()+120000L\n        while(hasLoc && gpsForeground) {\n            delay(5000L)\n            val providers=availableCarProviders(act.getSystemService(Context.LOCATION_SERVICE) as LocationManager)\n            if(providers!=lastProviders){lastProviders=providers;gpsRequestEpoch++;nextRestart=SystemClock.elapsedRealtime()+120000L}\n            if(SystemClock.elapsedRealtime()<nextRestart) continue\n            nextRestart=SystemClock.elapsedRealtime()+120000L","watch GPS provider enabled changes without repeated cold starts")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt"]:
@@ -1187,13 +1194,14 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 32
-        versionName = "1.5.8-free-test"''', "version")
+'''versionCode = 33
+        versionName = "1.5.9-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")''', "media3")
 # Distinct debug package keeps the user's original working test APK installed.
 g = replace(g, '''    buildTypes {
