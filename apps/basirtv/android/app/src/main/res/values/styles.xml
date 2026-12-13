@@ -1,6 +1,6 @@
 <resources>
     <style name="BasirTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@drawable/basir_logo</item>
+        <item name="android:windowBackground">@drawable/basir_launch_background</item>
         <item name="android:statusBarColor">#09090B</item>
         <item name="android:navigationBarColor">#09090B</item>
         <item name="android:windowLightStatusBar">false</item>
