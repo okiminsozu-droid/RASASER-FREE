@@ -94,6 +94,11 @@ class CatalogRepository(private val context: Context) {
         CatalogParser.parse(JSONObject(String(cache.readFully(),Charsets.UTF_8)),true)
     }.getOrNull()
     @Synchronized
+    fun freshCache(): TvCatalog? {
+        val age = System.currentTimeMillis() - cache.baseFile.lastModified()
+        return if (age in 0L..21_600_000L) cached() else null
+    }
+    @Synchronized
     fun refresh(): TvCatalog {
         val data = JSONObject()
         for (key in endpoints) data.put(key, download(key))
