@@ -22,7 +22,7 @@ import java.net.URLEncoder
 import kotlin.math.*
 
 data class RoadFix(val lat:Double,val lon:Double,val accuracy:Float,val speed:Float,val bearing:Float?,val at:Long)
-data class RoadLimit(val way:Long,val kmh:Int,val estimated:Boolean,val name:String)
+data class RoadLimit(val way:Long,val kmh:Int,val estimated:Boolean,val name:String,val cached:Boolean=false)
 private data class Pt(val lat:Double,val lon:Double)
 private data class Way(val id:Long,val tags:JSONObject,val points:List<Pt>)
 private data class Match(val way:Way,val distance:Double,val score:Double,val forward:Boolean?)
@@ -33,10 +33,12 @@ private fun metres(a:Pt,b:Pt):Double {
     val x=(a.lon-b.lon)*111320*cos(Math.toRadians((a.lat+b.lat)/2))
     return hypot(x,y)
 }
-private fun loadRoads(f:RoadFix):RoadBatch {
+private fun loadRoads(f:RoadFix,endpoint:String):RoadBatch {
     val query="[out:json][timeout:12];way(around:1100,${f.lat},${f.lon})[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$\"];out geom;"
-    val data=JSONObject(httpGet("https://overpass-api.de/api/interpreter?data="+URLEncoder.encode(query,"UTF-8")))
+    val data=JSONObject(readRoadResponse(endpoint+"?data="+URLEncoder.encode(query,"UTF-8")))
+    if(data.optString("remark").isNotBlank())throw java.io.IOException("Incomplete road response")
     val arr=data.getJSONArray("elements")
+    if(arr.length()>8000)throw java.io.IOException("Road response too large")
     val ways=(0 until arr.length()).mapNotNull { i ->
         val o=arr.optJSONObject(i) ?: return@mapNotNull null
         val tags=o.optJSONObject("tags") ?: return@mapNotNull null
@@ -45,6 +47,27 @@ private fun loadRoads(f:RoadFix):RoadBatch {
         if(points.size<2) null else Way(o.optLong("id"),tags,points)
     }
     return RoadBatch(Pt(f.lat,f.lon),SystemClock.elapsedRealtime(),ways)
+}
+// Read-only public OSM services; use a bounded response and no cookies or account identifiers.
+private fun readRoadResponse(address:String):String {
+    val c=java.net.URL(address).openConnection() as javax.net.ssl.HttpsURLConnection
+    c.connectTimeout=7000;c.readTimeout=18000;c.instanceFollowRedirects=false
+    c.setRequestProperty("User-Agent","RaSaSeR-Car/5.8")
+    c.setRequestProperty("Accept","application/json")
+    try {
+        if(c.responseCode!=200)throw java.io.IOException("Road HTTP "+c.responseCode)
+        return c.inputStream.bufferedReader(Charsets.UTF_8).use {reader->
+            val out=StringBuilder()
+            val buffer=CharArray(8192)
+            while(true){
+                val count=reader.read(buffer)
+                if(count<0)break
+                if(out.length+count>4*1024*1024)throw java.io.IOException("Road response too large")
+                out.append(buffer,0,count)
+            }
+            out.toString()
+        }
+    } finally {c.disconnect()}
 }
 private fun angle(a:Double,b:Double)=abs((a-b+540)%360-180)
 private fun match(f:RoadFix,w:Way):Match? {
@@ -99,35 +122,45 @@ private fun select(batch:RoadBatch,f:RoadFix):RoadLimit? {
 }
 private data class RoadReading(val limit:RoadLimit,val fix:RoadFix,val batchAt:Long)
 @Composable
-fun rememberRoadLimit(fix:RoadFix?,online:Boolean):RoadLimit? {
+fun rememberRoadLimit(fix:RoadFix?,online:Boolean,networkEpoch:Int=0):RoadLimit? {
     val latest by rememberUpdatedState(fix)
-    var batch by remember { mutableStateOf<RoadBatch?>(null) }
+    var batches by remember { mutableStateOf<List<RoadBatch>>(emptyList()) }
     var reading by remember { mutableStateOf<RoadReading?>(null) }
-    LaunchedEffect(online) {
-        var lastAttempt=0L
-        var failures=0
-        while(true) {
+    var lastAttempt by remember {mutableLongStateOf(0L)}
+    var lastSuccessEpoch by remember {mutableIntStateOf(-1)}
+    var failures by remember {mutableIntStateOf(0)}
+    val endpoints=remember {listOf("https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter")}
+    // Reconnect or Wi-Fi/cellular handover refreshes road data automatically, with a shared retry budget.
+    LaunchedEffect(online,networkEpoch) {
+        while(online) {
             val f=latest
             val now=SystemClock.elapsedRealtime()
-            val old=batch
-            if(f!=null && now-f.at in 0L..12000L && online) {
-                val need=old==null||now-old.at>120000L||metres(old.origin,Pt(f.lat,f.lon))>550
-                if(need&&(lastAttempt==0L||now-lastAttempt>=if(failures==0)30000L else (30000L*failures).coerceAtMost(180000L))) {
+            if(f!=null && now-f.at in 0L..12000L) {
+                val old=batches.firstOrNull {now-it.at in 0L..120000L && metres(it.origin,Pt(f.lat,f.lon))<=550}
+                if((old==null || lastSuccessEpoch!=networkEpoch) && roadFetchDue(now,lastAttempt,failures)) {
                     lastAttempt=now
-                    try {batch=withContext(Dispatchers.IO){loadRoads(f)};failures=0}
-                    catch(e:CancellationException){throw e}
+                    val endpoint=endpoints[failures%endpoints.size]
+                    try {
+                        val downloaded=withContext(Dispatchers.IO){loadRoads(f,endpoint)}
+                        // Keep at most three recent geographic batches in RAM, not a persistent travel history.
+                        batches=(listOf(downloaded)+batches.filter {metres(it.origin,downloaded.origin)>250 && now-it.at<=180000L}).take(3)
+                        failures=0;lastSuccessEpoch=networkEpoch
+                    } catch(e:CancellationException){throw e}
                     catch(_:Exception){failures=(failures+1).coerceAtMost(6)}
                 }
             }
-            delay(2000L)
+            delay(1500L)
         }
     }
-    LaunchedEffect(fix,batch) {
+    LaunchedEffect(fix,batches) {
         val f=fix
-        val b=batch
-        if(f==null || b==null || SystemClock.elapsedRealtime()-f.at !in 0L..12000L) {reading=null;return@LaunchedEffect}
+        if(f==null || SystemClock.elapsedRealtime()-f.at !in 0L..12000L) {reading=null;return@LaunchedEffect}
+        // Use only a recent nearby batch, never a limit from an unrelated road.
+        val now=SystemClock.elapsedRealtime()
+        val b=batches.firstOrNull {now-it.at in 0L..180000L && metres(it.origin,Pt(f.lat,f.lon))<=950}
+        if(b==null){reading=null;return@LaunchedEffect}
         val selected=withContext(Dispatchers.Default){select(b,f)}
-        reading=selected?.let {RoadReading(it,f,b.at)}
+        reading=selected?.let{RoadReading(it,f,b.at)}
     }
     val r=reading ?: return null
     val f=fix ?: return null
@@ -135,7 +168,7 @@ fun rememberRoadLimit(fix:RoadFix?,online:Boolean):RoadLimit? {
     if(now-f.at !in 0L..12000L || now-r.batchAt !in 0L..180000L || f.at-r.fix.at !in 0L..3500L ||
         metres(Pt(f.lat,f.lon),Pt(r.fix.lat,r.fix.lon))>18.0 ||
         (f.bearing!=null && r.fix.bearing!=null && f.speed>=8f && angle(f.bearing.toDouble(),r.fix.bearing.toDouble())>25.0))return null
-    return r.limit
+    return r.limit.copy(cached=!online || lastSuccessEpoch!=networkEpoch || failures>0)
 }
 fun roadLimitMessage(l:RoadLimit,lang:String):String=when(lang){
     "tr"->if(l.estimated) "Tahmini sınır ${l.kmh}. Trafik levhasını kontrol edin." else "Harita verisine göre bu yolda hız sınırı ${l.kmh} kilometre saat."
@@ -196,7 +229,7 @@ fun RoadLimitPanel(limit:RoadLimit?,fix:RoadFix?,gps:Boolean,online:Boolean,came
         Column(Modifier.weight(1f)) {
             Text(when(lang){"tr"->"HIZ SINIRI / RADAR";"de"->"TEMPOLIMIT";"es"->"LÍMITE";"ar"->"حد السرعة";"ja"->"制限速度";else->"SPEED LIMIT"},fontSize=11.sp,fontWeight=FontWeight.Bold,color=accent,maxLines=1)
             val alert=if(gps && fix!=null && limit!=null && SystemClock.elapsedRealtime()-fix.at in 0L..12000L) roadWarningLevel(fix.speed,limit.kmh,limit.estimated) else 0
-            Text(when {alert>0->roadAlertLabel(lang,alert);camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+mediaLabel(lang,"signs");!gps->uiText(lang,"gpsMissing");!online->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},fontSize=11.sp,color=when(alert){2->Color(0xFFFF8888);1->Color(0xFFFFC66A);else->Color.White},maxLines=1)
+            Text(when {alert>0->roadAlertLabel(lang,alert);camera->uiText(lang,"radarDistance");limit!=null->(if(limit.estimated)"~ " else "")+"OSM · "+if(limit.cached)mediaLabel(lang,"offline") else mediaLabel(lang,"signs");!gps->uiText(lang,"gpsMissing");!online->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},fontSize=11.sp,color=when(alert){2->Color(0xFFFF8888);1->Color(0xFFFFC66A);else->Color.White},maxLines=1)
         }
     }
 }

@@ -1177,6 +1177,9 @@ s=replace(s,"gpsReady && roadFix?.let { SystemClock.elapsedRealtime()-it.at in 0
 s=replace(s,"ProSpeedGauge(speed,gpsReady,accent,Modifier.fillMaxSize())","ProSpeedGauge(speed,gpsReady && roadFix?.speed?.isFinite()==true,accent,Modifier.fillMaxSize().clickable { gpsDetails=true })","tap speedometer to diagnose")
 s=replace(s,"    if(voiceHelp) ProVoicePanel(","    if(gpsDetails) GpsRecoveryDialog(act,lang,proAccent,gpsStatus,roadFix,motionActive,internetAvailable,roadLimit!=null,{gpsDetails=false},{gpsRequestEpoch++;hasLoc=locationAllowed();initialPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))},{act.tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))})\n    if(voiceHelp) ProVoicePanel(","GPS diagnostic dialog")
 s=replace(s,"    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable)","    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable)","keep road lookup with no speed")
+# V5.8: automatically use internet when available; preserve offline GPS
+s=replace(s,"    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable)","    val roadLimit=rememberRoadLimit(if(gpsReady && gpsForeground) roadFix else null,internetAvailable,mediaNetworkEpoch)","refresh road data on network transition")
+s=replace(s,"    LaunchedEffect(internetAvailable,pendingOfflineAddress) {","    LaunchedEffect(internetAvailable,mediaNetworkEpoch) {\n        if(internetAvailable && hasLoc && gpsForeground && (lastFixAt==0L || SystemClock.elapsedRealtime()-lastFixAt>12000L)) gpsRequestEpoch++\n    }\n    LaunchedEffect(internetAvailable,pendingOfflineAddress) {","reacquire enabled network location automatically")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt"]:
@@ -1184,8 +1187,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 31
-        versionName = "1.5.7-free-test"''', "version")
+'''versionCode = 32
+        versionName = "1.5.8-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

@@ -27,3 +27,7 @@ internal fun roadAlertLabel(lang:String,level:Int):String {
         else listOf("Sınıra yaklaşıldı","Approaching limit","Tempolimit nahe","Cerca del límite","اقتراب من الحد","制限速度に接近")
     return labels[listOf("tr","en","de","es","ar","ja").indexOf(lang).let{if(it<0)1 else it}]
 }
+
+// Keep public endpoint usage bounded across reconnects; consecutive failures back off.
+internal fun roadFetchDue(now:Long,last:Long,failures:Int):Boolean =
+    last==0L || now-last >= (30000L*(failures.coerceIn(0,6)+1)).coerceAtMost(180000L)

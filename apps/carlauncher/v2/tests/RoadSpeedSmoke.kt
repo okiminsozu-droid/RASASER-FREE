@@ -22,5 +22,11 @@ fun main(){
     check(!shouldAnnounceLimitChange(70,50,0f,25000,0))
     check(!shouldAnnounceLimitChange(70,70,30f,25000,0))
     check(!shouldAnnounceLimitChange(70,50,30f,24999,0))
-    println("Road rules: 31 assertions passed")
+    check(roadFetchDue(1000,0,0))
+    check(!roadFetchDue(30999,1000,0))
+    check(roadFetchDue(31000,1000,0))
+    check(!roadFetchDue(31000,1000,1))
+    check(roadFetchDue(61000,1000,1))
+    check(roadFetchDue(181000,1000,6))
+    println("Road rules: 37 assertions passed")
 }
