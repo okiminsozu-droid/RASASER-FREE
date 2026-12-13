@@ -28,6 +28,12 @@ import java.util.Date
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -192,6 +198,17 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val health = remember { HealthStore(context.applicationContext) }
     var favoriteCountries by remember { mutableStateOf(favorites.countries()) }
     var favoriteChannels by remember { mutableStateOf(favorites.channels()) }
+    var favoriteCategories by remember { mutableStateOf(favorites.categories()) }
+    var showCategories by remember { mutableStateOf(false) }
+    var favoriteCategoriesOnly by remember { mutableStateOf(false) }
+    var contentLanguage by remember { mutableStateOf("all") }
+    var previewOn by remember { mutableStateOf(guidePrefs.getBoolean("preview",true)) }
+    val gridState=rememberLazyGridState()
+    val frames=remember { mutableStateMapOf<String,PreviewFrame>() }
+    val attempts=remember { mutableMapOf<String,Long>() }
+    var previewId by remember { mutableStateOf<String?>(null) }
+    val isoLanguage=mapOf("tr" to setOf("tur","tr"),"en" to setOf("eng","en"),"de" to setOf("deu","ger","de"),
+        "es" to setOf("spa","es"),"ja" to setOf("jpn","ja"),"ar" to setOf("ara","ar"))
     var favoritesOnly by remember { mutableStateOf(false) }
     var favoriteCountriesOnly by remember { mutableStateOf(false) }
     var catalog by remember { mutableStateOf<TvCatalog?>(repository.initial()) }
@@ -219,7 +236,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         notice = ""
         try {
             if(catalog?.channels.orEmpty().size <= 6) {
-                withContext(Dispatchers.IO) { repository.cached() ?: repository.bundled() }?.let { catalog = it }
+                withContext(Dispatchers.IO) { repository.cached()?.takeIf { it.channels.any { ch -> ch.languages.isNotEmpty() } } ?: repository.bundled() ?: repository.cached() }?.let { catalog = it }
             }
             val force = refresh != lastAttempt
             lastAttempt = refresh
@@ -255,10 +272,12 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                 ch.categories.joinToString(" ") { categoryNames[it].orEmpty() + " " + it }, guide.now(ch.id,now)?.title.orEmpty(), guide.next(ch.id,now)?.title.orEmpty()).joinToString(" "))
         }
     }
-    val filtered = remember(catalog,country,category,query,hdOnly,favoritesOnly,favoriteChannels,searchIndex) {
+    val filtered = remember(catalog,country,category,query,hdOnly,favoritesOnly,favoriteChannels,searchIndex,contentLanguage) {
         val terms = searchKey(query).split(' ').filter(String::isNotBlank)
         catalog?.channels.orEmpty().filter {
             (it.sources.isNotEmpty() || it.id in favoriteChannels) &&
+            (contentLanguage=="all" || it.languages.isEmpty() || it.languages.any { lang -> lang in isoLanguage[contentLanguage].orEmpty() } ||
+                it.id in favoriteChannels && favoritesOnly) &&
             (country == "ALL" || country == it.country) &&
             (category == "all" || category in it.categories) &&
             (terms.all { term -> searchIndex[it.id].orEmpty().contains(term) }) &&
@@ -288,9 +307,74 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val viewingOnly=full || pip
     val featured = chosen ?: filtered.firstOrNull()
     val playing = engine.active
+    val visibleChannels=remember(filtered){filtered.associateBy{it.id}}
+    LaunchedEffect(foreground,pip,playing,full,tab,previewOn,visibleChannels) {
+        previewId=null
+        try {
+            while(foreground && !pip && !playing && !full && tab!=3 && previewOn) {
+                if(unmeteredConnection(context)) {
+                    val at=System.currentTimeMillis()
+                    val next=gridState.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}
+                        .firstOrNull { id -> visibleChannels[id]?.sources?.isNotEmpty()==true && at-(attempts[id]?:0L)>120_000L }
+                    if(next!=null) {
+                        if(attempts.size>=256) attempts.clear()
+                        attempts[next]=at;previewId=next;delay(10_000);previewId=null
+                    }
+                }
+                delay(2500)
+            }
+        } finally { previewId=null }
+    }
     val cardShape = RoundedCornerShape(13.dp)
     Column(Modifier.fillMaxSize().background(Oled).then(
         if(viewingOnly) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
+        if(!viewingOnly) {
+            Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.basir_logo),"BASİR TV",Modifier.size(34.dp))
+                Text("BASİR TV",color=Gold,style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f),maxLines=1)
+                IconButton(onClick={tab=0;country="ALL";category="all";query="";contentLanguage="all";favoritesOnly=false}) {
+                    Icon(Icons.Default.Apps,L("Tümü"),tint=Gold)
+                }
+                IconButton(onClick={showSearch=!showSearch;tab=0;favoritesOnly=false}) {
+                    Icon(Icons.Default.Search,L("Kanal, ülke, kategori veya program ara"),tint=Gold)
+                }
+                IconButton(onClick={tab=3}) { Icon(Icons.Default.Settings,L("Ayarlar"),tint=Gold) }
+                Box {
+                    OutlinedButton(onClick={showLanguage=true},contentPadding=PaddingValues(horizontal=8.dp)) {
+                        Text(CatalogParser.flag(AppLanguage.flagCode()),color=Gold)
+                        Icon(Icons.Default.ArrowDropDown,L("Dil"),tint=Gold,modifier=Modifier.size(18.dp))
+                    }
+                    DropdownMenu(expanded=showLanguage,onDismissRequest={showLanguage=false}) {
+                        AppLanguage.options.forEach { (code,name) ->
+                            DropdownMenuItem(text={Text(name)},onClick={
+                                AppLanguage.select(context,code);contentLanguage=code;audio=code;engine.selectAudio(code)
+                                country="ALL";category="all";query="";tab=0;favoritesOnly=false;showLanguage=false
+                            },trailingIcon={if(language==code) Icon(Icons.Default.Check,null,tint=Gold)})
+                        }
+                    }
+                }
+            }
+            if(tab==0) {
+                Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Default.Public,null,tint=Gold,modifier=Modifier.size(20.dp))
+                    Text(L("Ülkeler"),color=Color.White,modifier=Modifier.weight(1f).padding(start=6.dp))
+                    IconButton(onClick={favoriteCountriesOnly=false;showCountries=true},modifier=Modifier.size(40.dp)){
+                        Icon(Icons.Default.List,L("Ülkeler"),tint=Gold)
+                    }
+                }
+                LazyRow(Modifier.fillMaxWidth().padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    item { FilterChip(selected=country=="ALL",onClick={country="ALL"},label={Text(L("Tümü"))}) }
+                    items(countries.sortedWith(compareBy<TvCountry>{it.code !in favoriteCountries}.thenBy{it.code!="TR"}.thenByDescending{counts[it.code]?:0}.thenBy{it.name}),key={it.code}) { c ->
+                        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(if(country==c.code) Color(0xFF362B15) else Color(0xFF19191D))
+                            .border(1.dp,if(country==c.code) Gold else Color(0xFF47474D),RoundedCornerShape(18.dp)),verticalAlignment=Alignment.CenterVertically) {
+                            Text("${c.flag} ${c.name}",color=if(country==c.code) Gold else Color.White,
+                                modifier=Modifier.clickable{country=c.code;contentLanguage="all"}.padding(start=10.dp,top=10.dp,bottom=10.dp))
+                            FavoriteStar(c.code in favoriteCountries,L("Ülke favorisi")) { favoriteCountries=favorites.toggleCountry(c.code) }
+                        }
+                    }
+                }
+            }
+        }
         if(playing || viewingOnly) {
             Column(modifier=if(viewingOnly) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp)) {
                 Box(modifier=if(viewingOnly) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth()
@@ -301,7 +385,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         }
                     },modifier=Modifier.fillMaxSize(),onRelease={it.player=null},
                         update={it.player=engine.player;it.resizeMode=resize;it.useController=!pip})
-                    if(!engine.videoReady && !pip) Text(L(engine.status) + engine.sourceInfo.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty(),color=Color.White,
+                    if(!engine.videoReady && !pip) Text(L("Bağlanıyor…"),color=Color.White,
                         modifier=Modifier.align(Alignment.TopStart).background(Color(0xB0000000)).padding(8.dp),
                         style=MaterialTheme.typography.labelSmall)
                 }
@@ -309,27 +393,17 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     Column(Modifier.weight(1f).padding(start=4.dp)) {
                         Text(chosen?.name ?: "BASİR TV",color=Gold,maxLines=1,overflow=TextOverflow.Ellipsis)
                         val p=chosen?.let{guide.now(it.id,now)}
-                        Text(listOfNotNull(p?.title,engine.quality.takeIf{engine.videoReady}).joinToString(" • ").ifBlank{L(engine.status)},
+                        Text(listOfNotNull(p?.title,engine.quality.takeIf{engine.videoReady}).joinToString(" • ").ifBlank{""},
                             color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
                     }
-                    TextButton(onClick={stepChannel(-1)}) { Text("‹") }
-                    TextButton(onClick={stepChannel(1)}) { Text("›") }
-                    TextButton(onClick={settings=true}) { Text("⚙") }
-                    TextButton(onClick={full=!full}) { Text(if(full) "↙" else "⛶") }
+                    IconButton(onClick={stepChannel(-1)}) { Icon(Icons.Default.ChevronLeft,null,tint=Gold) }
+                    IconButton(onClick={stepChannel(1)}) { Icon(Icons.Default.ChevronRight,null,tint=Gold) }
+                    IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,L("Ayarlar"),tint=Gold) }
+                    IconButton(onClick={full=!full}) { Icon(if(full) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,L("Tam ekran"),tint=Gold) }
                 }
             }
         }
         if(!viewingOnly) {
-            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.basir_logo),"BASİR TV",Modifier.size(42.dp))
-                Text("BASİR TV",color=Gold,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-                IconButton(onClick={showSearch=!showSearch;tab=0;favoritesOnly=false}) {
-                    Text("⌕",color=Color.White,style=MaterialTheme.typography.headlineMedium)
-                }
-                OutlinedButton(onClick={showLanguage=true},contentPadding=PaddingValues(horizontal=10.dp)) {
-                    Text("🌐 ${language.uppercase(Locale.ROOT)} ▾",color=Gold)
-                }
-            }
             if(showSearch) OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
                 label={Text(L("Kanal, ülke, kategori veya program ara"))},
                 modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp))
@@ -338,6 +412,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("BASİR TV PREMIUM",color=Gold,style=MaterialTheme.typography.titleLarge)
                     TextButton(onClick={settings=true}) { Text(L("Oynatıcı ayarları")) }
+                    Row(verticalAlignment=Alignment.CenterVertically) { Text(L("Canlı önizleme"),modifier=Modifier.weight(1f)); Switch(checked=previewOn,onCheckedChange={previewOn=it;guidePrefs.edit().putBoolean("preview",it).apply()}) }
                     if(chosen?.website!=null) TextButton(onClick={chosen?.website?.let { address -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))) } }}) { Text("Resmi yayıncı sitesi") }
                     if(android.os.Build.VERSION.SDK_INT>=30) {
                         val exit=remember { runCatching { context.getSystemService(android.app.ActivityManager::class.java)?.getHistoricalProcessExitReasons(null,0,1)?.firstOrNull() }.getOrNull() }
@@ -358,7 +433,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     if(castNotice.isNotBlank()) Text(L(castNotice),color=Color.LightGray)
                 }
             } else {
-            LazyVerticalGrid(columns=GridCells.Adaptive(150.dp),modifier=Modifier.weight(1f),
+            LazyVerticalGrid(columns=GridCells.Adaptive(150.dp),state=gridState,modifier=Modifier.weight(1f),
                 horizontalArrangement=Arrangement.spacedBy(9.dp),verticalArrangement=Arrangement.spacedBy(9.dp),
                 contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)) {
                 if(tab==0 && !playing) item(span={GridItemSpan(maxLineSpan)}) {
@@ -376,7 +451,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(chosen?.name ?: featured?.name ?: "BASİR TV",color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
-                                Text(if(chosen!=null) L(engine.status) else L("Yayın seçin"),
+                                Text(if(chosen!=null) L("Yayın açılamadı") else "",
                                     color=Color.LightGray,style=MaterialTheme.typography.labelSmall)
                             }
                             if(engine.currentUrl()!=null) {
@@ -390,39 +465,35 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                 if(tab==2) item(span={GridItemSpan(maxLineSpan)}) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Text(L("Favori kanallar"),color=Gold,modifier=Modifier.weight(1f))
-                        TextButton(onClick={favoriteCountriesOnly=true;showCountries=true}) { Text(L("Favori ülkeler")) }
+                        TextButton(onClick={favoriteCountriesOnly=true;showCountries=true}) { Icon(Icons.Default.Public,L("Favori ülkeler"),tint=Gold) }
+                        TextButton(onClick={favoriteCategoriesOnly=true;showCategories=true}) { Icon(Icons.Default.Category,L("Favori konular"),tint=Gold) }
                     }
                 }
                 if(tab==0) item(span={GridItemSpan(maxLineSpan)}) {
                     Column {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text("🌐  ${L("Ülkeler").uppercase(AppLanguage.locale())}",color=Color.White,
-                                style=MaterialTheme.typography.titleSmall,modifier=Modifier.weight(1f))
-                            TextButton(onClick={favoriteCountriesOnly=false;showCountries=true}) { Text("› ${L("Tümü")}",color=Color.LightGray) }
+                            Icon(Icons.Default.Category,null,tint=Gold,modifier=Modifier.size(20.dp))
+                            Text(L("Konular"),modifier=Modifier.weight(1f).padding(start=6.dp))
+                            IconButton(onClick={favoriteCategoriesOnly=false;showCategories=true},modifier=Modifier.size(40.dp)) { Icon(Icons.Default.List,L("Konular"),tint=Gold) }
                         }
-                        LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                            item { FilterChip(selected=country=="ALL",onClick={country="ALL"},label={Text(L("Tümü"))}) }
-                            items(countries.sortedWith(compareBy<TvCountry>{it.code!="TR"}.thenBy{it.code !in favoriteCountries}.thenBy{it.name}),key={it.code}) { c ->
-                                FilterChip(selected=country==c.code,onClick={country=c.code},label={Text("${c.flag} ${c.name}")},
-                                    trailingIcon={Text(if(c.code in favoriteCountries) "★" else "☆",color=Gold,
-                                        modifier=Modifier.clickable{favoriteCountries=favorites.toggleCountry(c.code)}.padding(4.dp))})
-                            }
-                        }
-                        Text("◇  ${L("Diğer").let { if(language=="tr") "KONULAR" else "Categories" }}",color=Color.White,
-                            style=MaterialTheme.typography.titleSmall,modifier=Modifier.padding(top=8.dp,bottom=2.dp))
                         LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             item { FilterChip(selected=category=="all",onClick={category="all"},label={Text(L("Tümü"))}) }
-                            items(catalog?.categories.orEmpty(),key={it.id}) { c ->
-                                FilterChip(selected=category==c.id,onClick={category=c.id},label={Text(L(c.name))})
+                            items(catalog?.categories.orEmpty().sortedWith(compareBy<TvCategory>{it.id !in favoriteCategories}.thenBy{L(it.name)}),key={it.id}) { c ->
+                                Row(Modifier.clip(RoundedCornerShape(18.dp)).background(if(category==c.id) Color(0xFF362B15) else Color(0xFF19191D))
+                                    .border(1.dp,if(category==c.id) Gold else Color(0xFF47474D),RoundedCornerShape(18.dp)),verticalAlignment=Alignment.CenterVertically) {
+                                    Text(L(c.name),modifier=Modifier.clickable{category=c.id}.padding(start=10.dp,top=10.dp,bottom=10.dp))
+                                    FavoriteStar(c.id in favoriteCategories,L("Favori konular")) { favoriteCategories=favorites.toggleCategory(c.id) }
+                                }
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text("▣  ${L("Canlı TV").uppercase(AppLanguage.locale())}",color=Color.White,
+                            Icon(Icons.Default.LiveTv,null,tint=Gold,modifier=Modifier.size(20.dp))
+                            Text(L("Canlı TV").uppercase(AppLanguage.locale()),color=Color.White,
                                 style=MaterialTheme.typography.titleSmall,modifier=Modifier.weight(1f))
                             Text("${filtered.size} ${L("kanal")}",color=Color.LightGray,style=MaterialTheme.typography.labelSmall)
                         }
                         if(loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top=4.dp),color=Gold)
-                        if(notice.isNotBlank()) Text(L(notice),color=Color.LightGray,style=MaterialTheme.typography.bodySmall)
+                        
                     }
                 }
                 if(filtered.isEmpty()) item(span={GridItemSpan(maxLineSpan)}) {
@@ -433,18 +504,30 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     Box(Modifier.fillMaxWidth().aspectRatio(1.42f).clip(cardShape)
                         .background(Brush.verticalGradient(listOf(Color(0xFF302B20),Color(0xFF101014))))
                         .border(1.dp,Color(0xFF49433A),cardShape).clickable { selectChannel(ch) }) {
-                        if(programme?.image!=null || ch.logo!=null) coil.compose.AsyncImage(model=programme?.image ?: ch.logo,imageLoader=imageLoader,
-                            contentDescription=ch.name,modifier=Modifier.fillMaxSize().padding(start=14.dp,end=14.dp,top=9.dp,bottom=46.dp),contentScale=if(programme?.image!=null) ContentScale.Crop else ContentScale.Fit)
-                        else Text(ch.name.take(3).uppercase(),color=Gold,style=MaterialTheme.typography.headlineMedium,
-                            modifier=Modifier.align(Alignment.TopCenter).padding(top=18.dp))
+                        val frame=frames[ch.id]?.takeIf { now-it.at<180_000L }
+                        if(previewId==ch.id && !playing && foreground && !pip && !full) {
+                            ch.sources.firstOrNull()?.let { source ->
+                                LiveCardPreview(source.url,Modifier.fillMaxSize()) { bitmap ->
+                                    if(frames.size>=24 && ch.id !in frames) frames.keys.firstOrNull()?.let{frames.remove(it)}
+                                    frames[ch.id]=PreviewFrame(bitmap,System.currentTimeMillis());previewId=null
+                                }
+                            }
+                        } else if(frame!=null) Image(frame.bitmap.asImageBitmap(),ch.name,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                        else if(programme?.image!=null || ch.logo!=null) coil.compose.AsyncImage(model=programme?.image ?: ch.logo,imageLoader=imageLoader,
+                            contentDescription=ch.name,modifier=if(programme?.image!=null) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(24.dp),
+                            contentScale=if(programme?.image!=null) ContentScale.Crop else ContentScale.Fit)
+                        else Icon(Icons.Default.LiveTv,ch.name,tint=Gold,modifier=Modifier.align(Alignment.Center).size(40.dp))
+                        if((frame!=null || programme?.image!=null || previewId==ch.id) && ch.logo!=null)
+                            coil.compose.AsyncImage(model=ch.logo,imageLoader=imageLoader,contentDescription=ch.name,
+                                modifier=Modifier.align(Alignment.TopStart).padding(5.dp).size(40.dp).background(Color(0xAA09090B),RoundedCornerShape(6.dp)),contentScale=ContentScale.Fit)
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,Color(0xE6000000)))))
                         IconButton(onClick={favoriteChannels=favorites.toggleChannel(ch.id)},modifier=Modifier.align(Alignment.TopEnd).size(40.dp)) {
-                            Text(if(ch.id in favoriteChannels) "★" else "☆",color=Gold,style=MaterialTheme.typography.titleLarge)
+                            Icon(if(ch.id in favoriteChannels) Icons.Default.Star else Icons.Outlined.StarBorder,L("Kanal favorisi"),tint=Gold)
                         }
-                        Text(CatalogParser.flag(ch.country),modifier=Modifier.align(Alignment.TopStart).padding(7.dp))
+                        if(ch.logo==null || (frame==null && programme?.image==null && previewId!=ch.id)) Text(CatalogParser.flag(ch.country),modifier=Modifier.align(Alignment.TopStart).padding(7.dp))
                         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(9.dp)) {
                             Text(ch.name,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
-                            Text(programme?.title ?: L("Yayın seçin"),color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
+                            if(programme!=null) Text(programme.title,color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
                                 style=MaterialTheme.typography.labelSmall)
                             if(programme!=null) LinearProgressIndicator(progress={((now-programme.start).toFloat()/(programme.end-programme.start)).coerceIn(0f,1f)},
                                 modifier=Modifier.fillMaxWidth().padding(top=3.dp),color=Gold)
@@ -454,28 +537,17 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             }
             }
             NavigationBar(containerColor=Color(0xFF16161A)) {
-                listOf("▣" to L("Canlı TV"),"▦" to L("Yayın akışı"),"☆" to L("Favori kanallar"),"♙" to "Profil").forEachIndexed { i,p ->
+                listOf(Icons.Default.LiveTv to L("Canlı TV"),Icons.Default.DateRange to L("Yayın akışı"),Icons.Default.Star to L("Favoriler"),Icons.Default.Person to L("Profil")).forEachIndexed { i,p ->
                     NavigationBarItem(selected=tab==i,onClick={
                         if(i==1) showGuide=true else {tab=i;favoritesOnly=i==2;country="ALL";category="all";query=""}
-                    },icon={Text(p.first,color=if(tab==i) Gold else Color.LightGray,style=MaterialTheme.typography.titleLarge)},
-                    label={Text(if(i==2 && language=="tr") "Favoriler" else p.second,maxLines=1,style=MaterialTheme.typography.labelSmall)},
+                    },icon={Icon(p.first,p.second,tint=if(tab==i) Gold else Color.LightGray)},
+                    label={Text(p.second,maxLines=1,style=MaterialTheme.typography.labelSmall)},
                     colors=NavigationBarItemDefaults.colors(indicatorColor=Color(0xFF33291A),selectedTextColor=Gold,unselectedTextColor=Color.LightGray))
                 }
             }
         }
     }
 
-    if(showLanguage && !pip) AlertDialog(onDismissRequest={showLanguage=false},title={Text(L("Dil"))},text={
-        Column {
-            AppLanguage.options.forEach { (code,name) ->
-                Row(Modifier.fillMaxWidth().clickable { AppLanguage.select(context,code); showLanguage=false },
-                    verticalAlignment=Alignment.CenterVertically) {
-                    RadioButton(selected=language==code,onClick={AppLanguage.select(context,code);showLanguage=false})
-                    Text(name)
-                }
-            }
-        }
-    },confirmButton={TextButton(onClick={showLanguage=false}){Text(L("Kapat"))}})
     if(showPrivacy && !pip) AlertDialog(onDismissRequest={showPrivacy=false},title={Text(L("Gizlilik"))},
         text={Text(L("Favoriler ve son kanal cihazda saklanır. Yayın ve logo sunucuları ile katalog sağlayıcısı bağlantı bilgilerini kendi kurallarına göre işleyebilir. Cast kullanıldığında yayın adresi seçilen cihaza gönderilir."))},
         confirmButton={TextButton(onClick={showPrivacy=false}){Text(L("Kapat"))}})
@@ -555,11 +627,11 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                 FilterChip(selected=favoriteCountriesOnly,onClick={favoriteCountriesOnly=!favoriteCountriesOnly},
                     label={Text(L("Sadece favoriler"))})
                 androidx.compose.foundation.lazy.LazyColumn {
-                    if(!favoriteCountriesOnly) item { TextButton(onClick={country="ALL";showCountries=false}) { Text(L("🌍 Tüm ülkeler")) } }
+                    if(!favoriteCountriesOnly) item { TextButton(onClick={country="ALL";tab=0;favoritesOnly=false;showCountries=false}) { Text(L("🌍 Tüm ülkeler")) } }
                     items(countries.filter { (!favoriteCountriesOnly || it.code in favoriteCountries) &&
                         searchMatches(countryQuery,it.name+" "+it.code) },key={it.code}) { c ->
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            TextButton(onClick={country=c.code;favoritesOnly=false;showCountries=false;countryQuery=""},modifier=Modifier.weight(1f)) {
+                            TextButton(onClick={country=c.code;contentLanguage="all";tab=0;favoritesOnly=false;showCountries=false;countryQuery=""},modifier=Modifier.weight(1f)) {
                                 Text("${c.flag} ${c.name} (${counts[c.code]?:0})")
                             }
                             FavoriteStar(c.code in favoriteCountries,L("Ülke favorisi")) {
@@ -571,6 +643,20 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             }
         },confirmButton={TextButton(onClick={showCountries=false}){Text(L("Kapat"))}})
 
+    if(showCategories && !pip) AlertDialog(onDismissRequest={showCategories=false},title={Text(L(if(favoriteCategoriesOnly) "Favori konular" else "Konular"))},text={
+        Column(Modifier.heightIn(max=420.dp)) {
+            FilterChip(selected=favoriteCategoriesOnly,onClick={favoriteCategoriesOnly=!favoriteCategoriesOnly},label={Text(L("Sadece favoriler"))})
+            androidx.compose.foundation.lazy.LazyColumn {
+                item { TextButton(onClick={category="all";tab=0;favoritesOnly=false;showCategories=false}) { Text(L("Tümü")) } }
+                items(catalog?.categories.orEmpty().filter{!favoriteCategoriesOnly || it.id in favoriteCategories},key={it.id}) { c ->
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        TextButton(onClick={category=c.id;tab=0;favoritesOnly=false;showCategories=false},modifier=Modifier.weight(1f)) { Text(L(c.name)) }
+                        FavoriteStar(c.id in favoriteCategories,L("Favori konular")) { favoriteCategories=favorites.toggleCategory(c.id) }
+                    }
+                }
+            }
+        }
+    },confirmButton={TextButton(onClick={showCategories=false}){Text(L("Kapat"))}})
     if(manual && !pip) AlertDialog(onDismissRequest={manual=false},title={Text(L("Yetkili yayın adresi"))},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value=url,onValueChange={url=it},singleLine=true,label={Text(L("HTTPS yayın adresi"))})
@@ -585,7 +671,6 @@ private fun FavoriteStar(selected: Boolean, label: String, toggle: () -> Unit) {
     IconButton(onClick=toggle,modifier=Modifier.semantics {
         contentDescription=if(selected) "$label: ${L("kaldır")}" else "$label: ${L("ekle")}"
     }) {
-        Text(if(selected) "★" else "☆",color=if(selected) Gold else Color.LightGray,
-            style=MaterialTheme.typography.headlineSmall)
+        Icon(if(selected) Icons.Default.Star else Icons.Outlined.StarBorder,label,tint=if(selected) Gold else Color.LightGray,modifier=Modifier.size(20.dp))
     }
 }
