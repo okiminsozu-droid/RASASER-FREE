@@ -1,6 +1,6 @@
-# BASİR TV — Android 0.3.0
+# BASİR TV — Android 0.4.0
 
-Stages 4–15 (stage 12 partial), native Android implementation; compilation and device verification pending.
+Stages 4–20 (stages 12 and 16 partial), native Android implementation; compilation and device verification pending.
 The existing ../index.html is preserved.
 
 ## Native playback and global catalog
@@ -14,5 +14,10 @@ The existing ../index.html is preserved.
 - Recovery: up to three application-level retries with increasing delay, wait for network for up to two minutes, detect prolonged buffering and stalled playback, and use only explicitly authorized backup URLs. Retry budget resets after sustained playback.
 - Catalog refresh while in foreground: every six hours after success or 15 minutes after failure; manual refresh retained. Health status is based on actual first rendered video frame or exhausted attempts, stored locally for 24 hours. No bulk probing of unverified broadcaster URLs; channel-wide health audit remains pending.
 - Favorites: independent country and channel sets stored locally by stable IDs; star controls and separate favorites filters. Search normalizes accents and Turkish dotless I and matches channel/country/category names.
-- Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, EPG and program search, full UI parity, six-language strings, final app icon, TV launcher, release packaging.
+- EPG: import authorized XMLTV/XMLTV.GZ through Android file picker, validate timestamps with offset, limit decompressed file to 48 MiB, retain last valid file, match exact channel IDs, show current/next programme, schedule, progress and programme search. No default EPG feed or guaranteed channel matching; automatic EPG download is pending.
+- Playback: fullscreen, volume, screen brightness, fit/fill/zoom, preferred audio and subtitle language, existing adaptive quality limits.
+- Channel navigation: previous/next buttons and swipe on channel title, filtered playable list; save last selected catalog channel ID locally, reopen through source selection. No automatic startup playback or automatic authorization of other sources.
+- Cast: Google Cast sender SDK 22.1.0 with default receiver, device selector and explicit transfer of a compatible active HLS/DASH/MP4 stream. Stop local playback after successful load acknowledgement, not a claim that remote video rendered. System cast settings shortcut is also available. Receiver compatibility, remote playback, notification controls and cast UX remain to be tested.
+- Picture-in-picture: system PiP on supported devices, hide non-video UI, keep playback while in PiP, stop when leaving app outside PiP. Device tests pending.
+- Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, automatic authorized EPG feed integration, full UI parity, six-language strings, final app icon, TV launcher, release packaging.
 - No guaranteed uninterrupted service, worldwide coverage or HD for all channels.
