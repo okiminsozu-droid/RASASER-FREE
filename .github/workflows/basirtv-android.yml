@@ -39,14 +39,14 @@ jobs:
         working-directory: apps/basirtv/android
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk BASIR-TV-0.5.0-test.apk
-          sha256sum BASIR-TV-0.5.0-test.apk > BASIR-TV-0.5.0-test.apk.sha256
+          cp app/build/outputs/apk/debug/app-debug.apk BASIR-TV-0.6.0-test.apk
+          sha256sum BASIR-TV-0.6.0-test.apk > BASIR-TV-0.6.0-test.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: BASIR-TV-0.5.0-test
+          name: BASIR-TV-0.6.0-test
           path: |
-            apps/basirtv/android/BASIR-TV-0.5.0-test.apk
-            apps/basirtv/android/BASIR-TV-0.5.0-test.apk.sha256
+            apps/basirtv/android/BASIR-TV-0.6.0-test.apk
+            apps/basirtv/android/BASIR-TV-0.6.0-test.apk.sha256
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
