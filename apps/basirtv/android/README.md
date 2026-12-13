@@ -1,6 +1,6 @@
-# BASİR TV — Android 0.4.0
+# BASİR TV — Android 0.5.0
 
-Stages 4–20 (stages 12 and 16 partial), native Android implementation; compilation and device verification pending.
+Stages 4–25 (stages 12 and 16 partial; 21–25 awaiting build and device validation), native Android implementation; compilation and device verification pending.
 The existing ../index.html is preserved.
 
 ## Native playback and global catalog
@@ -19,5 +19,10 @@ The existing ../index.html is preserved.
 - Channel navigation: previous/next buttons and swipe on channel title, filtered playable list; save last selected catalog channel ID locally, reopen through source selection. No automatic startup playback or automatic authorization of other sources.
 - Cast: Google Cast sender SDK 22.1.0 with default receiver, device selector and explicit transfer of a compatible active HLS/DASH/MP4 stream. Stop local playback after successful load acknowledgement, not a claim that remote video rendered. System cast settings shortcut is also available. Receiver compatibility, remote playback, notification controls and cast UX remain to be tested.
 - Picture-in-picture: system PiP on supported devices, hide non-video UI, keep playback while in PiP, stop when leaving app outside PiP. Device tests pending.
-- Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, automatic authorized EPG feed integration, full UI parity, six-language strings, final app icon, TV launcher, release packaging.
+- Language: Turkish, English, German, Spanish, Japanese and Arabic app UI dictionary (113 entries), persisted choice, RTL Compose layout, localized country/category labels where available and dates. Channel/programme names stay in original language. External SDK/system strings and additional catalog categories may use device/source language; translation review pending.
+- Device support: adaptive channel grid, bounded player height on wide screens, TV launcher entry and TV banner; actual TV remote/focus, tablet and landscape usability need device testing.
+- Performance: reuse valid six-hour catalog cache on startup/foreground, bounded logo decode sizes, stable image requests and existing lazy grid. No measured RAM or speed benchmark yet.
+- Privacy: no first-party account or analytics, no backup, HTTPS-only system trust configuration, local favorites; in-app disclosure of independent providers' connection data and Cast transfer. SDK privacy and Play data-safety review still required.
+- Branding: Gradle generates logo, padded 512px launcher icon and 320x180 TV banner from the exact approved PNG embedded in ../index.html (unchanged). Android launch theme and header reference the generated resources; build verification pending.
+- Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, automatic authorized EPG feed integration, full UI parity, SDK/system translation review, release packaging.
 - No guaranteed uninterrupted service, worldwide coverage or HD for all channels.
