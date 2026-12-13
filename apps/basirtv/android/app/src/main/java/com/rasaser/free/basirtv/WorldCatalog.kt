@@ -56,7 +56,7 @@ object CatalogParser {
         }} + categoryNames.map { TvCategory(it.key,it.value) }).distinctBy { it.id }.sortedBy { it.name }
         val blocked = arr("blocklist").mapNotNull { it.value("channel") }.toSet()
         val logos = arr("logos").filter { it.optBoolean("in_use",false) &&
-            it.optString("format").uppercase(Locale.ROOT) in setOf("PNG","JPEG","WEBP") &&
+            it.optString("format").uppercase(Locale.ROOT) in setOf("PNG","JPEG","WEBP","SVG","GIF","AVIF","APNG") &&
             secure(it.value("url")) != null }
             .groupBy { it.optString("channel") }
             .mapValues { (_, rows) -> rows.sortedWith(compareBy<JSONObject> { !it.isNull("feed") }
