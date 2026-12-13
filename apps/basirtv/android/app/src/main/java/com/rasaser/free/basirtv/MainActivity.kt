@@ -83,7 +83,7 @@ class MainActivity : FragmentActivity() {
         pip=isInPictureInPictureMode
         if(!pip && !foreground) engine.pauseForBackground()
     }
-    fun setImmersive(enabled: Boolean) {
+    fun setBasirFullscreen(enabled: Boolean) {
         val controller=WindowCompat.getInsetsController(window,window.decorView)
         if(enabled) {
             controller.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -162,7 +162,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     LaunchedEffect(foreground,pip) {
         while(foreground && !pip) { now=System.currentTimeMillis(); delay(60_000) }
     }
-    LaunchedEffect(full,pip) { activity.setImmersive(full && !pip) }
+    LaunchedEffect(full,pip) { activity.setBasirFullscreen(full && !pip) }
     BackHandler(enabled=full && !pip) { full=false }
     val repository = remember { CatalogRepository(context.applicationContext) }
     val favorites = remember { Favorites(context.applicationContext) }
