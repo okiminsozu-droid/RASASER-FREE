@@ -151,6 +151,17 @@ class LiveEngine(context: Context) {
         if (hasNetwork(app)) load() else waitForNetwork()
     }
 
+    fun currentUrl(): String? = if (running) sources.getOrNull(sourceIndex) else null
+    fun setVolume(value: Float) { player.volume = value.coerceIn(0f,1f) }
+    fun selectAudio(language: String?) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setPreferredAudioLanguage(language).build()
+    }
+    fun selectSubtitle(language: String?, enabled: Boolean) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT,!enabled)
+            .setPreferredTextLanguage(language).build()
+    }
     fun setQualityLimit(height: Int?) {
         val builder = player.trackSelectionParameters.buildUpon()
             .setForceHighestSupportedBitrate(false)
