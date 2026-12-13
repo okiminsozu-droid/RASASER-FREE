@@ -218,7 +218,9 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         loading = true
         notice = ""
         try {
-            withContext(Dispatchers.IO) { repository.cached() }?.let { catalog = it }
+            if(catalog?.channels.orEmpty().size <= 6) {
+                withContext(Dispatchers.IO) { repository.cached() ?: repository.bundled() }?.let { catalog = it }
+            }
             val force = refresh != lastAttempt
             lastAttempt = refresh
             catalog = withContext(Dispatchers.IO) {
@@ -268,9 +270,11 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
 
     fun selectChannel(ch: TvChannel) {
         val source=ch.sources.firstOrNull() ?: return
+        val alternatives=ch.sources.filter { it.feed==source.feed }.take(5)
+        val ranked=alternatives.sortedBy { when(health.read(it.url).state) { StreamHealth.VIDEO_OK->0; StreamHealth.UNKNOWN->1; StreamHealth.FAILED->2 } }
         chosen=ch; lastId=ch.id; lastPrefs.edit().putString("id",ch.id).apply()
         tab=0
-        engine.start(listOf(source.url))
+        engine.start(ranked.map { it.url })
     }
     fun stepChannel(direction: Int) {
         val playable=filtered.filter { it.sources.isNotEmpty() }
@@ -297,7 +301,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         }
                     },modifier=Modifier.fillMaxSize(),onRelease={it.player=null},
                         update={it.player=engine.player;it.resizeMode=resize;it.useController=!pip})
-                    if(!engine.videoReady && !pip) Text(L(engine.status),color=Color.White,
+                    if(!engine.videoReady && !pip) Text(L(engine.status) + engine.sourceInfo.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty(),color=Color.White,
                         modifier=Modifier.align(Alignment.TopStart).background(Color(0xB0000000)).padding(8.dp),
                         style=MaterialTheme.typography.labelSmall)
                 }
@@ -334,6 +338,11 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("BASİR TV PREMIUM",color=Gold,style=MaterialTheme.typography.titleLarge)
                     TextButton(onClick={settings=true}) { Text(L("Oynatıcı ayarları")) }
+                    if(chosen?.website!=null) TextButton(onClick={chosen?.website?.let { address -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))) } }}) { Text("Resmi yayıncı sitesi") }
+                    if(android.os.Build.VERSION.SDK_INT>=30) {
+                        val exit=remember { runCatching { context.getSystemService(android.app.ActivityManager::class.java)?.getHistoricalProcessExitReasons(null,0,1)?.firstOrNull() }.getOrNull() }
+                        if(exit!=null) Text("Son işlem kapanışı: ${exit.reason} • ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(exit.timestamp))}",color=Color.LightGray,style=MaterialTheme.typography.bodySmall)
+                    }
                     TextButton(onClick={refresh++},enabled=!loading) { Text(L("Yenile")) }
                     TextButton(onClick={manual=true}) { Text(L("Yetkili yayın adresi")) }
                     TextButton(onClick={showLanguage=true}) { Text(L("Dil")) }
@@ -367,7 +376,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(chosen?.name ?: featured?.name ?: "BASİR TV",color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
-                                Text(if(chosen!=null) "${L(engine.status)} • ${engine.quality}" else L("Yayın seçin"),
+                                Text(if(chosen!=null) L(engine.status) else L("Yayın seçin"),
                                     color=Color.LightGray,style=MaterialTheme.typography.labelSmall)
                             }
                             if(engine.currentUrl()!=null) {
@@ -435,7 +444,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         Text(CatalogParser.flag(ch.country),modifier=Modifier.align(Alignment.TopStart).padding(7.dp))
                         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(9.dp)) {
                             Text(ch.name,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
-                            Text(programme?.title ?: L("Bu kanal için güncel program bilgisi bulunamadı."),color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
+                            Text(programme?.title ?: L("Yayın seçin"),color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
                                 style=MaterialTheme.typography.labelSmall)
                             if(programme!=null) LinearProgressIndicator(progress={((now-programme.start).toFloat()/(programme.end-programme.start)).coerceIn(0f,1f)},
                                 modifier=Modifier.fillMaxWidth().padding(top=3.dp),color=Gold)
