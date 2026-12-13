@@ -96,7 +96,7 @@ class CatalogRepository(private val context: Context) {
     @Synchronized
     fun freshCache(): TvCatalog? {
         val age = System.currentTimeMillis() - cache.baseFile.lastModified()
-        return if (age in 0L..21_600_000L) cached() else null
+        return if (age in 0L..1_800_000L) cached() else null
     }
     fun initial(): TvCatalog {
         val seed = JSONObject("""{"countries":[],"categories":[],"blocklist":[],"logos":[],"channels":[{"id":"TRTWorld.tr","name":"TRT World","country":"TR","categories":["news"],"website":"https://www.trtworld.com/"},{"id":"TRTBelgesel.tr","name":"TRT Belgesel","country":"TR","categories":["documentary"],"website":"https://www.trtbelgesel.com.tr/"},{"id":"TRTSpor.tr","name":"TRT Spor","country":"TR","categories":["sports"],"website":"https://www.trtspor.com.tr/"},{"id":"France24English.fr","name":"France 24 English","country":"FR","categories":["news"],"website":"https://www.france24.com/en/"},{"id":"DWEnglish.de","name":"DW English","country":"DE","categories":["news"],"website":"https://www.dw.com/"},{"id":"NHKWorldJapan.jp","name":"NHK WORLD-JAPAN","country":"JP","categories":["news"],"website":"https://www3.nhk.or.jp/nhkworld/"}],"streams":[{"channel":"TRTWorld.tr","url":"https://tv-trtworld.medya.trt.com.tr/master.m3u8"},{"channel":"TRTBelgesel.tr","url":"https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8"},{"channel":"TRTSpor.tr","url":"https://tv-trtspor1.medya.trt.com.tr/master.m3u8"},{"channel":"France24English.fr","url":"https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8"},{"channel":"DWEnglish.de","url":"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8"},{"channel":"NHKWorldJapan.jp","url":"https://nhk.lls.pbs.org/index.m3u8"}]}""")
@@ -112,7 +112,7 @@ class CatalogRepository(private val context: Context) {
             data.put(key, runCatching { download(key) }.getOrElse { previous?.optJSONArray(key) ?: JSONArray() })
         }
         val catalog = CatalogParser.parse(data)
-        check(catalog.countries.isNotEmpty() && catalog.channels.isNotEmpty()) { "Boş kanal listesi" }
+        check(catalog.countries.isNotEmpty() && catalog.channels.any { it.sources.isNotEmpty() }) { "Boş kanal listesi" }
         val output = cache.startWrite()
         try { output.write(data.toString().toByteArray(Charsets.UTF_8)); cache.finishWrite(output) }
         catch (e: Exception) { cache.failWrite(output); throw e }
@@ -122,7 +122,7 @@ class CatalogRepository(private val context: Context) {
         val c = URL("https://iptv-org.github.io/api/$key.json").openConnection() as HttpsURLConnection
         try {
             c.connectTimeout = 6000; c.readTimeout = 10000; c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent","BASIR-TV/0.6")
+            c.setRequestProperty("User-Agent","BASIR-TV/0.7")
             c.setRequestProperty("Accept","application/json")
             check(c.responseCode == 200 && c.url.protocol == "https") { "Katalog HTTP ${c.responseCode}" }
             val out = java.io.ByteArrayOutputStream()
