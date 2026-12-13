@@ -1210,15 +1210,21 @@ s=replace(s,"                    \"Google Maps\" to { openGoogleMaps() },","    
 s=replace(s,"    if(gpsDetails) GpsRecoveryDialog(act,lang,proAccent,gpsStatus,roadFix,motionActive,internetAvailable,roadLimit!=null,{gpsDetails=false},{gpsRequestEpoch++;hasLoc=locationAllowed();initialPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))},{act.tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))})","    if(phoneLink.open) PhoneLocationDialog(phoneLink,act,lang,proAccent)\n    if(gpsDetails) GpsRecoveryDialog(act,lang,proAccent,gpsStatus,roadFix,motionActive,internetAvailable,roadLimit!=null,{gpsDetails=false},{gpsRequestEpoch++;hasLoc=locationAllowed();initialPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))},{act.tryStart(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))},{gpsDetails=false;phoneLink.open=true})","pair from GPS diagnostics")
 s=replace(s,"                    T(if(gpsReady) \"● GPS\" else \"○ GPS\",12,","                    T(if(phoneSourceActive && gpsReady) \"● PHONE\" else if(gpsReady) \"● LOC\" else if(internetAvailable) \"● NET · ○ LOC\" else \"○ LOC\",12,","distinguish actual location from connected internet")
 s=replace(s,"T(routeInfo.ifBlank { if(gpsReady) t(\"search\") else t(\"gpsMissing\") },11,","T(routeInfo.ifBlank { if(gpsReady) t(\"search\") else if(internetAvailable) (if(lang==\"tr\") \"İnternet bağlı · konum yok\" else \"Online · no location\") else t(\"gpsMissing\") },11,","accurate online status")
+# V5.14: radio startup, manual Maps, native receiver and explicit local screen sharing
+s=replace(s,"    var autoGoogleOpened by remember { mutableStateOf(false) }\n    LaunchedEffect(internetAvailable,gpsForeground,selectedMap,tvOpen,musicOpen,radioSearchOpen,gpsDetails,phoneLink.open,phoneLink.mode) {\n        if(internetAvailable && gpsForeground && selectedMap==\"com.google.android.apps.maps\" && !autoGoogleOpened && !tvOpen && !musicOpen && !radioSearchOpen && !gpsDetails && !phoneLink.open && phoneLink.mode==\"off\") {\n            delay(1500L);autoGoogleOpened=true;openGoogleMaps()\n        }\n    }","    var mirrorOpen by remember { mutableStateOf(false) }","disable Google Maps automatic launch")
+s=replace(s,"val resume = radioFirstLoad && savedUrl != null && !conservativeStartup","val resume = radioFirstLoad && savedUrl != null && (savedUrl.startsWith(\"https://\") || savedUrl.startsWith(\"http://\"))","resume last radio on all compatible dashboards")
+s=replace(s,"        if(countryChanged) {\n            stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }\n            if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,\"saved\")) + stations\n            stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)\n            if(resume && stations.isNotEmpty()) playStation(stationIndex)\n        }","        if(countryChanged) {\n            // Restore immediately, before any directory I/O can be cancelled by reconnect.\n            if(resume && savedUrl!=null) {\n                stations=listOf(RadioStation(savedTitle,savedUrl,\"saved\"))\n                stationIndex=0\n                radioRetry=0\n                playStation(0)\n            }\n            val cached=withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }\n            val active=stations.getOrNull(stationIndex)\n            if(cached.isNotEmpty()) {\n                stations=if(active!=null && radioWanted && cached.none{it.url==active.url}) listOf(active)+cached else cached\n                stationIndex=stations.indexOfFirst{it.url==active?.url}.coerceAtLeast(0)\n            }\n        }","restore saved stream before directory refresh")
+s=replace(s,"                    (if(lang==\"tr\") \"Telefon konumu\" else \"Phone location\") to { phoneLink.open=true },","                    (if(lang==\"tr\") \"Telefon konumu\" else \"Phone location\") to { phoneLink.open=true },\n                    mirrorText(lang,\"title\") to { mirrorOpen=true },","screen mirroring menu")
+s=replace(s,"    if(phoneLink.open) PhoneLocationDialog(phoneLink,act,lang,proAccent)","    if(mirrorOpen) ScreenMirrorDialog(act,lang,proAccent,gpsForeground,{mirrorOpen=false})\n    if(phoneLink.open) PhoneLocationDialog(phoneLink,act,lang,proAccent)","screen mirroring dialog")
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 37
-        versionName = "1.5.13-free-test"''', "version")
+'''versionCode = 38
+        versionName = "1.5.14-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")
@@ -1275,5 +1281,12 @@ if '<queries>' in m:
     m = m.replace('<queries>', '<queries>\n        '+nav_queries, 1)
 else:
     m = m.replace('<application', '<queries>\n        '+nav_queries+'\n    </queries>\n    <application', 1)
+# Screen sharing uses the platform consent UI and a non-exported foreground service.
+for permission in ["android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"]:
+    if permission not in m:
+        m=m.replace("<application", '<uses-permission android:name="'+permission+'" />\n    <application',1)
+m=replace(m,"</application>",'<service android:name=".ScreenShareService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n    </application>',"screen share service")
+if "android.intent.category.LAUNCHER" not in m.split("</queries>")[0]:
+    m=m.replace("<queries>",'<queries>\n        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>',1)
 MANIFEST.write_text(m,encoding="utf-8")
 print(f"Dashboard v2 patch applied to {MAIN}; original packed ZIP remains unchanged")
