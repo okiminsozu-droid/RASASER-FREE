@@ -23,6 +23,7 @@ object AppLanguage {
     fun locale(): Locale = Locale.forLanguageTag(code)
     fun flagCode(): String = mapOf("tr" to "TR","en" to "GB","de" to "DE","es" to "ES","ja" to "JP","ar" to "SA")[code] ?: "TR"
     private val translations = mapOf(
+        "Mobil veri ile önizleme" to listOf("Preview over mobile data","Vorschau über Mobilfunk","Vista previa con datos móviles","モバイルデータでプレビュー","معاينة عبر بيانات الهاتف"),
         "Ayarlar" to listOf("Settings", "Einstellungen", "Ajustes", "設定", "الإعدادات"),
         "Konular" to listOf("Categories", "Kategorien", "Categorías", "カテゴリ", "الفئات"),
         "Favoriler" to listOf("Favorites", "Favoriten", "Favoritos", "お気に入り", "المفضلة"),
