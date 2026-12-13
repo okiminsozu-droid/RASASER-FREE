@@ -44,7 +44,7 @@ class GpsMotionTracker {
     }
 }
 @Composable
-fun GpsRecoveryDialog(context:Context,lang:String,accent:Color,status:String,fix:RoadFix?,moving:Boolean,online:Boolean,road:Boolean,onClose:()->Unit,onPermission:()->Unit,onSettings:()->Unit){
+fun GpsRecoveryDialog(context:Context,lang:String,accent:Color,status:String,fix:RoadFix?,moving:Boolean,online:Boolean,road:Boolean,onClose:()->Unit,onPermission:()->Unit,onSettings:()->Unit,onPhoneLink:()->Unit={}){
     val tr=lang=="tr"
     val lm=context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val fine=ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
@@ -73,10 +73,31 @@ fun GpsRecoveryDialog(context:Context,lang:String,accent:Color,status:String,fix
             Text((if(tr)"Yol eşleştirme: " else "Road matching: ")+if(road)"OK" else "—",color=Color.White)
             Text((if(tr)"Hız: " else "Speed: ")+(fix?.speed?.takeIf{it.isFinite()}?.let{"%.1f km/h".format(it)}?:"—")+" · "+(if(moving)uiText(lang,"driving") else "—"),color=Color.White)
             Text((if(tr)"İnternet: " else "Internet: ")+if(online)"OK" else "—",color=Color.White)
+            TextButton(onClick=onPhoneLink){Text(if(tr)"Telefon konumu bağla / paylaş" else "Link / share phone location",color=accent)}
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 TextButton(onClick=onPermission){Text(if(tr)"Kesin konum izni" else "Precise permission",color=accent)}
                 TextButton(onClick=onSettings){Text(if(tr)"Konum ayarları" else "Location settings",color=accent)}
             }
         }
     },closeLabel=uiText(lang,"close"))
+}
+
+// Optional Google network-assisted provider. No settings dialog or additional permission prompt.
+@Suppress("MissingPermission")
+fun startGoogleNetworkLocation(context:Context,onLocation:(Location)->Unit):()->Unit {
+    return runCatching {
+        if(com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)!=com.google.android.gms.common.ConnectionResult.SUCCESS) return {}
+        val client=com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+        var active=true
+        val callback=object:com.google.android.gms.location.LocationCallback(){
+            override fun onLocationResult(result:com.google.android.gms.location.LocationResult) {
+                if(active)result.locations.forEach(onLocation)
+            }
+        }
+        val request=com.google.android.gms.location.LocationRequest.Builder(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY,3000L).setMinUpdateIntervalMillis(1000L).setMaxUpdateAgeMillis(8000L).build()
+        client.requestLocationUpdates(request,callback,Looper.getMainLooper())
+        client.lastLocation.addOnSuccessListener{if(active && it!=null)onLocation(it)}
+        val stop:()->Unit={active=false;runCatching{client.removeLocationUpdates(callback)};Unit}
+        stop
+    }.getOrDefault({})
 }
