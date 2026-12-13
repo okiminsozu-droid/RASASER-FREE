@@ -98,6 +98,10 @@ class CatalogRepository(private val context: Context) {
         val age = System.currentTimeMillis() - cache.baseFile.lastModified()
         return if (age in 0L..1_800_000L) cached() else null
     }
+    fun bundled(): TvCatalog? = runCatching {
+        context.assets.open("world_catalog.json").bufferedReader().use { CatalogParser.parse(JSONObject(it.readText()),true) }
+            .takeIf { it.channels.any { ch -> ch.sources.isNotEmpty() } }
+    }.getOrNull()
     fun initial(): TvCatalog {
         val seed = JSONObject("""{"countries":[],"categories":[],"blocklist":[],"logos":[],"channels":[{"id":"TRTWorld.tr","name":"TRT World","country":"TR","categories":["news"],"website":"https://www.trtworld.com/"},{"id":"TRTBelgesel.tr","name":"TRT Belgesel","country":"TR","categories":["documentary"],"website":"https://www.trtbelgesel.com.tr/"},{"id":"TRTSpor.tr","name":"TRT Spor","country":"TR","categories":["sports"],"website":"https://www.trtspor.com.tr/"},{"id":"France24English.fr","name":"France 24 English","country":"FR","categories":["news"],"website":"https://www.france24.com/en/"},{"id":"DWEnglish.de","name":"DW English","country":"DE","categories":["news"],"website":"https://www.dw.com/"},{"id":"NHKWorldJapan.jp","name":"NHK WORLD-JAPAN","country":"JP","categories":["news"],"website":"https://www3.nhk.or.jp/nhkworld/"}],"streams":[{"channel":"TRTWorld.tr","url":"https://tv-trtworld.medya.trt.com.tr/master.m3u8"},{"channel":"TRTBelgesel.tr","url":"https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8"},{"channel":"TRTSpor.tr","url":"https://tv-trtspor1.medya.trt.com.tr/master.m3u8"},{"channel":"France24English.fr","url":"https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8"},{"channel":"DWEnglish.de","url":"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8"},{"channel":"NHKWorldJapan.jp","url":"https://nhk.lls.pbs.org/index.m3u8"}]}""")
         return CatalogParser.parse(seed)
@@ -106,10 +110,12 @@ class CatalogRepository(private val context: Context) {
     fun refresh(): TvCatalog {
         val data = JSONObject()
         // Essential metadata first; a failed logo or country endpoint must not erase channels.
-        for (key in listOf("channels","streams","blocklist")) data.put(key, download(key))
+        for (key in listOf("blocklist","streams","channels")) data.put(key, download(key))
         val previous = runCatching { JSONObject(String(cache.readFully(),Charsets.UTF_8)) }.getOrNull()
+        compact(data)
         for (key in listOf("countries","categories","logos")) {
             data.put(key, runCatching { download(key) }.getOrElse { previous?.optJSONArray(key) ?: JSONArray() })
+            if(key=="logos") compact(data)
         }
         val catalog = CatalogParser.parse(data)
         check(catalog.countries.isNotEmpty() && catalog.channels.any { it.sources.isNotEmpty() }) { "Boş kanal listesi" }
@@ -118,11 +124,48 @@ class CatalogRepository(private val context: Context) {
         catch (e: Exception) { cache.failWrite(output); throw e }
         return catalog
     }
+    private fun compact(data: JSONObject) {
+        val blocked = data.optJSONArray("blocklist") ?: JSONArray()
+        val denied = (0 until blocked.length()).mapNotNull { blocked.optJSONObject(it)?.optString("channel") }.toSet()
+        val streams = data.optJSONArray("streams") ?: JSONArray()
+        val good = JSONArray()
+        val ids = mutableSetOf<String>()
+        for(i in 0 until streams.length()) {
+            val row=streams.optJSONObject(i) ?: continue
+            val id=row.optString("channel")
+            if(id.isBlank() || id=="null" || id in denied || CatalogParser.secure(row.optString("url"))==null) continue
+            if(!row.isNull("referrer") && row.optString("referrer").isNotBlank()) continue
+            if(!row.isNull("user_agent") && row.optString("user_agent").isNotBlank()) continue
+            val label=row.optString("labels")+" "+row.optString("title")
+            if(label.contains("Geo-blocked",true) || label.contains("paid",true)) continue
+            ids.add(id); good.put(row)
+        }
+        data.put("streams",good)
+        for(key in listOf("channels","logos")) {
+            val rows=data.optJSONArray(key) ?: continue
+            val kept=JSONArray()
+            for(i in 0 until rows.length()) {
+                val row=rows.optJSONObject(i) ?: continue
+                if(row.optString(if(key=="channels") "id" else "channel") in ids) kept.put(row)
+            }
+            data.put(key,kept)
+        }
+    }
+
     private fun download(key: String): JSONArray {
-        val c = URL("https://iptv-org.github.io/api/$key.json").openConnection() as HttpsURLConnection
+        val bases=listOf("https://iptv-org.github.io/api/","https://raw.githubusercontent.com/iptv-org/api/refs/heads/gh-pages/")
+        var last: Exception?=null
+        for(base in bases) {
+            try { return downloadFrom(base+key+".json") }
+            catch(e:Exception) { last=e }
+        }
+        throw java.io.IOException("Katalog $key alınamadı",last)
+    }
+    private fun downloadFrom(address: String): JSONArray {
+        val c = URL(address).openConnection() as HttpsURLConnection
         try {
-            c.connectTimeout = 6000; c.readTimeout = 10000; c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent","BASIR-TV/0.7")
+            c.connectTimeout = 5000; c.readTimeout = 8000; c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent","BASIR-TV/0.8")
             c.setRequestProperty("Accept","application/json")
             check(c.responseCode == 200 && c.url.protocol == "https") { "Katalog HTTP ${c.responseCode}" }
             val out = java.io.ByteArrayOutputStream()
