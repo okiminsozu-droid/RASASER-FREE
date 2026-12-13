@@ -26,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
-import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.compose.SubcomposeAsyncImage
+import coil.decode.SvgDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -55,6 +57,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Screen(engine: LiveEngine) {
     val context = LocalContext.current
+    val imageLoader = remember(context) { ImageLoader.Builder(context.applicationContext)
+        .components { add(SvgDecoder.Factory()) }.build() }
     val repository = remember { CatalogRepository(context.applicationContext) }
     var catalog by remember { mutableStateOf<TvCatalog?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -154,9 +158,11 @@ private fun Screen(engine: LiveEngine) {
                     Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF09090B)),
                             contentAlignment=Alignment.Center) {
-                            Text(ch.name.take(2).uppercase(),color=Gold)
-                            if(ch.logo!=null) AsyncImage(model=ch.logo,contentDescription=ch.name,
-                                modifier=Modifier.fillMaxSize().padding(5.dp),contentScale=ContentScale.Fit)
+                            if(ch.logo==null) Text(ch.name.take(2).uppercase(),color=Gold)
+                            else SubcomposeAsyncImage(model=ch.logo,imageLoader=imageLoader,contentDescription=ch.name,
+                                modifier=Modifier.fillMaxSize().padding(5.dp),contentScale=ContentScale.Fit,
+                                loading={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} },
+                                error={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} })
                         }
                         Text(ch.name,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
                         Text("${CatalogParser.flag(ch.country)} ${ch.country} • ${if(ch.sources.isEmpty()) "Kaynak yok" else "Kaynak mevcut"}",
