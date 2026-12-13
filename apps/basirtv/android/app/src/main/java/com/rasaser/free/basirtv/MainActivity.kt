@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -140,6 +139,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         }
     }
     LaunchedEffect(Unit) {
+        engine.selectSubtitle(null,false)
         guide=withContext(Dispatchers.IO) { guideStore.cached() }
         guideBusy=false
     }
@@ -173,8 +173,8 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     var backup by remember { mutableStateOf("") }
     var cap by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(refresh, foreground) {
-        if (!foreground) { loading = false; return@LaunchedEffect }
+    LaunchedEffect(refresh, foreground, pip) {
+        if (!foreground || pip) { loading = false; return@LaunchedEffect }
         loading = true
         notice = ""
         try {
@@ -188,8 +188,8 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     }
 
     // Refresh automatically while the screen is active; no continuous broadcaster probing.
-    LaunchedEffect(refresh, loading, foreground) {
-        if (foreground && !loading) {
+    LaunchedEffect(refresh, loading, foreground, pip) {
+        if (foreground && !loading && !pip) {
             delay(if (notice.isBlank()) 6 * 60 * 60 * 1000L else 15 * 60 * 1000L)
             refresh++
         }
@@ -278,7 +278,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         item { TextButton(onClick={showGuide=true}) { Text("Yayın akışı") } }
                         item { TextButton(onClick={catalog?.channels?.firstOrNull{it.id==lastId}?.let{selectChannel(it)}},
-                            enabled=lastId!=null) { Text("Son kanal") } }
+                            enabled=catalog?.channels?.any { it.id==lastId }==true) { Text("Son kanal") } }
                     }
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         items(listOf<Int?>(null,720,1080,2160)) { q ->
