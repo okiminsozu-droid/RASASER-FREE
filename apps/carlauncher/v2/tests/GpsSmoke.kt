@@ -12,5 +12,9 @@ fun main(){
     check(!retainPreciseFix(2000,8f,10f,true))
     check(!retainPreciseFix(6001,8f,150f,false))
     check(!retainPreciseFix(2000,80f,150f,false))
-    println("GPS motion rules: 12 assertions passed")
+    check(!tvVideoAllowed(false,false))
+    check(tvVideoAllowed(false,true))
+    check(tvVideoAllowed(true,false))
+    check(tvVideoAllowed(true,true))
+    println("GPS motion rules: 16 assertions passed")
 }

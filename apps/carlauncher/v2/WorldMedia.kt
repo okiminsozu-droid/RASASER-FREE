@@ -430,6 +430,15 @@ fun TelevisionWindow(
     var reload by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
     val tvPrefs = remember { context.getSharedPreferences("tv_v31", Context.MODE_PRIVATE) }
+    // Device-specific installation profile; never treat GPS failure as a parked vehicle.
+    var rearPassengerDisplay by remember { mutableStateOf(tvPrefs.getBoolean("rear_passenger_display",false)) }
+    var displayProfileOpen by remember { mutableStateOf(false) }
+    val allowVideo=tvVideoAllowed(rearPassengerDisplay,parkedVerified)
+    fun saveDisplayProfile(rear:Boolean) {
+        rearPassengerDisplay=rear
+        tvPrefs.edit().putBoolean("rear_passenger_display",rear).apply()
+        displayProfileOpen=false
+    }
     var favorites by remember { mutableStateOf(tvPrefs.getStringSet("favorites", emptySet()).orEmpty().toSet()) }
     var onlyFavorites by remember { mutableStateOf(false) }
     var onlyNew by remember { mutableStateOf(false) }
@@ -449,7 +458,7 @@ fun TelevisionWindow(
     val player = remember(context) { newLivePlayer(context,true) }
     SideEffect {
         val params=player.trackSelectionParameters
-        val disableVideo=!parkedVerified
+        val disableVideo=!allowVideo
         if((androidx.media3.common.C.TRACK_TYPE_VIDEO in params.disabledTrackTypes)!=disableVideo) {
             player.trackSelectionParameters=params.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO,disableVideo).build()
         }
@@ -508,9 +517,9 @@ fun TelevisionWindow(
             if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; autoRetry=0; attempt=0; retry++ }
         }
     }
-    LaunchedEffect(parkedVerified) {
+    LaunchedEffect(allowVideo) {
         videoRendered=false
-        if(!parkedVerified) {fullScreen=false; player.clearVideoSurface()}
+        if(!allowVideo) {fullScreen=false; player.clearVideoSurface()}
         else if(chosen!=null && tvOnline) {autoRetry=0;attempt=0;retry++}
     }
     LaunchedEffect(channels) {
@@ -546,6 +555,20 @@ fun TelevisionWindow(
         }
     }
 
+    if(displayProfileOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest={displayProfileOpen=false},
+            title={Text(tvDisplayText(lang,"title"))},
+            text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(tvDisplayText(lang,"explain"))
+                    MediaAction(tvDisplayText(lang,"driver"),accent,!rearPassengerDisplay){saveDisplayProfile(false)}
+                    MediaAction(tvDisplayText(lang,"rear"),accent,rearPassengerDisplay){saveDisplayProfile(true)}
+                }
+            },
+            confirmButton={androidx.compose.material3.TextButton(onClick={displayProfileOpen=false}){Text(uiText(lang,"close"))}}
+        )
+    }
     Surface(
             modifier = modifier.fillMaxWidth(if(fullScreen) 1f else 0.94f).fillMaxHeight(if(fullScreen) 1f else 0.88f),
             color = Color(0xFF111B27),
@@ -564,8 +587,9 @@ fun TelevisionWindow(
                         item { MediaAction("✦ "+mediaLabel(lang,"new"),accent,onlyNew) { onlyNew=!onlyNew; onlyFavorites=false } }
                         item { MediaAction("⟳",accent) { reload++ } }
                     }
-                    if(chosen!=null && parkedVerified) MediaAction(if(fullScreen) "⤡" else "⛶",accent,fullScreen) { fullScreen=!fullScreen }
+                    if(chosen!=null && allowVideo) MediaAction(if(fullScreen) "⤡" else "⛶",accent,fullScreen) { fullScreen=!fullScreen }
                     if(fullScreen) Spacer(Modifier.weight(1f))
+                    MediaAction(if(rearPassengerDisplay) tvDisplayText(lang,"rear") else tvDisplayText(lang,"driver"),accent,rearPassengerDisplay) { displayProfileOpen=true }
                     Text("✕", color = Color.White, fontSize = 22.sp,
                         modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
                 }
@@ -574,11 +598,11 @@ fun TelevisionWindow(
                     Box(Modifier.weight(2f).fillMaxHeight().background(Color.Black), contentAlignment = Alignment.Center) {
                         if (chosen == null) {
                             Column(horizontalAlignment=Alignment.CenterHorizontally) { CarUiIcon("tv",accent,Modifier.size(52.dp)); Text(uiText(lang,"selectChannel"),color=accent); Text(listOf("world","turkey","favorites","new").joinToString(" • "){mediaLabel(lang,it)},color=Color.LightGray,fontSize=12.sp) }
-                        } else if(!parkedVerified) {
+                        } else if(!allowVideo) {
                             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                 CarUiIcon("music",accent,Modifier.size(48.dp))
                                 Text(chosen?.title.orEmpty(),color=Color.White,fontSize=14.sp)
-                                Text(if(lang=="tr") "Duruş doğrulanınca görüntü otomatik açılır" else "Video resumes when stationary status is verified",color=accent,fontSize=12.sp)
+                                Text(if(lang=="tr") "Sürücü ekranı · Ses yayını" else "Driver display · Audio",color=accent,fontSize=12.sp)
                                 MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying) player.pause() else player.play() }
                             }
                         } else {
@@ -587,7 +611,7 @@ fun TelevisionWindow(
                                 this.player = player
                             } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
                         }
-                        if(chosen!=null && parkedVerified && actuallyPlaying && !videoRendered && !buffering && error.isBlank()) {
+                        if(chosen!=null && allowVideo && actuallyPlaying && !videoRendered && !buffering && error.isBlank()) {
                             Text(if(videoTrack) {if(lang=="tr") "Görüntü hazırlanıyor…" else "Preparing video…"} else {if(lang=="tr") "Bu yayında desteklenen görüntü izi bulunamadı" else "No supported video track"},color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha=.8f)).padding(5.dp))
                         }
                         if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ "+mediaLabel(lang,"retry"),accent) { autoRetry=0; attempt=0; retry++ } }
