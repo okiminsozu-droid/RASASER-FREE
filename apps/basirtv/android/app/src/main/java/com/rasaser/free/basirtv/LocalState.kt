@@ -10,6 +10,8 @@ class Favorites(context: Context) {
     private val prefs = context.getSharedPreferences("basir_favorites", Context.MODE_PRIVATE)
     fun countries(): Set<String> = prefs.getStringSet("countries", emptySet())?.toSet().orEmpty()
     fun channels(): Set<String> = prefs.getStringSet("channels", emptySet())?.toSet().orEmpty()
+    fun categories(): Set<String> = prefs.getStringSet("categories", emptySet())?.toSet().orEmpty()
+    fun toggleCategory(id: String): Set<String> = toggle("categories", id)
     fun toggleCountry(id: String): Set<String> = toggle("countries", id)
     fun toggleChannel(id: String): Set<String> = toggle("channels", id)
     private fun toggle(key: String, id: String): Set<String> {
