@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,6 +22,15 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 
 @UnstableApi
 class LiveEngine(context: Context) {
+    private val app = context.applicationContext
+    private val health = HealthStore(app)
+    var healthRevision by mutableStateOf(0)
+        private set
+    private var waitingSince = 0L
+    private var stableSince = 0L
+    private var lastPosition = -1L
+    private var lastAdvance = 0L
+    private var rendered = false
     private val handler = Handler(Looper.getMainLooper())
     private val http = DefaultHttpDataSource.Factory()
         .setConnectTimeoutMs(10000).setReadTimeoutMs(15000)
@@ -45,7 +55,42 @@ class LiveEngine(context: Context) {
     private var running = false
     private var released = false
     private var pending = false
-    private val retryTask = Runnable { pending = false; if (running && !released) load() }
+    private val retryTask = object : Runnable {
+        override fun run() {
+            if (!running || released) return
+            if (!hasNetwork(app)) {
+                if (waitingSince == 0L) waitingSince = SystemClock.elapsedRealtime()
+                status = "İnternet bağlantısı bekleniyor"
+                handler.postDelayed(this, 3000L)
+                return
+            }
+            waitingSince = 0L; pending = false; load()
+        }
+    }
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!running || released) return
+            val now = SystemClock.elapsedRealtime()
+            if (pending && waitingSince > 0L && now - waitingSince >= 120_000L) {
+                stop(); status = "Bağlantı bekleme süresi doldu"
+                return
+            }
+            if (!pending && player.playWhenReady) {
+                if (player.isPlaying) {
+                    val position = player.currentPosition
+                    if (position != lastPosition) {
+                        lastPosition = position; lastAdvance = now
+                    } else if (lastAdvance > 0 && now - lastAdvance > 25_000L) {
+                        recover("Yayın ilerlemiyor")
+                    }
+                    if (stableSince > 0 && now - stableSince >= 60_000L) {
+                        retries = 0; stableSince = now
+                    }
+                } else { lastPosition = -1L; lastAdvance = now }
+            }
+            if (running) handler.postDelayed(this, 5000L)
+        }
+    }
     private val stallTask = Runnable {
         if (running && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
             recover("Yayın yanıt vermiyor")
@@ -55,7 +100,7 @@ class LiveEngine(context: Context) {
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 handler.removeCallbacks(stallTask)
-                if (!running) return
+                if (!running || pending) return
                 when (state) {
                     Player.STATE_BUFFERING -> {
                         status = "Yayın yükleniyor…"
@@ -66,11 +111,26 @@ class LiveEngine(context: Context) {
                 }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (running && isPlaying) status = "Oynatılıyor"
+                if (running && !pending && isPlaying) {
+                    status = "Oynatılıyor"; stableSince = SystemClock.elapsedRealtime()
+                    lastAdvance = stableSince; lastPosition = -1L
+                } else stableSince = 0L
+            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                handler.removeCallbacks(stallTask)
+                if (running && !pending && playWhenReady && player.playbackState == Player.STATE_BUFFERING)
+                    handler.postDelayed(stallTask, 30000)
+            }
+            override fun onRenderedFirstFrame() {
+                if (running && !pending && !rendered && sources.isNotEmpty()) {
+                    rendered = true
+                    health.record(sources[sourceIndex], StreamHealth.VIDEO_OK)
+                    healthRevision++
+                }
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 val h = videoSize.height
-                quality = if (h > 0) { val label = when { h >= 2160 -> "4K"; h >= 1080 -> "Full HD"; h >= 720 -> "HD"; else -> "SD" }; "$label • ${videoSize.width} × $h" } else "—"
+                quality = if (h > 0) { val label = when { h >= 2160 -> "4K"; h >= 1440 -> "QHD"; h >= 1080 -> "Full HD"; h >= 720 -> "HD"; else -> "SD" }; "$label • ${videoSize.width} × $h" } else "—"
             }
             override fun onPlayerError(error: PlaybackException) {
                 if (running) recover("Yayın hatası: ${error.errorCodeName}")
@@ -83,11 +143,12 @@ class LiveEngine(context: Context) {
         stop()
         sources = urls.map(String::trim).filter { value ->
             val uri = Uri.parse(value)
-            uri.scheme.equals("https", true) && !uri.host.isNullOrBlank()
+            uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null
         }.distinct()
         if (sources.isEmpty()) { status = "Geçerli HTTPS yayın adresi gerekli"; return }
         sourceIndex = 0; retries = 0; running = true
-        load()
+        handler.postDelayed(watchdog, 5000L)
+        if (hasNetwork(app)) load() else waitForNetwork()
     }
 
     fun setQualityLimit(height: Int?) {
@@ -100,6 +161,7 @@ class LiveEngine(context: Context) {
 
     private fun load() {
         quality = "—"
+        rendered = false; stableSince = 0L; lastPosition = -1L; lastAdvance = SystemClock.elapsedRealtime()
         val url = sources[sourceIndex]
         val path = Uri.parse(url).path.orEmpty().lowercase()
         val item = MediaItem.Builder().setUri(url)
@@ -113,28 +175,41 @@ class LiveEngine(context: Context) {
         player.prepare()
     }
 
+    private fun waitForNetwork() {
+        pending = true
+        waitingSince = SystemClock.elapsedRealtime()
+        handler.removeCallbacks(stallTask)
+        player.stop()
+        status = "İnternet bağlantısı bekleniyor"
+        handler.postDelayed(retryTask, 3000L)
+    }
+
     private fun recover(reason: String) {
         if (!running || pending || released) return
         handler.removeCallbacks(stallTask)
-        val delay = if (retries < 2) {
+        if (!hasNetwork(app)) { waitForNetwork(); return }
+        val delay = if (retries < 3) {
             retries++
-            1500L * retries
+            1500L * (1 shl (retries - 1))
         } else if (sourceIndex + 1 < sources.size) {
+            health.record(sources[sourceIndex], StreamHealth.FAILED); healthRevision++
             sourceIndex++; retries = 0
             1000L
         } else {
+            health.record(sources[sourceIndex], StreamHealth.FAILED); healthRevision++
             stop()
             status = "$reason — yeniden oynatmayı deneyin"
             return
         }
-        pending = true
+        pending = true; waitingSince = 0L
         player.stop()
         status = "$reason — yeniden bağlanılıyor"
         handler.postDelayed(retryTask, delay)
     }
 
     fun stop() {
-        running = false; pending = false
+        running = false; pending = false; waitingSince = 0L
+        handler.removeCallbacks(watchdog)
         handler.removeCallbacks(retryTask)
         handler.removeCallbacks(stallTask)
         if (!released) { player.stop(); player.clearMediaItems() }
