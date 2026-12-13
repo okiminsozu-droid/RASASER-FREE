@@ -7,7 +7,6 @@ import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.InputStream
-import java.io.FilterInputStream
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.zip.GZIPInputStream
@@ -33,7 +32,7 @@ class GuideStore(private val context: Context) {
         var event = parser.eventType
         var id: String? = null; var start: Long? = null; var end: Long? = null; var title = ""
         while(event != XmlPullParser.END_DOCUMENT) {
-            if(event == XmlPullParser.DOCDECL) error("DTD desteklenmiyor")
+            if(event == XmlPullParser.DOCDECL && parser.text.orEmpty().contains("<!ENTITY",true)) error("XML varlık tanımları desteklenmiyor")
             if(event == XmlPullParser.START_TAG) when(parser.name) {
                 "programme" -> {
                     id=parser.getAttributeValue(null,"channel")
