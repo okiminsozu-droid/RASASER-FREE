@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.provider.Settings
 import android.util.Rational
 import android.view.View
+import android.view.LayoutInflater
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -132,6 +133,10 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val guideStore = remember { GuideStore(context.applicationContext) }
     var guide by remember { mutableStateOf(ProgrammeGuide()) }
     var guideBusy by remember { mutableStateOf(true) }
+    val guidePrefs=remember { context.getSharedPreferences("basir_guide",android.content.Context.MODE_PRIVATE) }
+    var guideUrl by remember { mutableStateOf(guidePrefs.getString("url","").orEmpty()) }
+    var guideUrlInput by remember { mutableStateOf(guideUrl) }
+    var guideRefresh by remember { mutableIntStateOf(0) }
     var guideNotice by remember { mutableStateOf("") }
     var showGuide by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -163,6 +168,19 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         engine.selectSubtitle(null,false)
         guide=withContext(Dispatchers.IO) { guideStore.cached() }
         guideBusy=false
+    }
+    LaunchedEffect(guideUrl,guideRefresh,foreground,pip) {
+        if(foreground && !pip && guideUrl.isNotBlank()) {
+            while(true) {
+                guideBusy=true
+                try { guide=withContext(Dispatchers.IO){guideStore.download(guideUrl)}
+                    guideNotice="Yayın akışı içe aktarıldı"
+                } catch(e:CancellationException){throw e}
+                catch(_:Exception){guideNotice="XMLTV dosyası okunamadı; önceki kayıt korundu"}
+                finally { guideBusy=false }
+                delay(30*60*1000L)
+            }
+        }
     }
     LaunchedEffect(foreground,pip) {
         while(foreground && !pip) { now=System.currentTimeMillis(); delay(60_000) }
@@ -218,7 +236,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     // Refresh automatically while the screen is active; no continuous broadcaster probing.
     LaunchedEffect(refresh, loading, foreground, pip) {
         if (foreground && !loading && !pip) {
-            delay(if (notice.isBlank()) 6 * 60 * 60 * 1000L else 15 * 60 * 1000L)
+            delay(if (notice.isBlank()) 30 * 60 * 1000L else 2 * 60 * 1000L)
             refresh++
         }
     }
@@ -250,7 +268,12 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     }
     val countryName = countries.firstOrNull { it.code == country }?.let { "${it.flag} ${it.name}" } ?: L("🌍 Tüm ülkeler")
 
-    fun selectChannel(ch: TvChannel) { pending=ch; selectedSource=ch.sources.firstOrNull() }
+    fun selectChannel(ch: TvChannel) {
+        val source=ch.sources.firstOrNull() ?: return
+        chosen=ch; lastId=ch.id; lastPrefs.edit().putString("id",ch.id).apply()
+        tab=0
+        engine.start(listOf(source.url))
+    }
     fun stepChannel(direction: Int) {
         val playable=filtered.filter { it.sources.isNotEmpty() }
         if(playable.isEmpty()) return
@@ -262,15 +285,39 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val swipeThreshold=with(LocalDensity.current) { 72.dp.toPx() }
     val viewingOnly=full || pip
     val featured = chosen ?: filtered.firstOrNull()
+    val playing = engine.active
     val cardShape = RoundedCornerShape(13.dp)
     Column(Modifier.fillMaxSize().background(Oled).then(
         if(viewingOnly) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
-        if(viewingOnly) {
-            AndroidView(factory={ ctx -> PlayerView(ctx).apply { player=engine.player; useController=true } },
-                modifier=Modifier.fillMaxWidth().weight(1f),
-                update={it.player=engine.player;it.resizeMode=resize;it.useController=!pip})
-            if(!pip) TextButton(onClick={full=false}) { Text(L("Küçült")) }
-        } else {
+        if(playing || viewingOnly) {
+            Column(modifier=if(viewingOnly) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp)) {
+                Box(modifier=if(viewingOnly) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth()
+                    .heightIn(max=260.dp).aspectRatio(16f/9f).clip(cardShape).border(1.dp,Gold,cardShape)) {
+                    AndroidView(factory={ ctx ->
+                        (LayoutInflater.from(ctx).inflate(R.layout.basir_player,null) as PlayerView).apply {
+                            player=engine.player; setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                        }
+                    },modifier=Modifier.fillMaxSize(),onRelease={it.player=null},
+                        update={it.player=engine.player;it.resizeMode=resize;it.useController=!pip})
+                    if(!engine.videoReady && !pip) Text(L(engine.status),color=Color.White,
+                        modifier=Modifier.align(Alignment.TopStart).background(Color(0xB0000000)).padding(8.dp),
+                        style=MaterialTheme.typography.labelSmall)
+                }
+                if(!pip) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(start=4.dp)) {
+                        Text(chosen?.name ?: "BASİR TV",color=Gold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        val p=chosen?.let{guide.now(it.id,now)}
+                        Text(listOfNotNull(p?.title,engine.quality.takeIf{engine.videoReady}).joinToString(" • ").ifBlank{L(engine.status)},
+                            color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick={stepChannel(-1)}) { Text("‹") }
+                    TextButton(onClick={stepChannel(1)}) { Text("›") }
+                    TextButton(onClick={settings=true}) { Text("⚙") }
+                    TextButton(onClick={full=!full}) { Text(if(full) "↙" else "⛶") }
+                }
+            }
+        }
+        if(!viewingOnly) {
             Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.basir_logo),"BASİR TV",Modifier.size(42.dp))
                 Text("BASİR TV",color=Gold,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
@@ -307,19 +354,16 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             LazyVerticalGrid(columns=GridCells.Adaptive(150.dp),modifier=Modifier.weight(1f),
                 horizontalArrangement=Arrangement.spacedBy(9.dp),verticalArrangement=Arrangement.spacedBy(9.dp),
                 contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)) {
-                if(tab==0) item(span={GridItemSpan(maxLineSpan)}) {
+                if(tab==0 && !playing) item(span={GridItemSpan(maxLineSpan)}) {
                     Column(Modifier.fillMaxWidth().clip(cardShape).border(1.dp,Gold,cardShape)
                         .background(Color(0xFF16130E))) {
                         Box(Modifier.fillMaxWidth().aspectRatio(1.95f),contentAlignment=Alignment.Center) {
-                            if(chosen!=null || engine.currentUrl()!=null) AndroidView(factory={ctx -> PlayerView(ctx).apply {
-                                player=engine.player; useController=true; setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                            }},modifier=Modifier.fillMaxSize(),update={it.player=engine.player;it.resizeMode=resize})
-                            else if(featured?.logo!=null) coil.compose.AsyncImage(model=featured.logo,imageLoader=imageLoader,
+                            if(featured?.logo!=null) coil.compose.AsyncImage(model=featured.logo,imageLoader=imageLoader,
                                 contentDescription=featured.name,modifier=Modifier.fillMaxSize().padding(28.dp),contentScale=ContentScale.Fit)
                             else Image(painterResource(R.drawable.basir_logo),"BASİR TV",Modifier.fillMaxSize().padding(12.dp),contentScale=ContentScale.Fit)
-                            if(chosen==null && engine.currentUrl()==null) Box(Modifier.fillMaxSize().background(
+                            if(!playing) Box(Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(listOf(Color.Transparent,Color(0xCC000000)))))
-                            if(chosen==null) Text(featured?.name ?: L("Yayın seçin"),color=Color.White,
+                            if(!playing) Text(featured?.name ?: L("Yayın seçin"),color=Color.White,
                                 style=MaterialTheme.typography.titleLarge,modifier=Modifier.align(Alignment.BottomStart).padding(12.dp))
                         }
                         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -382,8 +426,8 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     Box(Modifier.fillMaxWidth().aspectRatio(1.42f).clip(cardShape)
                         .background(Brush.verticalGradient(listOf(Color(0xFF302B20),Color(0xFF101014))))
                         .border(1.dp,Color(0xFF49433A),cardShape).clickable { selectChannel(ch) }) {
-                        if(ch.logo!=null) coil.compose.AsyncImage(model=ch.logo,imageLoader=imageLoader,
-                            contentDescription=ch.name,modifier=Modifier.fillMaxSize().padding(start=14.dp,end=14.dp,top=9.dp,bottom=46.dp),contentScale=ContentScale.Fit)
+                        if(programme?.image!=null || ch.logo!=null) coil.compose.AsyncImage(model=programme?.image ?: ch.logo,imageLoader=imageLoader,
+                            contentDescription=ch.name,modifier=Modifier.fillMaxSize().padding(start=14.dp,end=14.dp,top=9.dp,bottom=46.dp),contentScale=if(programme?.image!=null) ContentScale.Crop else ContentScale.Fit)
                         else Text(ch.name.take(3).uppercase(),color=Gold,style=MaterialTheme.typography.headlineMedium,
                             modifier=Modifier.align(Alignment.TopCenter).padding(top=18.dp))
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,Color(0xE6000000)))))
@@ -393,7 +437,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         Text(CatalogParser.flag(ch.country),modifier=Modifier.align(Alignment.TopStart).padding(7.dp))
                         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(9.dp)) {
                             Text(ch.name,color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
-                            Text(programme?.title ?: L("Kaynak mevcut"),color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
+                            Text(programme?.title ?: L("Bu kanal için güncel program bilgisi bulunamadı."),color=Color.LightGray,maxLines=1,overflow=TextOverflow.Ellipsis,
                                 style=MaterialTheme.typography.labelSmall)
                             if(programme!=null) LinearProgressIndicator(progress={((now-programme.start).toFloat()/(programme.end-programme.start)).coerceIn(0f,1f)},
                                 modifier=Modifier.fillMaxWidth().padding(top=3.dp),color=Gold)
@@ -434,6 +478,13 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         AlertDialog(onDismissRequest={showGuide=false},title={Text(L("Yayın akışı (EPG)"))},text={
             Column(Modifier.heightIn(max=420.dp)) {
                 Text(L("Yetkili XMLTV veya XMLTV.GZ dosyanızı yükleyin. Kanal kimliği eşleşen gerçek programlar gösterilir."))
+                OutlinedTextField(value=guideUrlInput,onValueChange={guideUrlInput=it},singleLine=true,label={Text("XMLTV HTTPS URL")})
+                TextButton(onClick={
+                    val valid=CatalogParser.secure(guideUrlInput.trim())
+                    if(valid!=null || guideUrlInput.isBlank()) {
+                        guideUrl=valid.orEmpty();guidePrefs.edit().putString("url",guideUrl).apply();guideRefresh++
+                    }
+                }) { Text(L("Yenile")) }
                 TextButton(enabled=!guideBusy,onClick={guidePicker.launch(arrayOf("*/*"))}){Text(L("XMLTV dosyası yükle"))}
                 if(guideBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if(guideNotice.isNotBlank()) Text(L(guideNotice))
