@@ -70,7 +70,7 @@ class LiveEngine(context: Context) {
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 val h = videoSize.height
-                quality = if (h > 0) "${videoSize.width} × ${h}" else "—"
+                quality = if (h > 0) { val label = when { h >= 2160 -> "4K"; h >= 1080 -> "Full HD"; h >= 720 -> "HD"; else -> "SD" }; "$label • ${videoSize.width} × $h" } else "—"
             }
             override fun onPlayerError(error: PlaybackException) {
                 if (running) recover("Yayın hatası: ${error.errorCodeName}")
@@ -90,6 +90,14 @@ class LiveEngine(context: Context) {
         load()
     }
 
+    fun setQualityLimit(height: Int?) {
+        val builder = player.trackSelectionParameters.buildUpon()
+            .setForceHighestSupportedBitrate(false)
+        if (height == null) builder.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
+        else builder.setMaxVideoSize((height * 16 / 9), height)
+        player.trackSelectionParameters = builder.build()
+    }
+
     private fun load() {
         quality = "—"
         val url = sources[sourceIndex]
@@ -101,8 +109,8 @@ class LiveEngine(context: Context) {
         }
         status = "Bağlanıyor…"
         player.setMediaItem(item.build())
+        player.playWhenReady = true
         player.prepare()
-        player.play()
     }
 
     private fun recover(reason: String) {
