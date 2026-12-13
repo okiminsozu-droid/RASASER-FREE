@@ -32,7 +32,7 @@ def secure(value):
 
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        requests = {key: pool.submit(fetch, key) for key in ("blocklist", "channels", "streams", "countries", "categories", "logos")}
+        requests = {key: pool.submit(fetch, key) for key in ("blocklist", "channels", "streams", "countries", "categories", "logos", "feeds")}
         data = {}
         for key, future in requests.items():
             try:
@@ -54,6 +54,7 @@ def main():
     data["streams"] = streams
     data["channels"] = [channels[id] for id in sorted(ids)]
     data["logos"] = [r for r in data["logos"] if r.get("channel") in ids and secure(r.get("url")) and r.get("in_use", True)]
+    data["feeds"] = [{"channel":r.get("channel"),"id":r.get("id"),"languages":r.get("languages",[])} for r in data["feeds"] if r.get("channel") in ids]
     output = pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/world_catalog.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
