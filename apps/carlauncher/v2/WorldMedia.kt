@@ -160,7 +160,10 @@ private fun networkSnapshot(context: Context): Pair<android.net.Network?, Boolea
     val caps=cm.getNetworkCapabilities(network)
     // Some aftermarket head units do not implement Android's validation probe.
     // INTERNET capability is permission to attempt a connection, not proof of server availability.
-    network to (caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)==true)
+    // OEM Android builds may omit capabilities but still expose a connected default network.
+    val connected=caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)==true ||
+        (caps==null && runCatching{cm.activeNetworkInfo?.isConnected==true}.getOrDefault(false))
+    network to connected
 }.getOrDefault(null to false)
 
 @Composable
@@ -453,6 +456,8 @@ fun TelevisionWindow(
     }
     var buffering by remember { mutableStateOf(false) }
     var actuallyPlaying by remember { mutableStateOf(false) }
+    var videoRendered by remember { mutableStateOf(false) }
+    var videoTrack by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
         val listener = object : androidx.media3.common.Player.Listener {
@@ -462,6 +467,10 @@ fun TelevisionWindow(
                 if(state==androidx.media3.common.Player.STATE_ENDED) {error="STREAM_ENDED";autoRetry++}
             }
             override fun onIsPlayingChanged(value:Boolean) { actuallyPlaying=value }
+            override fun onTracksChanged(tracks:androidx.media3.common.Tracks) {
+                videoTrack=tracks.groups.any{it.type==androidx.media3.common.C.TRACK_TYPE_VIDEO && it.isSupported}
+            }
+            override fun onRenderedFirstFrame(){videoRendered=true}
             override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
         }
         player.addListener(listener)
@@ -499,7 +508,11 @@ fun TelevisionWindow(
             if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; autoRetry=0; attempt=0; retry++ }
         }
     }
-    LaunchedEffect(parkedVerified) { if(!parkedVerified) fullScreen=false }
+    LaunchedEffect(parkedVerified) {
+        videoRendered=false
+        if(!parkedVerified) {fullScreen=false; player.clearVideoSurface()}
+        else if(chosen!=null && tvOnline) {autoRetry=0;attempt=0;retry++}
+    }
     LaunchedEffect(channels) {
         val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
         if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
@@ -515,8 +528,9 @@ fun TelevisionWindow(
                 val variants=(listOf(ch)+channels.filter { ch.id.isNotBlank() && it.id==ch.id }).distinctBy { it.url }
                 val candidate=variants[attempt % variants.size]
                 player.stop()
+                videoRendered=false;videoTrack=false
                 buffering=true
-                prepareTvSource(player,candidate,attempt>=variants.size && !candidate.url.contains(".m3u8",true))
+                prepareTvSource(player,candidate,attempt>=variants.size && !candidate.url.contains(".m3u8",true) && !candidate.url.contains(".mpd",true))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
         }
@@ -564,7 +578,7 @@ fun TelevisionWindow(
                             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                 CarUiIcon("music",accent,Modifier.size(48.dp))
                                 Text(chosen?.title.orEmpty(),color=Color.White,fontSize=14.sp)
-                                Text(if(lang=="tr") "Yalnızca ses · Güvenli sürüş" else "Audio only · Safe driving",color=accent,fontSize=12.sp)
+                                Text(if(lang=="tr") "Duruş doğrulanınca görüntü otomatik açılır" else "Video resumes when stationary status is verified",color=accent,fontSize=12.sp)
                                 MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying) player.pause() else player.play() }
                             }
                         } else {
@@ -572,6 +586,9 @@ fun TelevisionWindow(
                                 useController = true
                                 this.player = player
                             } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
+                        }
+                        if(chosen!=null && parkedVerified && actuallyPlaying && !videoRendered && !buffering && error.isBlank()) {
+                            Text(if(videoTrack) {if(lang=="tr") "Görüntü hazırlanıyor…" else "Preparing video…"} else {if(lang=="tr") "Bu yayında desteklenen görüntü izi bulunamadı" else "No supported video track"},color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha=.8f)).padding(5.dp))
                         }
                         if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ "+mediaLabel(lang,"retry"),accent) { autoRetry=0; attempt=0; retry++ } }
                         if(buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) {

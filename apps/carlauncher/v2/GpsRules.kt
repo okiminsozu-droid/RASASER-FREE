@@ -9,3 +9,8 @@ internal fun derivedMotionKmh(distance:Float,accuracy1:Float,accuracy2:Float,ela
     val kmh=distance*3.6f/seconds
     return kmh.takeIf {error<=5f && it-error>=7.2f && it<=200f}
 }
+
+// Keep a recent precise satellite/fused fix rather than replacing it with weaker network data.
+internal fun retainPreciseFix(ageMs:Long,previousAccuracy:Float,incomingAccuracy:Float,incomingPrecise:Boolean):Boolean =
+    ageMs in 0L..6000L && previousAccuracy.isFinite() && previousAccuracy in 0.1f..50f &&
+        (!incomingPrecise || !incomingAccuracy.isFinite() || incomingAccuracy>maxOf(previousAccuracy*2f,25f))

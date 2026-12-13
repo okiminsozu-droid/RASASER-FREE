@@ -1190,6 +1190,11 @@ s=replace(s,"    LaunchedEffect(hasLoc) {\n        while(hasLoc) {\n            
 # V5.10: local diagnostic signals and stream completion recovery
 s=replace(s,"            player.setOnErrorListener { _, _, _ ->\n                playing = false; prepared = false; radioStatus=\"Bağlantı kesildi · Tekrar deneniyor\"","            player.setOnErrorListener { _, what, extra ->\n                playing = false; prepared = false; radioStatus=\"${player.engineLabel} · ${player.lastErrorCode.ifBlank { \"$what/$extra\" }} \"","show radio decoder or transport error")
 s=replace(s,"else if (!playing) { prepared=false; runCatching { player.reset() }; radioStatus=\"Yayın açılamadı · ▶ tekrar dene\" }","else if (!playing) { prepared=false; runCatching { player.reset() }; radioStatus=(player.lastErrorCode.ifBlank { \"TIMEOUT\" })+\" · ▶\" }","preserve final error code")
+# V5.11: preserve precise measurements; recover maps and TV video after verified stop
+s=replace(s,"                if(p0.provider==LocationManager.GPS_PROVIDER && quality<=50f) lastGpsFix=timestamp\n                else if(p0.provider!=LocationManager.GPS_PROVIDER && lastGpsFix>0 && timestamp-lastGpsFix<6000L && quality>25f) return","                val incomingPrecise=fine && quality<=50f && p0.provider!=LocationManager.NETWORK_PROVIDER\n                val previous=roadFix\n                if(previous!=null && retainPreciseFix(timestamp-previous.at,previous.accuracy,quality,incomingPrecise)) return\n                if(p0.provider==LocationManager.GPS_PROVIDER && quality<=50f) lastGpsFix=timestamp","prevent weak network fixes overwriting precise fix")
+s=replace(s,"                val precise=fine && quality<=50f && p0.provider!=LocationManager.NETWORK_PROVIDER","                val precise=incomingPrecise","share precision classification")
+s=replace(s,"                if(!gpsDirectSpeed && knownSpeed!=null) gpsStatus+=\" · ~km/h\"","                if(!gpsDirectSpeed && knownSpeed!=null) gpsStatus+=\" · ~km/h\"\n                if(knownSpeed!=null && knownSpeed>=7.2f && !drivingMode) drivingMode=true","resume automatic follow on measured motion")
+s=replace(s,"            if (lastFixAt > 0 && SystemClock.elapsedRealtime() - lastFixAt > 12_000L) speed = 0","            if (lastFixAt > 0 && SystemClock.elapsedRealtime() - lastFixAt > 12_000L) { speed=0; roadFix=null; gpsDirectSpeed=false; stopSince=0L }","clear stale speed and parking evidence")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt"]:
@@ -1197,8 +1202,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 34
-        versionName = "1.5.10-free-test"''', "version")
+'''versionCode = 35
+        versionName = "1.5.11-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

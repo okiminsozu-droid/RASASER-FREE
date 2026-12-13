@@ -176,7 +176,8 @@ fun DriveMap3D(
     LaunchedEffect(map,networkEpoch) {
         if(failed) failed=false
         val engine=map ?: return@LaunchedEffect
-        if(ready) return@LaunchedEffect
+        // Refresh style on a real network epoch, including after an offline first load.
+        ready=false
         runCatching {
             engine.setStyle(Style.Builder().fromUri(DRIVE_STYLE)) { style ->
                 runCatching {
@@ -200,7 +201,7 @@ fun DriveMap3D(
         }
     }
     LaunchedEffect(ready) { reportReady(ready); if(ready) { delay(3500); health.edit().putBoolean("initializing",false).apply() } }
-    LaunchedEffect(view) { delay(18000); if(!ready) { failed=true; health.edit().putBoolean("initializing",false).apply(); reportReady(false) } }
+    LaunchedEffect(view,networkEpoch) { delay(18000); if(!ready) { failed=true; health.edit().putBoolean("initializing",false).apply(); reportReady(false) } }
     LaunchedEffect(map,ready,location,heading,zoom) {
         val engine=map ?: return@LaunchedEffect
         if(!ready) return@LaunchedEffect
