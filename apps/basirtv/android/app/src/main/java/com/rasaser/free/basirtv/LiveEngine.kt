@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -43,7 +44,7 @@ class LiveEngine(context: Context) {
     private val http = DefaultHttpDataSource.Factory()
         .setConnectTimeoutMs(10000).setReadTimeoutMs(15000)
         .setAllowCrossProtocolRedirects(false)
-        .setUserAgent("BASIR-TV/0.1")
+        .setUserAgent("BASIR-TV/0.8")
     val player = ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
         .setMediaSourceFactory(DefaultMediaSourceFactory(context)
             .setDataSourceFactory(http)
@@ -63,6 +64,10 @@ class LiveEngine(context: Context) {
     private var running = false
     private var released = false
     private var pending = false
+    private var generation = 0
+    private var failureQueued = false
+    var sourceInfo by mutableStateOf("")
+        private set
     private val retryTask = object : Runnable {
         override fun run() {
             if (!running || released) return
@@ -151,11 +156,24 @@ class LiveEngine(context: Context) {
                 quality = if (h > 0) { val label = when { h >= 2160 -> "4K"; h >= 1440 -> "QHD"; h >= 1080 -> "Full HD"; h >= 720 -> "HD"; else -> "SD" }; "$label • ${videoSize.width} × $h" } else "—"
             }
             override fun onPlayerError(error: PlaybackException) {
-                if (running) {
-                    if (!reducedQuality && error.errorCodeName.contains("DECOD",true)) {
+                if (!running || pending || released || failureQueued) return
+                val httpCode=generateSequence<Throwable>(error){it.cause}.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+                val message=when(httpCode) {
+                    401,403,451 -> "Yayın erişime kapalı (HTTP $httpCode)"
+                    404,410 -> "Yayın adresi artık geçerli değil (HTTP $httpCode)"
+                    429 -> "Yayın sunucusu yoğun (HTTP 429)"
+                    null -> "Yayın hatası: ${error.errorCodeName}"
+                    else -> "Yayın sunucusu hatası (HTTP $httpCode)"
+                }
+                val token=generation
+                failureQueued=true
+                handler.post {
+                    if(token!=generation || !running || released) return@post
+                    failureQueued=false
+                    if(!reducedQuality && error.errorCodeName.contains("DECOD",true)) {
                         reducedQuality=true; applyQualityLimit(minOf(preferredHeight ?: 720,720))
                     }
-                    recover("Yayın hatası: ${error.errorCodeName}")
+                    recover(message, httpCode in setOf(400,401,403,404,410,451), if(httpCode==429) 15_000L else 0L)
                 }
             }
         })
@@ -206,6 +224,7 @@ class LiveEngine(context: Context) {
             path.endsWith(".m3u8") -> item.setMimeType(MimeTypes.APPLICATION_M3U8)
             path.endsWith(".mpd") -> item.setMimeType(MimeTypes.APPLICATION_MPD)
         }
+        sourceInfo = "${sourceIndex+1}/${sources.size}"
         status = "Bağlanıyor…"
         try {
             player.setMediaItem(item.build())
@@ -223,35 +242,37 @@ class LiveEngine(context: Context) {
         handler.postDelayed(retryTask, 3000L)
     }
 
-    private fun recover(reason: String) {
+    private fun recover(reason: String, permanent: Boolean = false, minimumDelay: Long = 0L) {
         if (!running || pending || released) return
         handler.removeCallbacks(stallTask)
         if (!hasNetwork(app)) { waitForNetwork(); return }
-        val delay = if (retries < 3) {
+        val delay = if (!permanent && retries < 2) {
             retries++
-            1500L * (1 shl (retries - 1))
+            maxOf(minimumDelay, 1500L * (1 shl (retries - 1)))
         } else if (sourceIndex + 1 < sources.size) {
             health.record(sources[sourceIndex], StreamHealth.FAILED); healthRevision++
             sourceIndex++; retries = 0
-            1000L
+            maxOf(minimumDelay,1000L)
         } else {
             health.record(sources[sourceIndex], StreamHealth.FAILED); healthRevision++
             stop()
             status = "$reason — yeniden oynatmayı deneyin"
             return
         }
-        pending = true; waitingSince = 0L
+        pending = true; waitingSince = 0L; videoReady=false
+        player.playWhenReady=false
         player.stop()
         status = "$reason — yeniden bağlanılıyor"
         handler.postDelayed(retryTask, delay)
     }
 
     fun stop() {
+        generation++; failureQueued=false; sourceInfo=""
         running = false; active=false; videoReady=false; noFrameSince=0L; pending = false; waitingSince = 0L
         handler.removeCallbacks(watchdog)
         handler.removeCallbacks(retryTask)
         handler.removeCallbacks(stallTask)
-        if (!released) { player.stop(); player.clearMediaItems() }
+        if (!released) { player.playWhenReady=false; player.stop(); player.clearMediaItems() }
         quality = "—"; status = "Yayın durduruldu"
     }
 
