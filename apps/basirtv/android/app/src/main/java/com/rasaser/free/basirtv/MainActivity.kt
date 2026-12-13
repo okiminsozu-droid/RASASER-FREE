@@ -208,8 +208,6 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     var showCountries by remember { mutableStateOf(false) }
     var hdOnly by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
-    var pending by remember { mutableStateOf<TvChannel?>(null) }
-    var selectedSource by remember { mutableStateOf<TvSource?>(null) }
     var manual by remember { mutableStateOf(false) }
     var url by remember { mutableStateOf("") }
     var backup by remember { mutableStateOf("") }
@@ -564,33 +562,6 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             }
         },confirmButton={TextButton(onClick={showCountries=false}){Text(L("Kapat"))}})
 
-    if(!pip) pending?.let { ch ->
-        AlertDialog(onDismissRequest={pending=null},title={Text(ch.name)},text={
-            Column(Modifier.heightIn(max=380.dp)) {
-                Text(L("Dizin bilgisi yayın izni veya çalışırlık garantisi değildir. Yalnızca izleme yetkiniz olan kaynağı açın."))
-                if(ch.sources.isEmpty()) Text(L("Uygun HTTPS adresi bulunamadı. Yetkili adresi URL bölümünden ekleyebilirsiniz."))
-                androidx.compose.foundation.lazy.LazyColumn {
-                    items(ch.sources,key={it.url}) { source ->
-                        Row(Modifier.fillMaxWidth().clickable{selectedSource=source},verticalAlignment=Alignment.CenterVertically) {
-                            RadioButton(selected=selectedSource==source,onClick={selectedSource=source})
-                            Text("${source.quality.ifBlank{L("Kalite bilinmiyor")}} • ${source.feed.ifBlank{L("Ana kaynak")}}")
-                        }
-                    }
-                }
-            }
-        },confirmButton={
-            TextButton(enabled=selectedSource!=null,onClick={
-                val source=selectedSource
-                if(source!=null) {
-                    chosen=ch
-                    lastId=ch.id; lastPrefs.edit().putString("id",ch.id).apply()
-                    // Only use the explicitly selected source; authorization for other URLs is not assumed.
-                    engine.start(listOf(source.url))
-                }
-                pending=null
-            }){Text(L("Yetkili yayını izle"))}
-        },dismissButton={TextButton(onClick={pending=null}){Text(L("Vazgeç"))}})
-    }
     if(manual && !pip) AlertDialog(onDismissRequest={manual=false},title={Text(L("Yetkili yayın adresi"))},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value=url,onValueChange={url=it},singleLine=true,label={Text(L("HTTPS yayın adresi"))})
