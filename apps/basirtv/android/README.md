@@ -1,4 +1,4 @@
-# BASİR TV — Android 0.5.0
+# BASİR TV — Android 0.6.0
 
 Stages 4–25 (stages 12 and 16 partial; 21–25 awaiting build and device validation), native Android implementation; compilation and device verification pending.
 The existing ../index.html is preserved.
@@ -26,3 +26,8 @@ The existing ../index.html is preserved.
 - Branding: Gradle generates logo, padded 512px launcher icon and 320x180 TV banner from the exact approved PNG embedded in ../index.html (unchanged). Android launch theme and header reference the generated resources; build verification pending.
 - Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, automatic authorized EPG feed integration, full UI parity, SDK/system translation review, release packaging.
 - No guaranteed uninterrupted service, worldwide coverage or HD for all channels.
+
+## 0.6.0 device feedback
+- Home now uses a compact black/gold reference-inspired layout, optional search field, featured player, horizontal country/category chips, two-column cards, and four bottom navigation items. Technical controls moved to profile/player settings. Channel cards use real catalog logos when available and initials otherwise; no fabricated programme thumbnails or viewer statistics.
+- First launch includes six publicly listed broadcaster stream candidates (TRT World, TRT Belgesel, TRT Spor, France 24 English, DW English, NHK WORLD-JAPAN). URLs are not guaranteed playable, and rights must be checked before public distribution. Essential catalog fetches remain required; optional countries/categories/logos can fail independently. On failed refresh keep prior catalog or starter list. Device/network diagnosis and broad catalog playback validation pending.
+- Updated build and physical-device testing required.
