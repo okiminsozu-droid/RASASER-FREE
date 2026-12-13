@@ -203,6 +203,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     var favoriteCategoriesOnly by remember { mutableStateOf(false) }
     var contentLanguage by remember { mutableStateOf("all") }
     var previewOn by remember { mutableStateOf(guidePrefs.getBoolean("preview",true)) }
+    var mobilePreview by remember { mutableStateOf(guidePrefs.getBoolean("mobilePreview",false)) }
     val gridState=rememberLazyGridState()
     val frames=remember { mutableStateMapOf<String,PreviewFrame>() }
     val attempts=remember { mutableMapOf<String,Long>() }
@@ -288,6 +289,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val countryName = countries.firstOrNull { it.code == country }?.let { "${it.flag} ${it.name}" } ?: L("🌍 Tüm ülkeler")
 
     fun selectChannel(ch: TvChannel) {
+        previewId=null
         val source=ch.sources.firstOrNull() ?: return
         val alternatives=ch.sources.filter { it.feed==source.feed }.take(5)
         val ranked=alternatives.sortedBy { when(health.read(it.url).state) { StreamHealth.VIDEO_OK->0; StreamHealth.UNKNOWN->1; StreamHealth.FAILED->2 } }
@@ -308,11 +310,11 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     val featured = chosen ?: filtered.firstOrNull()
     val playing = engine.active
     val visibleChannels=remember(filtered){filtered.associateBy{it.id}}
-    LaunchedEffect(foreground,pip,playing,full,tab,previewOn,visibleChannels) {
+    LaunchedEffect(foreground,pip,playing,full,tab,previewOn,mobilePreview,visibleChannels) {
         previewId=null
         try {
             while(foreground && !pip && !playing && !full && tab!=3 && previewOn) {
-                if(unmeteredConnection(context)) {
+                if(unmeteredConnection(context) || mobilePreview && hasNetwork(context)) {
                     val at=System.currentTimeMillis()
                     val next=gridState.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}
                         .firstOrNull { id -> visibleChannels[id]?.sources?.isNotEmpty()==true && at-(attempts[id]?:0L)>120_000L }
@@ -413,6 +415,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     Text("BASİR TV PREMIUM",color=Gold,style=MaterialTheme.typography.titleLarge)
                     TextButton(onClick={settings=true}) { Text(L("Oynatıcı ayarları")) }
                     Row(verticalAlignment=Alignment.CenterVertically) { Text(L("Canlı önizleme"),modifier=Modifier.weight(1f)); Switch(checked=previewOn,onCheckedChange={previewOn=it;guidePrefs.edit().putBoolean("preview",it).apply()}) }
+                    Row(verticalAlignment=Alignment.CenterVertically) { Text(L("Mobil veri ile önizleme"),modifier=Modifier.weight(1f)); Switch(checked=mobilePreview,onCheckedChange={mobilePreview=it;guidePrefs.edit().putBoolean("mobilePreview",it).apply()}) }
                     if(chosen?.website!=null) TextButton(onClick={chosen?.website?.let { address -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address))) } }}) { Text("Resmi yayıncı sitesi") }
                     if(android.os.Build.VERSION.SDK_INT>=30) {
                         val exit=remember { runCatching { context.getSystemService(android.app.ActivityManager::class.java)?.getHistoricalProcessExitReasons(null,0,1)?.firstOrNull() }.getOrNull() }
@@ -504,7 +507,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                     Box(Modifier.fillMaxWidth().aspectRatio(1.42f).clip(cardShape)
                         .background(Brush.verticalGradient(listOf(Color(0xFF302B20),Color(0xFF101014))))
                         .border(1.dp,Color(0xFF49433A),cardShape).clickable { selectChannel(ch) }) {
-                        val frame=frames[ch.id]?.takeIf { now-it.at<180_000L }
+                        val frame=frames[ch.id]?.takeIf { System.currentTimeMillis()-it.at<180_000L }
                         if(previewId==ch.id && !playing && foreground && !pip && !full) {
                             ch.sources.firstOrNull()?.let { source ->
                                 LiveCardPreview(source.url,Modifier.fillMaxSize()) { bitmap ->
@@ -539,7 +542,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             NavigationBar(containerColor=Color(0xFF16161A)) {
                 listOf(Icons.Default.LiveTv to L("Canlı TV"),Icons.Default.DateRange to L("Yayın akışı"),Icons.Default.Star to L("Favoriler"),Icons.Default.Person to L("Profil")).forEachIndexed { i,p ->
                     NavigationBarItem(selected=tab==i,onClick={
-                        if(i==1) showGuide=true else {tab=i;favoritesOnly=i==2;country="ALL";category="all";query=""}
+                        if(i==1) showGuide=true else {tab=i;favoritesOnly=i==2;country="ALL";category="all";query="";if(i==2) contentLanguage="all"}
                     },icon={Icon(p.first,p.second,tint=if(tab==i) Gold else Color.LightGray)},
                     label={Text(p.second,maxLines=1,style=MaterialTheme.typography.labelSmall)},
                     colors=NavigationBarItemDefaults.colors(indicatorColor=Color(0xFF33291A),selectedTextColor=Gold,unselectedTextColor=Color.LightGray))
