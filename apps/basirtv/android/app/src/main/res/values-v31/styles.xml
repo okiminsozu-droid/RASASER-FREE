@@ -1,0 +1,11 @@
+<resources>
+    <style name="BasirTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#09090B</item>
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/basir_icon</item>
+        <item name="android:statusBarColor">#09090B</item>
+        <item name="android:navigationBarColor">#09090B</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
