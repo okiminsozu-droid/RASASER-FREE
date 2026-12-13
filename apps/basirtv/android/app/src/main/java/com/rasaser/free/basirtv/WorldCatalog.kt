@@ -13,7 +13,7 @@ import java.util.Locale
 data class TvCountry(val code: String, val name: String, val flag: String)
 data class TvCategory(val id: String, val name: String)
 data class TvChannel(val id: String, val name: String, val country: String,
-    val categories: Set<String>, val logo: String?, val website: String?, val sources: List<TvSource>)
+    val categories: Set<String>, val logo: String?, val website: String?, val sources: List<TvSource>, val languages: Set<String> = emptySet())
 data class TvSource(val url: String, val quality: String, val height: Int, val feed: String)
 data class TvCatalog(val countries: List<TvCountry>, val categories: List<TvCategory>,
     val channels: List<TvChannel>, val saved: Boolean = false)
@@ -72,6 +72,7 @@ object CatalogParser {
         }.groupBy({it.first},{it.second}).mapValues { (_, v) ->
             v.distinctBy { it.url }.sortedByDescending { it.height }
         }
+        val feedLanguages = arr("feeds").groupBy { it.optString("channel") }
         val channels = arr("channels").mapNotNull { c ->
             val id = c.value("id") ?: return@mapNotNull null
             if (id in blocked || c.optBoolean("is_nsfw",false) || c.value("closed") != null)
@@ -79,7 +80,8 @@ object CatalogParser {
             val name = c.value("name") ?: return@mapNotNull null
             val groups = c.strings("categories").toSet().ifEmpty { setOf("other") }
             TvChannel(id,name,c.optString("country").uppercase(Locale.ROOT),groups,
-                logos[id],secure(c.value("website")),streams[id].orEmpty())
+                logos[id],secure(c.value("website")),streams[id].orEmpty(),
+                (feedLanguages[id].orEmpty().flatMap { it.strings("languages") } + c.strings("languages")).toSet())
         }.distinctBy { it.id }.sortedBy { it.name.lowercase(Locale.ROOT) }
         return TvCatalog((countries + local).distinctBy { it.code }.sortedBy { it.name }, categories, channels,saved)
     }
@@ -113,9 +115,9 @@ class CatalogRepository(private val context: Context) {
         for (key in listOf("blocklist","streams","channels")) data.put(key, download(key))
         val previous = runCatching { JSONObject(String(cache.readFully(),Charsets.UTF_8)) }.getOrNull()
         compact(data)
-        for (key in listOf("countries","categories","logos")) {
+        for (key in listOf("countries","categories","logos","feeds")) {
             data.put(key, runCatching { download(key) }.getOrElse { previous?.optJSONArray(key) ?: JSONArray() })
-            if(key=="logos") compact(data)
+            if(key=="logos" || key=="feeds") compact(data)
         }
         val catalog = CatalogParser.parse(data)
         check(catalog.countries.isNotEmpty() && catalog.channels.any { it.sources.isNotEmpty() }) { "Boş kanal listesi" }
@@ -141,7 +143,7 @@ class CatalogRepository(private val context: Context) {
             ids.add(id); good.put(row)
         }
         data.put("streams",good)
-        for(key in listOf("channels","logos")) {
+        for(key in listOf("channels","logos","feeds")) {
             val rows=data.optJSONArray(key) ?: continue
             val kept=JSONArray()
             for(i in 0 until rows.length()) {
