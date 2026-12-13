@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
@@ -30,6 +32,7 @@ import coil.ImageLoader
 import coil.compose.SubcomposeAsyncImage
 import coil.decode.SvgDecoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
@@ -60,6 +63,12 @@ private fun Screen(engine: LiveEngine) {
     val imageLoader = remember(context) { ImageLoader.Builder(context.applicationContext)
         .components { add(SvgDecoder.Factory()) }.build() }
     val repository = remember { CatalogRepository(context.applicationContext) }
+    val favorites = remember { Favorites(context.applicationContext) }
+    val health = remember { HealthStore(context.applicationContext) }
+    var favoriteCountries by remember { mutableStateOf(favorites.countries()) }
+    var favoriteChannels by remember { mutableStateOf(favorites.channels()) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var favoriteCountriesOnly by remember { mutableStateOf(false) }
     var catalog by remember { mutableStateOf<TvCatalog?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
@@ -91,17 +100,34 @@ private fun Screen(engine: LiveEngine) {
         } finally { loading = false }
     }
 
+    // Refresh automatically while the screen is active; no continuous broadcaster probing.
+    LaunchedEffect(refresh, loading) {
+        if (!loading) {
+            delay(if (notice.isBlank()) 6 * 60 * 60 * 1000L else 15 * 60 * 1000L)
+            refresh++
+        }
+    }
     val countries = remember(catalog) {
         catalog?.countries ?: Locale.getISOCountries().map {
             TvCountry(it, Locale("",it).getDisplayCountry(Locale.getDefault()),CatalogParser.flag(it))
         }.sortedBy { it.name }
     }
     val counts = remember(catalog) { catalog?.channels.orEmpty().groupingBy { it.country }.eachCount() }
-    val filtered = remember(catalog,country,category,query,hdOnly) {
+    val countryNames = remember(countries) { countries.associate { it.code to it.name } }
+    val categoryNames = remember(catalog) { catalog?.categories.orEmpty().associate { it.id to it.name } }
+    val searchIndex = remember(catalog,countryNames,categoryNames) {
+        catalog?.channels.orEmpty().associate { ch ->
+            ch.id to searchKey(listOf(ch.name,ch.country,countryNames[ch.country].orEmpty(),
+                ch.categories.joinToString(" ") { categoryNames[it].orEmpty() + " " + it }).joinToString(" "))
+        }
+    }
+    val filtered = remember(catalog,country,category,query,hdOnly,favoritesOnly,favoriteChannels,searchIndex) {
+        val terms = searchKey(query).split(' ').filter(String::isNotBlank)
         catalog?.channels.orEmpty().filter {
             (country == "ALL" || country == it.country) &&
             (category == "all" || category in it.categories) &&
-            (query.isBlank() || it.name.contains(query.trim(),true)) &&
+            (terms.all { term -> searchIndex[it.id].orEmpty().contains(term) }) &&
+            (!favoritesOnly || it.id in favoriteChannels) &&
             (!hdOnly || it.sources.any { source -> source.height >= 720 })
         }
     }
@@ -132,9 +158,23 @@ private fun Screen(engine: LiveEngine) {
                         }
                     }
                     OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
-                        label={Text("Kanal ara")},modifier=Modifier.fillMaxWidth())
-                    OutlinedButton(onClick={showCountries=true},modifier=Modifier.fillMaxWidth()) {
-                        Text(countryName,modifier=Modifier.weight(1f)); Text("▾")
+                        label={Text("Kanal, ülke veya kategori ara")},modifier=Modifier.fillMaxWidth())
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        OutlinedButton(onClick={favoriteCountriesOnly=false;showCountries=true},modifier=Modifier.weight(1f)) {
+                            Text(countryName,modifier=Modifier.weight(1f)); Text("▾")
+                        }
+                        if(country!="ALL") FavoriteStar(country in favoriteCountries,"Ülke favorisi") {
+                            favoriteCountries=favorites.toggleCountry(country)
+                        }
+                    }
+                    LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        item { FilterChip(selected=!favoritesOnly,onClick={favoritesOnly=false},label={Text("Canlı TV")}) }
+                        item { FilterChip(selected=favoritesOnly,onClick={
+                            favoritesOnly=true; country="ALL"; category="all"; query=""; hdOnly=false
+                        },label={Text("★ Favori kanallar (${favoriteChannels.size})")}) }
+                        item { FilterChip(selected=favoriteCountriesOnly,onClick={
+                            favoriteCountriesOnly=true; countryQuery=""; showCountries=true
+                        },label={Text("★ Favori ülkeler (${favoriteCountries.size})")}) }
                     }
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         item { FilterChip(selected=category=="all",onClick={category="all"},label={Text("Tümü")}) }
@@ -164,7 +204,20 @@ private fun Screen(engine: LiveEngine) {
                                 loading={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} },
                                 error={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} })
                         }
-                        Text(ch.name,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleSmall)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(ch.name,maxLines=2,overflow=TextOverflow.Ellipsis,
+                                style=MaterialTheme.typography.titleSmall,modifier=Modifier.weight(1f))
+                            FavoriteStar(ch.id in favoriteChannels,"Kanal favorisi") {
+                                favoriteChannels=favorites.toggleChannel(ch.id)
+                            }
+                        }
+                        val state = remember(ch, engine.healthRevision) { health.channel(ch) }
+                        Text(when(state) {
+                            StreamHealth.VIDEO_OK -> "Son denemede görüntü alındı"
+                            StreamHealth.FAILED -> "Son denemede yayın açılamadı"
+                            StreamHealth.UNKNOWN -> "Henüz doğrulanmadı"
+                        },style=MaterialTheme.typography.labelSmall,
+                            color=if(state==StreamHealth.VIDEO_OK) Color(0xFF81C784) else Color.LightGray)
                         Text("${CatalogParser.flag(ch.country)} ${ch.country} • ${if(ch.sources.isEmpty()) "Kaynak yok" else "Kaynak mevcut"}",
                             style=MaterialTheme.typography.bodySmall)
                         val q=ch.sources.firstOrNull()?.quality.orEmpty()
@@ -176,14 +229,22 @@ private fun Screen(engine: LiveEngine) {
     }
 
     if(showCountries) AlertDialog(onDismissRequest={showCountries=false},
-        title={Text("Ülkeler")},text={
+        title={Text(if(favoriteCountriesOnly) "Favori ülkeler" else "Ülkeler")},text={
             Column(Modifier.heightIn(max=420.dp)) {
                 OutlinedTextField(value=countryQuery,onValueChange={countryQuery=it},singleLine=true,label={Text("Ülke ara")})
+                FilterChip(selected=favoriteCountriesOnly,onClick={favoriteCountriesOnly=!favoriteCountriesOnly},
+                    label={Text("Sadece favoriler")})
                 androidx.compose.foundation.lazy.LazyColumn {
-                    item { TextButton(onClick={country="ALL";showCountries=false}) { Text("🌍 Tüm ülkeler") } }
-                    items(countries.filter { it.name.contains(countryQuery,true)||it.code.contains(countryQuery,true) },key={it.code}) { c ->
-                        TextButton(onClick={country=c.code;showCountries=false}) {
-                            Text("${c.flag} ${c.name} (${counts[c.code]?:0})")
+                    if(!favoriteCountriesOnly) item { TextButton(onClick={country="ALL";showCountries=false}) { Text("🌍 Tüm ülkeler") } }
+                    items(countries.filter { (!favoriteCountriesOnly || it.code in favoriteCountries) &&
+                        searchMatches(countryQuery,it.name+" "+it.code) },key={it.code}) { c ->
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            TextButton(onClick={country=c.code;favoritesOnly=false;showCountries=false},modifier=Modifier.weight(1f)) {
+                                Text("${c.flag} ${c.name} (${counts[c.code]?:0})")
+                            }
+                            FavoriteStar(c.code in favoriteCountries,"Ülke favorisi") {
+                                favoriteCountries=favorites.toggleCountry(c.code)
+                            }
                         }
                     }
                 }
@@ -223,4 +284,14 @@ private fun Screen(engine: LiveEngine) {
         }
     },confirmButton={TextButton(onClick={chosen=null;engine.start(listOf(url,backup));manual=false}){Text("Oynat")}},
         dismissButton={TextButton(onClick={manual=false}){Text("Vazgeç")}})
+}
+
+@Composable
+private fun FavoriteStar(selected: Boolean, label: String, toggle: () -> Unit) {
+    IconButton(onClick=toggle,modifier=Modifier.semantics {
+        contentDescription=if(selected) "$label: kaldır" else "$label: ekle"
+    }) {
+        Text(if(selected) "★" else "☆",color=if(selected) Gold else Color.LightGray,
+            style=MaterialTheme.typography.headlineSmall)
+    }
 }
