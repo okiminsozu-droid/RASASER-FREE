@@ -21,7 +21,19 @@ object AppLanguage {
         context.getSharedPreferences("basir_settings",Context.MODE_PRIVATE).edit().putString("language",value).apply()
     }
     fun locale(): Locale = Locale.forLanguageTag(code)
+    fun flagCode(): String = mapOf("tr" to "TR","en" to "GB","de" to "DE","es" to "ES","ja" to "JP","ar" to "SA")[code] ?: "TR"
     private val translations = mapOf(
+        "Ayarlar" to listOf("Settings", "Einstellungen", "Ajustes", "設定", "الإعدادات"),
+        "Konular" to listOf("Categories", "Kategorien", "Categorías", "カテゴリ", "الفئات"),
+        "Favoriler" to listOf("Favorites", "Favoriten", "Favoritos", "お気に入り", "المفضلة"),
+        "Favori konular" to listOf("Favorite categories", "Lieblingskategorien", "Categorías favoritas", "お気に入りのカテゴリ", "الفئات المفضلة"),
+        "Profil" to listOf("Profile", "Profil", "Perfil", "プロフィール", "الملف الشخصي"),
+        "Canlı" to listOf("Live", "Live", "En directo", "ライブ", "مباشر"),
+        "Canlı önizleme" to listOf("Live preview", "Live-Vorschau", "Vista previa en directo", "ライブプレビュー", "معاينة مباشرة"),
+        "Yayın açılamadı" to listOf("Stream unavailable", "Stream nicht verfügbar", "Emisión no disponible", "配信を開けません", "البث غير متاح"),
+        "Kanal dili" to listOf("Channel language", "Sendersprache", "Idioma del canal", "チャンネル言語", "لغة القناة"),
+        "Tüm diller" to listOf("All languages", "Alle Sprachen", "Todos los idiomas", "すべての言語", "كل اللغات"),
+
         "Yenile" to listOf("Refresh", "Aktualisieren", "Actualizar", "更新", "تحديث"),
         "Küçült" to listOf("Exit full screen", "Vollbild verlassen", "Salir de pantalla completa", "全画面解除", "خروج من ملء الشاشة"),
         "Tam ekran" to listOf("Full screen", "Vollbild", "Pantalla completa", "全画面", "ملء الشاشة"),
