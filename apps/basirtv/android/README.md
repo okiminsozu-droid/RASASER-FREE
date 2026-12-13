@@ -1,6 +1,6 @@
-# BASİR TV — Android 0.2.0
+# BASİR TV — Android 0.3.0
 
-Stages 4–10, native Android implementation; compilation and device verification pending.
+Stages 4–15 (stage 12 partial), native Android implementation; compilation and device verification pending.
 The existing ../index.html is preserved.
 
 ## Native playback and global catalog
@@ -11,5 +11,8 @@ The existing ../index.html is preserved.
 - Media3 adaptive playback, optional resolution preferences, measured video dimensions, limited retries. No forced highest bitrate; actual HD/4K requires source, connection and compatible device. Catalog ratings are source metadata, not playback measurements.
 - No accounts, analytics, signing secrets or paid API required. External catalogs, logo servers and broadcasters are independent and may log access or change availability. Verify broadcast and logo permissions before public distribution.
 - Build: Android Studio or Gradle 8.11.1 with SDK 36 installed: gradle :app:assembleDebug. Wrapper binaries and signing keys not committed.
-- Pending: compile and device tests, approved stream/brand rights verification, advanced reconnect and automatic health checks, persistent country/channel favorites, EPG, full UI parity, six-language strings, final app icon, TV launcher, release packaging.
+- Recovery: up to three application-level retries with increasing delay, wait for network for up to two minutes, detect prolonged buffering and stalled playback, and use only explicitly authorized backup URLs. Retry budget resets after sustained playback.
+- Catalog refresh while in foreground: every six hours after success or 15 minutes after failure; manual refresh retained. Health status is based on actual first rendered video frame or exhausted attempts, stored locally for 24 hours. No bulk probing of unverified broadcaster URLs; channel-wide health audit remains pending.
+- Favorites: independent country and channel sets stored locally by stable IDs; star controls and separate favorites filters. Search normalizes accents and Turkish dotless I and matches channel/country/category names.
+- Pending: compile and device tests, approved stream/brand rights verification and approved-source bulk health audit, EPG and program search, full UI parity, six-language strings, final app icon, TV launcher, release packaging.
 - No guaranteed uninterrupted service, worldwide coverage or HD for all channels.
