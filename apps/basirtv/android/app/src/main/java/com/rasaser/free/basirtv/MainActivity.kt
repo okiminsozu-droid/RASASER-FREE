@@ -43,22 +43,24 @@ private val Oled = Color(0xFF09090B)
 @UnstableApi
 class MainActivity : ComponentActivity() {
     private lateinit var engine: LiveEngine
+    private var foreground by mutableStateOf(false)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         engine = LiveEngine(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Oled,
-                surface = Color(0xFF121216))) { Screen(engine) }
+                surface = Color(0xFF121216))) { Screen(engine, foreground) }
         }
     }
-    override fun onStop() { super.onStop(); engine.pauseForBackground() }
+    override fun onStart() { super.onStart(); foreground = true }
+    override fun onStop() { foreground = false; engine.pauseForBackground(); super.onStop() }
     override fun onDestroy() { engine.release(); super.onDestroy() }
 }
 
 @UnstableApi
 @Composable
-private fun Screen(engine: LiveEngine) {
+private fun Screen(engine: LiveEngine, foreground: Boolean) {
     val context = LocalContext.current
     val imageLoader = remember(context) { ImageLoader.Builder(context.applicationContext)
         .components { add(SvgDecoder.Factory()) }.build() }
@@ -87,7 +89,8 @@ private fun Screen(engine: LiveEngine) {
     var backup by remember { mutableStateOf("") }
     var cap by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(refresh) {
+    LaunchedEffect(refresh, foreground) {
+        if (!foreground) { loading = false; return@LaunchedEffect }
         loading = true
         notice = ""
         try {
@@ -101,8 +104,8 @@ private fun Screen(engine: LiveEngine) {
     }
 
     // Refresh automatically while the screen is active; no continuous broadcaster probing.
-    LaunchedEffect(refresh, loading) {
-        if (!loading) {
+    LaunchedEffect(refresh, loading, foreground) {
+        if (foreground && !loading) {
             delay(if (notice.isBlank()) 6 * 60 * 60 * 1000L else 15 * 60 * 1000L)
             refresh++
         }
@@ -239,7 +242,7 @@ private fun Screen(engine: LiveEngine) {
                     items(countries.filter { (!favoriteCountriesOnly || it.code in favoriteCountries) &&
                         searchMatches(countryQuery,it.name+" "+it.code) },key={it.code}) { c ->
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            TextButton(onClick={country=c.code;favoritesOnly=false;showCountries=false},modifier=Modifier.weight(1f)) {
+                            TextButton(onClick={country=c.code;favoritesOnly=false;showCountries=false;countryQuery=""},modifier=Modifier.weight(1f)) {
                                 Text("${c.flag} ${c.name} (${counts[c.code]?:0})")
                             }
                             FavoriteStar(c.code in favoriteCountries,"Ülke favorisi") {
