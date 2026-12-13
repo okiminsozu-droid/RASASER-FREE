@@ -89,9 +89,11 @@ class CatalogRepository(private val context: Context) {
     private val cache = AtomicFile(File(context.filesDir,"world_catalog_v1.json"))
     private val endpoints = listOf("countries","categories","channels","logos","streams","blocklist")
     // Call only on a worker thread. Last good snapshot remains usable if refresh fails.
+    @Synchronized
     fun cached(): TvCatalog? = runCatching {
         CatalogParser.parse(JSONObject(String(cache.readFully(),Charsets.UTF_8)),true)
     }.getOrNull()
+    @Synchronized
     fun refresh(): TvCatalog {
         val data = JSONObject()
         for (key in endpoints) data.put(key, download(key))
