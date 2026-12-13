@@ -31,3 +31,9 @@ The existing ../index.html is preserved.
 - Home now uses a compact black/gold reference-inspired layout, optional search field, featured player, horizontal country/category chips, two-column cards, and four bottom navigation items. Technical controls moved to profile/player settings. Channel cards use real catalog logos when available and initials otherwise; no fabricated programme thumbnails or viewer statistics.
 - First launch includes six publicly listed broadcaster stream candidates (TRT World, TRT Belgesel, TRT Spor, France 24 English, DW English, NHK WORLD-JAPAN). URLs are not guaranteed playable, and rights must be checked before public distribution. Essential catalog fetches remain required; optional countries/categories/logos can fail independently. On failed refresh keep prior catalog or starter list. Device/network diagnosis and broad catalog playback validation pending.
 - Updated build and physical-device testing required.
+
+## 0.7.0 playback feedback
+- Single tap selects the first catalog stream candidate without the old per-channel modal. Rights and availability still require validation. No circumvention of access restrictions.
+- Active player is fixed outside the lazy channel grid; a single texture-backed PlayerView stays mounted during fullscreen transitions, and detaches on release. Decoder fallback and first-frame watchdog retry at up to 720p on decode/no-frame failure. Actual rendered video determines quality and health. Root cause of reported crash not confirmed without device logs.
+- Foreground catalog refresh every 30 minutes, retry after 2 minutes on failure; keep previous playable catalog. XMLTV HTTPS source can be configured in guide and refreshes every 30 minutes in foreground. Programme artwork and progress when matching current programme data exists; no fake previews. No verified default EPG feed, no all-channel live frame capture or background continuous update.
+- Build and physical device validation pending.
