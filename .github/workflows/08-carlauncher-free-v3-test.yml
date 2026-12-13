@@ -49,6 +49,8 @@ jobs:
             java -jar /tmp/rasaser-voice-tests.jar
             kotlinc apps/carlauncher/v2/RoadSpeedRules.kt apps/carlauncher/v2/tests/RoadSpeedSmoke.kt -include-runtime -d /tmp/rasaser-road-tests.jar
             java -jar /tmp/rasaser-road-tests.jar
+            kotlinc apps/carlauncher/v2/GpsRules.kt apps/carlauncher/v2/tests/GpsSmoke.kt -include-runtime -d /tmp/rasaser-gps-tests.jar
+            java -jar /tmp/rasaser-gps-tests.jar
           else
             echo "::warning::Kotlin CLI unavailable; voice smoke tests not executed"
           fi
@@ -73,7 +75,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-FREE-V56-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-FREE-V57-TEST-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

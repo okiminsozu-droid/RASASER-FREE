@@ -59,7 +59,7 @@ private fun match(f:RoadFix,w:Way):Match? {
         val t=(-(ax*dx+ay*dy)/sq).coerceIn(0.0,1.0)
         val d=hypot(ax+t*dx,ay+t*dy)
         if(d>min(22.0,max(9.0,f.accuracy.toDouble()+4)))continue
-        val head=f.bearing?.takeIf { f.speed>=8f }
+        val head=f.bearing?.takeIf { f.speed.isFinite() && f.speed>=8f }
         val az=(Math.toDegrees(atan2(dx,dy))+360)%360
         val fw=head?.let { angle(it.toDouble(),az)<=90 }
         val one=w.tags.optString("oneway")
