@@ -1187,6 +1187,9 @@ s=replace(s,"            player.setDataSource(source,radioRetry>=2 && !source.co
 s=replace(s,"            delay(14000L + radioRetry*5000L)","            delay(25000L + radioRetry*5000L)","allow slow buffers to finish")
 s=replace(s,"    DisposableEffect(hasLoc, gpsRequestEpoch, gpsForeground) {","    val gpsFine=ContextCompat.checkSelfPermission(act,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED\n    DisposableEffect(hasLoc, gpsFine, gpsRequestEpoch, gpsForeground) {","restart provider after precise permission upgrade")
 s=replace(s,"    LaunchedEffect(hasLoc) {\n        while(hasLoc) {\n            delay(120000L)","    LaunchedEffect(hasLoc,gpsForeground) {\n        var lastProviders=availableCarProviders(act.getSystemService(Context.LOCATION_SERVICE) as LocationManager)\n        var nextRestart=SystemClock.elapsedRealtime()+120000L\n        while(hasLoc && gpsForeground) {\n            delay(5000L)\n            val providers=availableCarProviders(act.getSystemService(Context.LOCATION_SERVICE) as LocationManager)\n            if(providers!=lastProviders){lastProviders=providers;gpsRequestEpoch++;nextRestart=SystemClock.elapsedRealtime()+120000L}\n            if(SystemClock.elapsedRealtime()<nextRestart) continue\n            nextRestart=SystemClock.elapsedRealtime()+120000L","watch GPS provider enabled changes without repeated cold starts")
+# V5.10: local diagnostic signals and stream completion recovery
+s=replace(s,"            player.setOnErrorListener { _, _, _ ->\n                playing = false; prepared = false; radioStatus=\"Bağlantı kesildi · Tekrar deneniyor\"","            player.setOnErrorListener { _, what, extra ->\n                playing = false; prepared = false; radioStatus=\"${player.engineLabel} · ${player.lastErrorCode.ifBlank { \"$what/$extra\" }} \"","show radio decoder or transport error")
+s=replace(s,"else if (!playing) { prepared=false; runCatching { player.reset() }; radioStatus=\"Yayın açılamadı · ▶ tekrar dene\" }","else if (!playing) { prepared=false; runCatching { player.reset() }; radioStatus=(player.lastErrorCode.ifBlank { \"TIMEOUT\" })+\" · ▶\" }","preserve final error code")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt"]:
@@ -1194,8 +1197,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 33
-        versionName = "1.5.9-free-test"''', "version")
+'''versionCode = 34
+        versionName = "1.5.10-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

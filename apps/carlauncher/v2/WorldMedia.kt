@@ -452,13 +452,16 @@ fun TelevisionWindow(
         }
     }
     var buffering by remember { mutableStateOf(false) }
+    var actuallyPlaying by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering=state==androidx.media3.common.Player.STATE_BUFFERING
                 if(state==androidx.media3.common.Player.STATE_READY) { error=""; hadPlayback=true }
+                if(state==androidx.media3.common.Player.STATE_ENDED) {error="STREAM_ENDED";autoRetry++}
             }
+            override fun onIsPlayingChanged(value:Boolean) { actuallyPlaying=value }
             override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
         }
         player.addListener(listener)
@@ -477,7 +480,7 @@ fun TelevisionWindow(
             channels = withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,true) }
         }
         loading = true
-        error = ""
+        if(chosen==null)error = ""
         val manualRefresh=lastReload!=reload
         lastReload=reload
         val fresh = try { withContext(Dispatchers.IO) { loadInternetTV(selectedCountry,context,cachedOnly=!tvOnline,preferWorldCache=false) } }
@@ -562,7 +565,7 @@ fun TelevisionWindow(
                                 CarUiIcon("music",accent,Modifier.size(48.dp))
                                 Text(chosen?.title.orEmpty(),color=Color.White,fontSize=14.sp)
                                 Text(if(lang=="tr") "Yalnızca ses · Güvenli sürüş" else "Audio only · Safe driving",color=accent,fontSize=12.sp)
-                                MediaAction(if(player.isPlaying) "Ⅱ" else "▶",accent) { if(player.isPlaying) player.pause() else player.play() }
+                                MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying) player.pause() else player.play() }
                             }
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {

@@ -5,6 +5,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.location.GnssStatus
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -43,11 +49,27 @@ fun GpsRecoveryDialog(context:Context,lang:String,accent:Color,status:String,fix
     val lm=context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val fine=ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
     val providers=availableCarProviders(lm)
+    var satellites by remember {mutableIntStateOf(-1)}
+    var used by remember {mutableIntStateOf(-1)}
+    var gnssState by remember {mutableStateOf("—")}
+    DisposableEffect(lm,fine) {
+        val callback=object:GnssStatus.Callback(){
+            override fun onStarted(){gnssState="GNSS ON"}
+            override fun onStopped(){gnssState="GNSS OFF";satellites=-1;used=-1}
+            override fun onSatelliteStatusChanged(s:GnssStatus){satellites=s.satelliteCount;used=(0 until s.satelliteCount).count{s.usedInFix(it)};gnssState="GNSS"}
+        }
+        val registered=fine && runCatching{lm.registerGnssStatusCallback(callback,Handler(Looper.getMainLooper()))}.getOrDefault(false)
+        if(!registered)gnssState=if(tr)"Uydu raporu alınamadı" else "Satellite status unavailable"
+        onDispose {if(registered)runCatching{lm.unregisterGnssStatusCallback(callback)}}
+    }
     ProSettingsDialog(onClose,if(tr)"GPS ve sürüş kontrolü" else "GPS & driving diagnostics",accent,content={
-        Column(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)){
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(5.dp)){
             Text((if(tr)"Kesin konum izni: " else "Precise permission: ")+if(fine)"OK" else "—",color=if(fine)accent else Color(0xFFFFC66A))
             Text((if(tr)"Etkin sağlayıcılar: " else "Active providers: ")+providers.joinToString().ifBlank{"—"},color=Color.White)
             Text(status,color=Color.White)
+            Text("$gnssState · "+(if(tr)"Uydu / kullanılan: " else "Satellites / used: ")+(if(satellites>=0)"$satellites / $used" else "—"),color=Color.White)
+            Text((if(tr)"Son hassas ölçüm: " else "Precise fix age: ")+(fix?.let{((SystemClock.elapsedRealtime()-it.at).coerceAtLeast(0L)/1000L).toString()+" s"}?:"—"),color=Color.White)
+            Text(android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL+" · API "+android.os.Build.VERSION.SDK_INT,color=Color.LightGray)
             Text((if(tr)"Yol eşleştirme: " else "Road matching: ")+if(road)"OK" else "—",color=Color.White)
             Text((if(tr)"Hız: " else "Speed: ")+(fix?.speed?.takeIf{it.isFinite()}?.let{"%.1f km/h".format(it)}?:"—")+" · "+(if(moving)uiText(lang,"driving") else "—"),color=Color.White)
             Text((if(tr)"İnternet: " else "Internet: ")+if(online)"OK" else "—",color=Color.White)

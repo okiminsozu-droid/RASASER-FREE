@@ -55,7 +55,14 @@ suspend fun liveItem(url: String, television: Boolean = false, forceHls: Boolean
         c.setRequestProperty("User-Agent","RaSaSeR-Car/3.7")
         try {
             val lines=c.inputStream.bufferedReader().use { reader ->
-                generateSequence { reader.readLine() }.take(120).map { it.trim() }.toList()
+                val text=StringBuilder()
+                val chars=CharArray(2048)
+                while(text.length<65536) {
+                    val n=reader.read(chars,0,minOf(chars.size,65536-text.length))
+                    if(n<0)break
+                    text.append(chars,0,n)
+                }
+                text.lineSequence().take(120).map{it.trim()}.toList()
             }
             hls=lines.any { it.startsWith("#EXT-X-") }
             if(!hls) {
@@ -94,6 +101,10 @@ class RadioStreamPlayer(context: Context) {
     private var notified=false
     private var forceHls=false
     private var useLegacy=false
+    var lastErrorCode:String=""
+        private set
+    var engineLabel:String=""
+        private set
     private var stalled: ((Boolean)->Unit)?=null
     private var prepared: ((RadioStreamPlayer)->Unit)?=null
     private var error: ((RadioStreamPlayer,Int,Int)->Boolean)?=null
@@ -103,9 +114,11 @@ class RadioStreamPlayer(context: Context) {
             if(state==Player.STATE_READY && !notified) {
                 notified=true
                 prepared?.invoke(this@RadioStreamPlayer)
+            } else if(state==Player.STATE_ENDED && notified) {
+                notified=false; lastErrorCode="STREAM_ENDED"; error?.invoke(this@RadioStreamPlayer,-2,0)
             }
         }
-        override fun onPlayerError(e:PlaybackException) { error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
+        override fun onPlayerError(e:PlaybackException) { lastErrorCode=e.errorCodeName; error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
     }
     fun setDataSource(url: String, tryHls: Boolean = false, attempt:Int=0) { source=url; forceHls=tryHls; useLegacy=StartupHealth.conservative(appContext) xor (attempt%2==1) }
     fun setOnBufferingListener(callback:(Boolean)->Unit) { stalled=callback }
@@ -115,23 +128,27 @@ class RadioStreamPlayer(context: Context) {
         task?.cancel()
         notified=false
         val url=source
+        lastErrorCode=""
         task=scope.launch {
             try {
                 val item=liveItem(url,forceHls=forceHls)
                 if(useLegacy && !forceHls && !url.contains(".m3u8",true) && !url.contains(".mpd",true)) {
+                    engineLabel="Android MediaPlayer"
                     val p=android.media.MediaPlayer()
                     legacy=p
                     p.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     p.setOnPreparedListener { if(legacy===p) { notified=true; prepared?.invoke(this@RadioStreamPlayer) } }
-                    p.setOnErrorListener { _,what,extra -> if(legacy===p) error?.invoke(this@RadioStreamPlayer,what,extra); true }
+                    p.setOnErrorListener { _,what,extra -> if(legacy===p) {lastErrorCode="MEDIA $what/$extra"; error?.invoke(this@RadioStreamPlayer,what,extra)}; true }
+                    p.setOnCompletionListener { if(legacy===p) {lastErrorCode="STREAM_ENDED"; error?.invoke(this@RadioStreamPlayer,-2,0)} }
                     p.setOnInfoListener { _,what,_ -> if(legacy===p) { if(what==701) stalled?.invoke(true); if(what==702) stalled?.invoke(false) }; true }
                     p.setDataSource(appContext,item.localConfiguration!!.uri,mapOf("User-Agent" to "RaSaSeR-Car/4.0"))
                     p.prepareAsync()
                 } else {
+                    engineLabel="Media3"
                     modernPlayer().apply { setMediaItem(item); prepare() }
                 }
             } catch(e:CancellationException) { throw e }
-            catch(_:Exception) { error?.invoke(this@RadioStreamPlayer,-1,0) }
+            catch(e:Exception) { lastErrorCode=e.javaClass.simpleName; error?.invoke(this@RadioStreamPlayer,-1,0) }
         }
     }
     fun start() { legacy?.start() ?: engine?.play() }
