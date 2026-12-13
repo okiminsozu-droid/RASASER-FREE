@@ -173,6 +173,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
     var favoriteCountriesOnly by remember { mutableStateOf(false) }
     var catalog by remember { mutableStateOf<TvCatalog?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
+    var lastAttempt by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var notice by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("ALL") }
@@ -195,7 +196,11 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         notice = ""
         try {
             if (catalog == null) catalog = withContext(Dispatchers.IO) { repository.cached() }
-            catalog = withContext(Dispatchers.IO) { repository.refresh() }
+            val force = refresh != lastAttempt
+            lastAttempt = refresh
+            catalog = withContext(Dispatchers.IO) {
+                if(force) repository.refresh() else repository.freshCache() ?: repository.refresh()
+            }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) {
             notice = if (catalog != null) "Son kaydedilen kanal listesi gösteriliyor."
@@ -252,9 +257,9 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
         if(viewingOnly) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp))) {
         if(!viewingOnly) Row(Modifier.fillMaxWidth().padding(vertical=8.dp), verticalAlignment=Alignment.CenterVertically) {
             Image(painterResource(R.drawable.basir_logo),contentDescription="BASİR TV",modifier=Modifier.size(48.dp).padding(end=4.dp))
-            Text("BASİR TV", color=Gold, style=MaterialTheme.typography.headlineSmall, modifier=Modifier.weight(1f))
+            Text("BASİR TV", color=Gold, style=MaterialTheme.typography.titleMedium, modifier=Modifier.weight(1f), maxLines=1, overflow=TextOverflow.Ellipsis)
             TextButton(onClick={showLanguage=true}) { Text(language.uppercase(Locale.ROOT)) }
-            TextButton(onClick={ refresh++ }, enabled=!loading) { Text(L("Yenile")) }
+            TextButton(onClick={ refresh++ }, enabled=!loading, modifier=Modifier.semantics { contentDescription=L("Yenile") }) { Text("↻") }
             TextButton(onClick={ manual=true }) { Text("URL") }
             AndroidView(factory={ ctx -> MediaRouteButton(ctx).apply {
                 runCatching { CastButtonFactory.setUpMediaRouteButton(ctx,this) }.onFailure { visibility=View.GONE }
@@ -348,7 +353,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
                         Box(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF09090B)),
                             contentAlignment=Alignment.Center) {
                             if(ch.logo==null) Text(ch.name.take(2).uppercase(),color=Gold)
-                            else SubcomposeAsyncImage(model=ImageRequest.Builder(context).data(ch.logo).size(300,150).crossfade(false).build(),imageLoader=imageLoader,contentDescription=ch.name,
+                            else SubcomposeAsyncImage(model=remember(ch.logo,context) { ImageRequest.Builder(context).data(ch.logo).size(300,150).crossfade(false).build() },imageLoader=imageLoader,contentDescription=ch.name,
                                 modifier=Modifier.fillMaxSize().padding(5.dp),contentScale=ContentScale.Fit,
                                 loading={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} },
                                 error={ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(ch.name.take(2).uppercase(),color=Gold)} })
@@ -426,7 +431,7 @@ private fun Screen(engine: LiveEngine, foreground: Boolean, pip: Boolean, activi
             Text(L("Parlaklık")); Slider(value=brightness,onValueChange={brightness=it;activity.setScreenBrightness(it)})
             Text(L("Ekran oranı"))
             LazyRow { items(listOf(L("Sığdır") to AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                "Doldur" to AspectRatioFrameLayout.RESIZE_MODE_FILL,"Yakınlaştır" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM)) { p ->
+                L("Doldur") to AspectRatioFrameLayout.RESIZE_MODE_FILL,L("Yakınlaştır") to AspectRatioFrameLayout.RESIZE_MODE_ZOOM)) { p ->
                 FilterChip(selected=resize==p.second,onClick={resize=p.second},label={Text(p.first)})
             } }
             Text(L("Ses dili tercihi"))
