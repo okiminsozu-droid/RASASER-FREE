@@ -1,0 +1,76 @@
+name: RaSaSeR Türkiye baseline data pack
+on:
+  push:
+    branches: [feature/carlauncher-free-media-map-v3]
+    paths:
+      - "apps/carlauncher/v2/turkey-pack/**"
+      - ".github/workflows/09-carlauncher-turkey-pack.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rasaser-turkey-pack
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download published OSM baseline with provenance
+        run: python3 apps/carlauncher/v2/turkey-pack/fetch_baseline.py /tmp/turkey-data
+      - name: Build offline settlement index
+        run: |
+          python3 -m pip install --disable-pip-version-check osmium==4.2.0
+          python3 apps/carlauncher/v2/turkey-pack/build_places.py /tmp/turkey-data/turkey.osm.pbf /tmp/turkey-data/places.sqlite
+          python3 - <<'PY'
+          import sqlite3
+          with sqlite3.connect("/tmp/turkey-data/places.sqlite") as db:
+              count=db.execute("select count(*) from places").fetchone()[0]
+              assert count>10000, count
+              for name in ("izmir","manisa","ankara","istanbul","erzurum"):
+                  assert db.execute("select 1 from places where search_name=? limit 1",(name,)).fetchone(), name
+              print("Settlement index:",count)
+          PY
+      - name: Compile pinned router
+        run: |
+          set -euo pipefail
+          git init /tmp/brouter
+          git -C /tmp/brouter fetch --depth 1 https://github.com/abrensch/brouter.git 4d2639af77ea5ed9c30d3e400764eb6f9e8522da
+          git -C /tmp/brouter checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/brouter rev-parse HEAD)" = 4d2639af77ea5ed9c30d3e400764eb6f9e8522da
+          mkdir -p /tmp/router-classes
+          for m in util codec expressions mapaccess core; do
+            find "/tmp/brouter/brouter-$m/src/main/java" -name '*.java'
+          done > /tmp/router-java-files
+          javac -encoding UTF-8 -d /tmp/router-classes @/tmp/router-java-files apps/carlauncher/v2/turkey-pack/TurkeyPackSmoke.java
+      - name: Validate 8 segments and calculate 6 routes without network
+        run: |
+          mkdir -p /tmp/turkey-release
+          set -o pipefail
+          sudo unshare --net java -Xmx512m -cp /tmp/router-classes TurkeyPackSmoke /tmp/brouter/misc/profiles2 /tmp/turkey-data/segments4 | tee /tmp/turkey-release/route-tests.txt
+      - name: Assemble and verify local import package
+        run: |
+          python3 apps/carlauncher/v2/turkey-pack/build_pack.py --map /tmp/turkey-data/turkey.map --segments /tmp/turkey-data/segments4 --places /tmp/turkey-data/places.sqlite --provenance /tmp/turkey-data/provenance.json --out /tmp/turkey-release/RaSaSeR-TR.zip
+          python3 -m zipfile -t /tmp/turkey-release/RaSaSeR-TR.zip
+          cp /tmp/turkey-data/provenance.json /tmp/turkey-release/
+          cd /tmp/turkey-release
+          sha256sum RaSaSeR-TR.zip | tee SHA256SUMS
+          printf 'Package bytes: ' && stat -c %s RaSaSeR-TR.zip
+      - name: Publish temporary verified baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaSaSeR-TR-BASELINE
+          path: /tmp/turkey-release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1

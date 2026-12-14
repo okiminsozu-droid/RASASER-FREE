@@ -10,6 +10,7 @@ def main():
     p.add_argument("--segments", type=pathlib.Path, required=True)
     p.add_argument("--places", type=pathlib.Path, required=True)
     p.add_argument("--out", type=pathlib.Path, required=True)
+    p.add_argument("--provenance", type=pathlib.Path)
     a=p.parse_args()
     files={"turkey.map":a.map,"places.sqlite":a.places}
     for lon in range(25,41,5):
@@ -17,6 +18,9 @@ def main():
             name=f"E{lon}_N{lat}.rd5"
             files["segments4/"+name]=a.segments/name
     manifest={"format":1,"country":"TR","router":"brouter-1.7.10","files":{}}
+    if a.provenance:
+        manifest["provenance"]=json.loads(a.provenance.read_text(encoding="utf-8"))
+    manifest["attribution"]="© OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright"
     for name,path in files.items():
         limit=(1200 if name=="turkey.map" else 300)*1024*1024
         size=path.stat().st_size
@@ -27,12 +31,16 @@ def main():
         manifest["files"][name]={"size":size,"sha256":h.hexdigest()}
     with sqlite3.connect(a.places.resolve().as_uri()+"?mode=ro",uri=True) as db:
         if db.execute("pragma quick_check").fetchone()[0]!="ok":raise ValueError("invalid places DB")
-        db.execute("select search_name,lat,lon from places limit 1").fetchone()
+        if not db.execute("select search_name,lat,lon from places limit 1").fetchone(): raise ValueError("empty places index")
+    with a.map.open("rb") as f:
+        if f.read(20)!=b"mapsforge binary OSM": raise ValueError("invalid map header")
     a.out.parent.mkdir(parents=True,exist_ok=True)
     temp=a.out.with_suffix(a.out.suffix+".part")
     try:
         with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as z:
-            z.writestr("manifest.json",json.dumps(manifest,separators=(",",":")))
+            raw=json.dumps(manifest,separators=(",",":"),ensure_ascii=False).encode("utf-8")
+            if len(raw)>32768: raise ValueError("manifest too large")
+            z.writestr("manifest.json",raw)
             for name,path in files.items():z.write(path,name)
         os.replace(temp,a.out)
     finally:temp.unlink(missing_ok=True)
