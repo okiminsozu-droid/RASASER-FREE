@@ -1232,6 +1232,13 @@ s=replace(s,"            mapView.setUseDataConnection(internetAvailable)\n      
 s=replace(s,"                if(!internetAvailable)throw java.io.IOException(\"Offline route unavailable\")","                if(turkeyReady || !internetAvailable)throw java.io.IOException(\"Local route unavailable\")","installed local routing never calls remote route APIs")
 s=replace(s,"        if(!internetAvailable && parseDestinationCoordinates(cleaned)==null) {","        if(!internetAvailable && !trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","allow local address index offline")
 s=replace(s,"                val dest=direct ?: withContext(Dispatchers.IO) {\n                    val resolved=runCatching {","                val dest=direct ?: withContext(Dispatchers.IO) {\n                    val local=turkeyAddress(act,cleaned)\n                    if(local!=null)return@withContext local\n                    if(trRouteCount(act)==8 || !internetAvailable)return@withContext null\n                    val resolved=runCatching {","local address lookup before any network, no remote geocoder with installed pack")
+# V5.18 bundled map
+s=replace(s,"    var turkeyRevision by remember { mutableIntStateOf(0) }","    var turkeyRevision by remember { mutableIntStateOf(0) }\n    var turkeyInstallAttempt by remember { mutableIntStateOf(0) }\n    var turkeyInstalling by remember { mutableStateOf(!trPackReady(act)) }\n    var turkeyInstallStatus by remember { mutableStateOf(\"\") }\n    LaunchedEffect(turkeyInstallAttempt){\n        if(!trPackReady(act)){\n            turkeyInstalling=true\n            turkeyInstallStatus=offlineText(lang,\"preparing\")\n            try{\n                installBundledTurkey(act){turkeyInstallStatus=it}\n                turkeyInstallStatus=offlineText(lang,\"installed\")\n            }catch(e:kotlinx.coroutines.CancellationException){throw e}\n            catch(e:Exception){turkeyInstallStatus=e.message?:e.javaClass.simpleName}\n            finally{turkeyInstalling=false;turkeyRevision++}\n        }\n    }","auto install bundled data")
+s=replace(s,"val turkeyReady=remember(turkeyRevision){trRouteCount(act)==8}","val turkeyReady=remember(turkeyRevision){trPackReady(act)}","complete package readiness")
+s=replace(s,"        if(!internetAvailable && !turkeyReady) { routePending=true; if(route.isEmpty()) routeInfo=if(lang==\"tr\") \"Türkiye rota paketi gerekli\" else \"Türkiye routing pack required\"; return@LaunchedEffect }","        if(!turkeyReady) { routePending=true; if(route.isEmpty()) routeInfo=offlineText(lang,\"preparing\"); return@LaunchedEffect }","wait for local route")
+s=replace(s,"        if(!internetAvailable && !trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","        if(!trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","wait for bundled place index")
+s=replace(s,"    LaunchedEffect(turkeyRevision){\n        if(!turkeyVector && trMapReady(act))turkeyVector=installTurkeyMapProvider(act,mapView)\n    }","    LaunchedEffect(turkeyRevision){\n        if(!turkeyVector && trPackReady(act))turkeyVector=installTurkeyMapProvider(act,mapView)\n        if(trAddressReady(act))pendingOfflineAddress?.let{runSearch(it)}\n    }","activate local map and queued query")
+s=replace(s,"    if(turkeyOpen) TurkeyOfflineDialog(act,lang,proAccent,turkeyRevision,autoDriveZoom,{autoDriveZoom=it;prefs.edit().putBoolean(\"auto_drive_zoom_v515\",it).apply()},{turkeyRevision++},{turkeyOpen=false})","    if(turkeyOpen) TurkeyOfflineDialog(act,lang,proAccent,turkeyRevision,autoDriveZoom,{autoDriveZoom=it;prefs.edit().putBoolean(\"auto_drive_zoom_v515\",it).apply()},{turkeyRevision++},{turkeyOpen=false},turkeyInstalling,turkeyInstallStatus,{turkeyInstallAttempt++})","report automatic installation in existing menu")
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "TurkeyOffline.kt", "DrivingZoom.kt"]:
@@ -1239,8 +1246,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 41
-        versionName = "1.5.17-free-test"''', "version")
+'''versionCode = 42
+        versionName = "1.5.18-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

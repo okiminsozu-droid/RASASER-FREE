@@ -81,17 +81,18 @@ fun turkeyAddress(c:Context,q:String):GeoPoint? {
     }.getOrNull()
 }
 private val allowedTrFiles=(listOf("turkey.map","places.sqlite")+trSegments.map{"segments4/"+it}).toSet()
-private suspend fun importTurkeyPack(c:Context,uri:android.net.Uri,onProgress:(String)->Unit){
+private suspend fun importTurkeyPack(c:Context,uri:android.net.Uri?,onProgress:(String)->Unit){
     trEngineMutex.lock()
     try{
         withContext(Dispatchers.IO){
             val root=trRoot(c)
-            require(!root.exists()){ "Existing package; remove through app settings before replacement" }
+            if(trPackReady(c))return@withContext
+            require(!root.exists()){ "Incomplete existing package; inspect storage before replacement" }
             val stage=File(c.filesDir,"turkey_import_stage")
             if(stage.exists())stage.deleteRecursively()
             stage.mkdirs()
             try{
-                val input=c.contentResolver.openInputStream(uri)?:throw IOException("Cannot read package")
+                val input=if(uri==null)c.assets.open("turkey_data/RaSaSeR-TR.zip",android.content.res.AssetManager.ACCESS_STREAMING) else c.contentResolver.openInputStream(uri)?:throw IOException("Cannot read package")
                 java.util.zip.ZipInputStream(input.buffered()).use{zip->
                     require(zip.nextEntry?.name=="manifest.json"){"Invalid manifest"}
                     val manifestBytes=java.io.ByteArrayOutputStream()
@@ -112,6 +113,8 @@ private suspend fun importTurkeyPack(c:Context,uri:android.net.Uri,onProgress:(S
                     }
                     require(stage.usableSpace>totalExpected+64L*1024*1024){"Insufficient storage"}
                     val seen=mutableSetOf<String>()
+                    var written=0L
+                    var reported=0L
                     while(true){
                         ensureActive()
                         val entry=zip.nextEntry?:break
@@ -120,14 +123,15 @@ private suspend fun importTurkeyPack(c:Context,uri:android.net.Uri,onProgress:(S
                         val spec=entries.getJSONObject(name);val expected=spec.getLong("size")
                         val dest=File(stage,name);dest.parentFile!!.mkdirs()
                         val digest=java.security.MessageDigest.getInstance("SHA-256")
-                        var size=0L;var last=0L
+                        var size=0L
                         dest.outputStream().buffered().use{out->
                             while(true){
                                 ensureActive()
                                 val n=zip.read(buf);if(n<0)break
                                 size+=n;require(size<=expected){"Invalid file size"}
                                 out.write(buf,0,n);digest.update(buf,0,n)
-                                if(size-last>=4L*1024*1024){last=size;withContext(Dispatchers.Main){onProgress(name+" · "+(100*size/expected)+"%")}}
+                                written+=n
+                                if(written-reported>=4L*1024*1024){reported=written;withContext(Dispatchers.Main){onProgress("Türkiye · "+(100*written/totalExpected)+"%")}}
                             }
                         }
                         require(size==expected && digest.digest().joinToString(""){"%02x".format(it.toInt() and 255)}==spec.getString("sha256")){"Checksum mismatch"}
@@ -145,76 +149,10 @@ private suspend fun importTurkeyPack(c:Context,uri:android.net.Uri,onProgress:(S
         }
     }finally{trEngineMutex.unlock()}
 }
-// A version-specific, published and independently checked package. No online routing API.
-private const val TR_PACKAGE_URL="https://github.com/okiminsozu-droid/RASASER-FREE/releases/download/rasaser-tr-20261214-v1/RaSaSeR-TR.zip"
-private const val TR_PACKAGE_BYTES=679684031L
-private const val TR_PACKAGE_SHA="8695af0fa2897e04c7f24f1762ad5ab5100b902facd3184837a62315e48459d1"
-private fun trPartial(c:Context)=File(c.filesDir,"turkey_rasaser-tr-20261214-v1.part")
-private fun trTrustedUrl(url:URL):Boolean {
-    val host=url.host.lowercase(java.util.Locale.ROOT)
-    return url.protocol=="https" && (host=="github.com" || host=="release-assets.githubusercontent.com" || host=="objects.githubusercontent.com")
-}
-private suspend fun fetchTurkeyRelease(c:Context,onProgress:(String)->Unit):File=withContext(Dispatchers.IO){
-    val dest=trPartial(c)
-    if(dest.length()>TR_PACKAGE_BYTES)dest.delete()
-    var offset=dest.length()
-    if(c.filesDir.usableSpace<TR_PACKAGE_BYTES-offset+64L*1024*1024)throw IOException("Insufficient download storage")
-    if(offset<TR_PACKAGE_BYTES){
-        var url=URL(TR_PACKAGE_URL)
-        var conn:HttpURLConnection?=null
-        try {
-            var redirects=0
-            while(true){
-                ensureActive()
-                require(trTrustedUrl(url)){"Unexpected download host"}
-                val request=url.openConnection() as HttpURLConnection
-                conn=request
-                request.connectTimeout=20000
-                request.readTimeout=45000
-                request.instanceFollowRedirects=false
-                request.setRequestProperty("Accept-Encoding","identity")
-                if(offset>0)request.setRequestProperty("Range","bytes="+offset+"-")
-                val response=request.responseCode
-                if(response in listOf(301,302,303,307,308)){
-                    val location=request.getHeaderField("Location")?:throw IOException("Missing redirect")
-                    url=URL(url,location)
-                    request.disconnect();conn=null
-                    if(++redirects>8)throw IOException("Redirect loop")
-                    continue
-                }
-                if(response==200 && offset>0){dest.delete();offset=0L}
-                else if(response==206){
-                    val range=request.getHeaderField("Content-Range").orEmpty()
-                    require(range=="bytes "+offset+"-"+(TR_PACKAGE_BYTES-1)+"/"+TR_PACKAGE_BYTES){"Invalid resume response"}
-                }else if(response!=200)throw IOException("HTTP "+response)
-                val length=request.contentLengthLong
-                if(length>=0 && length!=TR_PACKAGE_BYTES-offset)throw IOException("Unexpected download length")
-                var total=offset
-                var last=offset
-                request.inputStream.use{input->java.io.FileOutputStream(dest,offset>0).buffered().use{out->
-                    val buf=ByteArray(65536)
-                    while(true){
-                        ensureActive()
-                        val n=input.read(buf);if(n<0)break
-                        if(total+n>TR_PACKAGE_BYTES)throw IOException("Unexpected extra data")
-                        out.write(buf,0,n);total+=n
-                        if(total-last>=1024L*1024){last=total;withContext(Dispatchers.Main){onProgress("Türkiye · "+(100*total/TR_PACKAGE_BYTES)+"%")}}
-                    }
-                }}
-                if(total!=TR_PACKAGE_BYTES)throw IOException("Incomplete download; resume available")
-                break
-            }
-        }finally{conn?.disconnect()}
-    }
-    withContext(Dispatchers.Main){onProgress("SHA-256")}
-    val digest=java.security.MessageDigest.getInstance("SHA-256")
-    dest.inputStream().buffered().use{input->
-        val buf=ByteArray(65536)
-        while(true){ensureActive();val n=input.read(buf);if(n<0)break;digest.update(buf,0,n)}
-    }
-    val hash=digest.digest().joinToString(""){"%02x".format(it.toInt() and 255)}
-    if(dest.length()!=TR_PACKAGE_BYTES || hash!=TR_PACKAGE_SHA){dest.delete();throw IOException("Package checksum mismatch")}
-    dest
+fun trPackReady(c:Context)=trMapReady(c) && trRouteCount(c)==8 && trAddressReady(c)
+suspend fun installBundledTurkey(c:Context,onProgress:(String)->Unit){
+    if(!trPackReady(c))importTurkeyPack(c,null,onProgress)
+    check(trPackReady(c)){"Bundled Türkiye package incomplete"}
 }
 
 fun installTurkeyMapProvider(c:Context,map:MapView):Boolean {
@@ -236,13 +174,16 @@ fun offlineText(lang:String,key:String):String {
         "download"->listOf("Türkiye haritasını indir · 680 MB","Download Türkiye map · 680 MB","Türkei-Karte laden · 680 MB","Descargar Turquía · 680 MB","تنزيل خريطة تركيا · 680 MB","トルコ地図を取得 · 680 MB")
         "resume"->listOf("İndirmeye devam et","Resume download","Download fortsetzen","Reanudar descarga","استئناف التنزيل","ダウンロードを再開")
         "installed"->listOf("Türkiye paketi kuruldu","Türkiye pack installed","Türkei-Paket installiert","Paquete instalado","تم تثبيت حزمة تركيا","トルコパックをインストール済み")
+        "bundled"->listOf("Türkiye haritası gömülü · internet gerekmez","Türkiye map bundled · no internet","Türkei-Karte enthalten · offline","Mapa de Turquía incluido · sin internet","خريطة تركيا مدمجة · دون إنترنت","トルコ地図内蔵・ネット不要")
+        "preparing"->listOf("Türkiye haritası hazırlanıyor","Preparing Türkiye map","Türkei-Karte wird vorbereitet","Preparando mapa de Turquía","جارٍ إعداد خريطة تركيا","トルコ地図を準備中")
+        "retry"->listOf("Tekrar hazırla","Prepare again","Erneut vorbereiten","Preparar de nuevo","إعادة الإعداد","再準備")
         "auto"->listOf("Otomatik sürüş yakınlaştırması","Auto driving zoom","Automatischer Fahrzoom","Zoom automático","تكبير تلقائي","自動ズーム")
         else->listOf("Kapat","Close","Schließen","Cerrar","إغلاق","閉じる")
     }
     return labels[listOf("tr","en","de","es","ar","ja").indexOf(lang).let{if(it<0)1 else it}]
 }
 @Composable
-fun TurkeyOfflineDialog(c:Context,lang:String,accent:Color,revision:Int,autoZoom:Boolean,onAutoZoom:(Boolean)->Unit,onChanged:()->Unit,onClose:()->Unit){
+fun TurkeyOfflineDialog(c:Context,lang:String,accent:Color,revision:Int,autoZoom:Boolean,onAutoZoom:(Boolean)->Unit,onChanged:()->Unit,onClose:()->Unit,installing:Boolean,installStatus:String,onRetry:()->Unit){
     val tr=lang=="tr"
     val scope=rememberCoroutineScope()
     var job by remember{mutableStateOf<Job?>(null)}
@@ -256,26 +197,16 @@ fun TurkeyOfflineDialog(c:Context,lang:String,accent:Color,revision:Int,autoZoom
             finally{onChanged();job=null}
         }
     }
-    fun downloadAndInstall(){
-        if(job?.isActive==true || trMapReady(c))return
-        job=scope.launch{
-            try{
-                val file=fetchTurkeyRelease(c){progress=it}
-                importTurkeyPack(c,android.net.Uri.fromFile(file)){progress=it}
-                withContext(Dispatchers.IO){file.delete()}
-                progress=offlineText(lang,"installed")
-            }catch(e:CancellationException){throw e}catch(e:Exception){progress=e.message?:e.javaClass.simpleName}
-            finally{onChanged();job=null}
-        }
-    }
     ProSettingsDialog(onClose,offlineText(lang,"title"),accent,content={
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(if(tr)"Türkiye • bağımsız yerel harita paketi" else "Türkiye • independent local map pack",color=Color.White)
             Text("Vector map • "+if(mapReady)"OK" else "—",color=accent)
             Text("Routing • "+count+"/8",color=accent)
             Text("Offline names • "+if(trAddressReady(c))"OK" else "—",color=accent)
-            TextButton(enabled=job==null && !mapReady,onClick={downloadAndInstall()}){Text(offlineText(lang,if(trPartial(c).length()>0L)"resume" else "download"),color=accent)}
-            TextButton(enabled=job==null && !mapReady,onClick={picker.launch(arrayOf("application/zip","application/octet-stream","*/*"))}){Text(if(tr)"USB / cihazdan Türkiye paketi kur" else "Install Türkiye pack from USB / device",color=accent)}
+            Text(offlineText(lang,"bundled"),color=accent)
+            if(installing){LinearProgressIndicator(Modifier.fillMaxWidth());Text(installStatus,color=Color.White)}
+            else if(!mapReady){Text(installStatus,color=Color.White);TextButton(onClick=onRetry,enabled=job==null){Text(offlineText(lang,"retry"),color=accent)}}
+            TextButton(enabled=job==null && !mapReady && !installing,onClick={picker.launch(arrayOf("application/zip","application/octet-stream","*/*"))}){Text(if(tr)"USB / cihazdan Türkiye paketi kur" else "Install Türkiye pack from USB / device",color=accent)}
             Row{Checkbox(checked=autoZoom,onCheckedChange=onAutoZoom);Text(offlineText(lang,"auto"),color=Color.White)}
             if(job!=null){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(if(tr)"İptal" else "Cancel")}}
             Text(progress,color=Color.White)

@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: carlauncher-free-v3-${{ github.ref }}
   cancel-in-progress: false
@@ -85,6 +86,19 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Embed exact verified Türkiye data asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 49345348168 --repo okiminsozu-droid/RASASER-FREE --name RaSaSeR-TR-BASELINE --dir /tmp/tr-verified
+          test "$(stat -c %s /tmp/tr-verified/RaSaSeR-TR.zip)" = 679684031
+          echo '8695af0fa2897e04c7f24f1762ad5ab5100b902facd3184837a62315e48459d1  /tmp/tr-verified/RaSaSeR-TR.zip' | sha256sum -c -
+          python3 -m zipfile -t /tmp/tr-verified/RaSaSeR-TR.zip
+          assets=apps/carlauncher/original/app/src/main/assets/turkey_data
+          mkdir -p "$assets"
+          cp /tmp/tr-verified/{RaSaSeR-TR.zip,provenance.json} "$assets/"
+          printf '\nandroid { androidResources { noCompress += "zip" } }\n' >> apps/carlauncher/original/app/build.gradle.kts
       - name: Build debug APK
         run: gradle --no-daemon --project-dir apps/carlauncher/original :app:assembleDebug
       - name: Verify APK signature
@@ -93,10 +107,26 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
             sha256sum "$apk"
           done
+      - name: Verify exact bundled map in signed APK
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          apk=next(pathlib.Path("apps/carlauncher/original/app/build/outputs/apk/debug").glob("*.apk"))
+          with zipfile.ZipFile(apk) as z:
+              i=z.getinfo("assets/turkey_data/RaSaSeR-TR.zip")
+              assert i.file_size==679684031 and i.compress_type==zipfile.ZIP_STORED
+              h=hashlib.sha256()
+              with z.open(i) as f:
+                  for b in iter(lambda:f.read(1024*1024),b""):h.update(b)
+              assert h.hexdigest()=="8695af0fa2897e04c7f24f1762ad5ab5100b902facd3184837a62315e48459d1"
+              print("Embedded Turkey pack verified:",i.file_size,h.hexdigest())
+          print("All-in-one APK bytes:",apk.stat().st_size)
+          PY
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-FREE-V517-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-FREE-V518-ALL-IN-ONE-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
