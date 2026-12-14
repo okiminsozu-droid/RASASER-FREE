@@ -1,0 +1,41 @@
+name: Publish verified RaSaSeR Türkiye baseline
+on:
+  push:
+    branches: [feature/carlauncher-free-media-map-v3]
+    paths: [".github/workflows/10-carlauncher-turkey-release.yml"]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: rasaser-turkey-release-v1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: okiminsozu-droid/RASASER-FREE
+    steps:
+      - name: Recover validated data artifact and verify exact contents
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/tr-release
+          gh run download 49345348168 --name RaSaSeR-TR-BASELINE --dir /tmp/tr-release
+          cd /tmp/tr-release
+          test "$(stat -c %s RaSaSeR-TR.zip)" = 679684031
+          printf '%s  %s\n' '8695af0fa2897e04c7f24f1762ad5ab5100b902facd3184837a62315e48459d1' RaSaSeR-TR.zip | sha256sum -c -
+          python3 -m zipfile -t RaSaSeR-TR.zip
+      - name: Publish versioned data-only release without overwriting anything
+        run: |
+          set -euo pipefail
+          cd /tmp/tr-release
+          if gh release view rasaser-tr-20261214-v1 >/dev/null 2>&1; then
+            echo "Release already exists; verifying instead of overwriting"
+            mkdir -p /tmp/tr-existing
+            gh release download rasaser-tr-20261214-v1 --pattern RaSaSeR-TR.zip --dir /tmp/tr-existing
+            printf '%s  %s\n' '8695af0fa2897e04c7f24f1762ad5ab5100b902facd3184837a62315e48459d1' /tmp/tr-existing/RaSaSeR-TR.zip | sha256sum -c -
+            exit 0
+          fi
+          gh release create rasaser-tr-20261214-v1 RaSaSeR-TR.zip SHA256SUMS provenance.json route-tests.txt --target 0e22646b81ab27213a36fc7103f45ed41dcf2f06 --title "RaSaSeR Türkiye offline baseline V1" --prerelease --latest=false --notes "Data-only offline package. © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright . Published Mapsforge and BRouter source-data provenance included. Six network-disabled routing checks passed. Baseline package is not the future compact Türkiye-only edition. No app source or private data added."
