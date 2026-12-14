@@ -54,6 +54,27 @@ jobs:
           else
             echo "::warning::Kotlin CLI unavailable; voice smoke tests not executed"
           fi
+      - name: Prepare pinned embedded BRouter and offline routing smoke test
+        run: |
+          set -euo pipefail
+          git init /tmp/brouter
+          git -C /tmp/brouter fetch --depth 1 https://github.com/abrensch/brouter.git 4d2639af77ea5ed9c30d3e400764eb6f9e8522da
+          git -C /tmp/brouter checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/brouter rev-parse HEAD)" = 4d2639af77ea5ed9c30d3e400764eb6f9e8522da
+          dest=apps/carlauncher/original/app/src/main/java
+          assets=apps/carlauncher/original/app/src/main/assets/turkey_router
+          mkdir -p "$dest" "$assets" /tmp/router-classes /tmp/router-segments
+          for module in util codec expressions mapaccess core; do
+            cp -a "/tmp/brouter/brouter-$module/src/main/java/." "$dest/"
+          done
+          cp /tmp/brouter/misc/profiles2/{car-vario.brf,lookups.dat} "$assets/"
+          cp /tmp/brouter/LICENSE "$assets/BRouter-LICENSE.txt"
+          find "$dest/btools" -name '*.java' > /tmp/router-java-files
+          javac -encoding UTF-8 -d /tmp/router-classes @/tmp/router-java-files apps/carlauncher/v2/tests/TurkeyRouteSmoke.java
+          curl --fail --location --retry 2 --max-time 180 https://brouter.de/brouter/segments4/E25_N35.rd5 -o /tmp/router-segments/E25_N35.rd5
+          java -cp /tmp/router-classes TurkeyRouteSmoke "$assets" /tmp/router-segments
+          kotlinc apps/carlauncher/v2/DrivingZoom.kt apps/carlauncher/v2/tests/DrivingZoomSmoke.kt -include-runtime -d /tmp/rasaser-zoom-tests.jar
+          java -jar /tmp/rasaser-zoom-tests.jar
       - name: Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -75,7 +96,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-FREE-V514-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-FREE-V515-TEST-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
