@@ -1259,6 +1259,19 @@ s=replace(s, "    // ---------- UI ----------", """    LaunchedEffect(roadFix?.s
     }
     // ---------- UI ----------""", "speed-adaptive Google camera")
 
+# V5.20: direct Google Maps, no map SDK or API key.
+needle='gpsReady, { drive3DReady=it })'
+assert s.count(needle)==2, "Both dashboard navigation panels"
+s=s.replace(needle,'gpsReady, { drive3DReady=it },lang,internetAvailable)')
+# No controls pretending to operate an embedded map. Retain GPS locate.
+s="\n".join(line for line in s.split("\n") if not any(x in line for x in ['MapBtn("+")','MapBtn("−")','MapBtn(if(drive3DReady)']))
+s=s.replace('if (drivingMode && gpsReady && !drive3DReady) {','if (false && drivingMode && gpsReady && !drive3DReady) {')
+# No attribution for a map that is not drawn; independent OSM camera/road data remains.
+s=s.replace('© OpenStreetMap','').replace('©OpenStreetMap','')
+s=s.replace('"Google Maps (RaSaSeR)"','"RaSaSeR"')
+s=s.replace('MapBtn("G") { openChosenMap(selectedMap) }','MapBtn("G") { openGoogleMaps() }')
+s=s.replace('Bu cihazda uyumlu 2D sürüş modu kullanılıyor','3D görünüm Google Maps uygulamasında')
+
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt"]:
@@ -1266,11 +1279,10 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 43
-        versionName = "1.5.19-free-test"''', "version")
+'''versionCode = 44
+        versionName = "1.5.20-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
-    implementation("com.google.android.gms:play-services-maps:19.2.0")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
@@ -1288,7 +1300,6 @@ g = replace(g, '''    buildTypes {
 # No debug signing of publish/release artifacts. The private pipeline will supply upload signing.
 g = replace(g, '''            signingConfig = signingConfigs.getByName("debug")''',
 '''            // PRIVATE signing only; never use debug key for a production release.''', "release signing isolation")
-g += '\nandroid { defaultConfig { manifestPlaceholders["MAPS_API_KEY"] = System.getenv("MAPS_API_KEY") ?: "" } }\n'
 GRADLE.write_text(g,encoding="utf-8")
 
 m=MANIFEST.read_text(encoding="utf-8")
@@ -1332,7 +1343,6 @@ for permission in ["android.permission.FOREGROUND_SERVICE","android.permission.F
 m=replace(m,"</application>",'<service android:name=".ScreenShareService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n    </application>',"screen share service")
 if "android.intent.category.LAUNCHER" not in m.split("</queries>")[0]:
     m=m.replace("<queries>",'<queries>\n        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>',1)
-m=replace(m,"</application>",'<meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}" />\n    </application>',"Google Maps key via build secret")
 if 'android:name="com.google.android.apps.maps"' not in m:
     m=m.replace("<queries>",'<queries>\n        <package android:name="com.google.android.apps.maps" />',1)
 MANIFEST.write_text(m,encoding="utf-8")

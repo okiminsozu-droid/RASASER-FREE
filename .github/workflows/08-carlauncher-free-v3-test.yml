@@ -69,35 +69,30 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Build debug APK
-        env:
-          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
-        run: |
-          if [ -n "$MAPS_API_KEY" ]; then
-            echo "Google Maps key configured (authentication not yet verified)"
-          else
-            echo "::warning::MAPS_API_KEY missing; embedded map will show setup message, direct Google Maps handoff remains available"
-          fi
-          gradle --no-daemon --project-dir apps/carlauncher/original :app:assembleDebug
+      - name: Build debug APK without Maps API key
+        run: gradle --no-daemon --project-dir apps/carlauncher/original :app:assembleDebug
       - name: Verify APK signature
         run: |
           for apk in apps/carlauncher/original/app/build/outputs/apk/debug/*.apk; do
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
             sha256sum "$apk"
           done
-      - name: Verify no embedded offline map in APK
+      - name: Verify no embedded map and no Maps API key
         run: |
           python3 - <<'PY'
           import pathlib,zipfile
           apk=next(pathlib.Path("apps/carlauncher/original/app/build/outputs/apk/debug").glob("*.apk"))
           with zipfile.ZipFile(apk) as z:
               assert not any(n.startswith(("assets/turkey_data/","assets/turkey_router/")) for n in z.namelist())
-          print("Google Maps edition APK bytes:",apk.stat().st_size)
+          print("Google Maps direct edition APK bytes:",apk.stat().st_size)
           PY
+          manifest=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree apps/carlauncher/original/app/build/outputs/apk/debug/app-debug.apk AndroidManifest.xml)
+          if grep -q 'com.google.android.geo.API_KEY' <<< "$manifest"; then echo "Unexpected embedded API key metadata"; exit 1; fi
+          if grep -q 'play-services-maps' apps/carlauncher/original/app/build.gradle.kts; then echo "Unexpected Maps SDK"; exit 1; fi
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-FREE-V519-GOOGLE-MAPS-APK
+          name: RaSaSeR-CAR-LAUNCHER-FREE-V520-GOOGLE-DIRECT-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           compression-level: 0
