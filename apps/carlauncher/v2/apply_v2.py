@@ -1216,42 +1216,56 @@ s=replace(s,"val resume = radioFirstLoad && savedUrl != null && !conservativeSta
 s=replace(s,"        if(countryChanged) {\n            stations = withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }\n            if(resume && savedUrl != null && stations.none { it.url == savedUrl }) stations = listOf(RadioStation(savedTitle,savedUrl,\"saved\")) + stations\n            stationIndex = stations.indexOfFirst { it.url == savedUrl }.coerceAtLeast(0)\n            if(resume && stations.isNotEmpty()) playStation(stationIndex)\n        }","        if(countryChanged) {\n            // Restore immediately, before any directory I/O can be cancelled by reconnect.\n            if(resume && savedUrl!=null) {\n                stations=listOf(RadioStation(savedTitle,savedUrl,\"saved\"))\n                stationIndex=0\n                radioRetry=0\n                playStation(0)\n            }\n            val cached=withContext(Dispatchers.IO) { fetchWorldRadio(radioCountry,act.applicationContext,true) }\n            val active=stations.getOrNull(stationIndex)\n            if(cached.isNotEmpty()) {\n                stations=if(active!=null && radioWanted && cached.none{it.url==active.url}) listOf(active)+cached else cached\n                stationIndex=stations.indexOfFirst{it.url==active?.url}.coerceAtLeast(0)\n            }\n        }","restore saved stream before directory refresh")
 s=replace(s,"                    (if(lang==\"tr\") \"Telefon konumu\" else \"Phone location\") to { phoneLink.open=true },","                    (if(lang==\"tr\") \"Telefon konumu\" else \"Phone location\") to { phoneLink.open=true },\n                    mirrorText(lang,\"title\") to { mirrorOpen=true },","screen mirroring menu")
 s=replace(s,"    if(phoneLink.open) PhoneLocationDialog(phoneLink,act,lang,proAccent)","    if(mirrorOpen) ScreenMirrorDialog(act,lang,proAccent,gpsForeground,{mirrorOpen=false})\n    if(phoneLink.open) PhoneLocationDialog(phoneLink,act,lang,proAccent)","screen mirroring dialog")
-# V5.15: Turkey offline vector map and embedded BRouter
-s=replace(s,"    LaunchedEffect(destination, routeRevision, gpsReady, mediaNetworkEpoch, internetAvailable) {","    var turkeyRevision by remember { mutableIntStateOf(0) }\n    var turkeyOpen by remember { mutableStateOf(false) }\n    var turkeyVector by remember { mutableStateOf(false) }\n    var autoDriveZoom by remember { mutableStateOf(prefs.getBoolean(\"auto_drive_zoom_v515\",true)) }\n    val turkeyReady=remember(turkeyRevision){trRouteCount(act)==8}\n    LaunchedEffect(turkeyRevision){\n        if(!turkeyVector && trMapReady(act))turkeyVector=installTurkeyMapProvider(act,mapView)\n    }\n    LaunchedEffect(roadFix?.speed,drivingMode,autoDriveZoom) {\n        val kmh=roadFix?.speed\n        if(autoDriveZoom && drivingMode && kmh!=null && kmh.isFinite()){\n            val z=drivingZoom(kmh,driveZoom)\n            if(z!=driveZoom){driveZoom=z;mapView.controller.setZoom(z)}\n        }\n    }\n    LaunchedEffect(destination, routeRevision, gpsReady, mediaNetworkEpoch, internetAvailable,turkeyReady) {","local routing readiness and speed-adaptive zoom")
-s=replace(s,"        if(!internetAvailable) { routePending=true; if(route.isEmpty()) routeInfo=\"İnternet bekleniyor\"; return@LaunchedEffect }","        if(!internetAvailable && !turkeyReady) { routePending=true; if(route.isEmpty()) routeInfo=if(lang==\"tr\") \"Türkiye rota paketi gerekli\" else \"Türkiye routing pack required\"; return@LaunchedEffect }","offline routing available without internet")
-s=replace(s,"                val request=\"${from.longitude},${from.latitude};${dest.longitude},${dest.latitude}?overview=full&geometries=geojson\"","                val local=if(turkeyReady) try{turkeyOfflineRoute(act,from,dest)}catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){null} else null\n                if(local!=null)return@withContext local\n                if(!internetAvailable)throw java.io.IOException(\"Offline route unavailable\")\n                val request=\"${from.longitude},${from.latitude};${dest.longitude},${dest.latitude}?overview=full&geometries=geojson\"","embedded BRouter first with existing online fallback")
-s=replace(s,"routeInfo=\"${(routeMetres/1000).roundToInt()} km  •  ${(routeSeconds/60).roundToInt()} dk\"","routeInfo=(if(res.optBoolean(\"offline\")) \"OFFLINE · \" else \"\")+\"${(routeMetres/1000).roundToInt()} km  •  ${(routeSeconds/60).roundToInt()} dk\"","mark actual local routes")
-assert s.count("DriveMap3D(act, drive3D && drivingMode, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, gpsReady, { drive3DReady=it })")==2, "Expected classic and premium map views"
-s=s.replace("DriveMap3D(act, drive3D && drivingMode, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, gpsReady, { drive3DReady=it })","DriveMap3D(act, drive3D && drivingMode && !turkeyVector, loc, DEFAULT_POINT, destination, route, driveHeading, driveZoom, mediaNetworkEpoch, gpsReady, { drive3DReady=it })")
-s=replace(s,"                    mirrorText(lang,\"title\") to { mirrorOpen=true },","                    mirrorText(lang,\"title\") to { mirrorOpen=true },\n                    offlineText(lang,\"title\") to { turkeyOpen=true },","offline pack menu")
-s=replace(s,"    if(mirrorOpen) ScreenMirrorDialog(act,lang,proAccent,gpsForeground,{mirrorOpen=false})","    if(turkeyOpen) TurkeyOfflineDialog(act,lang,proAccent,turkeyRevision,autoDriveZoom,{autoDriveZoom=it;prefs.edit().putBoolean(\"auto_drive_zoom_v515\",it).apply()},{turkeyRevision++},{turkeyOpen=false})\n    if(mirrorOpen) ScreenMirrorDialog(act,lang,proAccent,gpsForeground,{mirrorOpen=false})","installer interface")
-# V5.16: independent local package and strict local navigation after installation
-s=replace(s,"prefs.getString(\"selected_map_v513\", \"com.google.android.apps.maps\") ?: \"com.google.android.apps.maps\"","prefs.getString(\"selected_map_v516\", \"internal\") ?: \"internal\"","default internal map")
-s=replace(s,"prefs.edit().putString(\"selected_map_v513\", pkg).apply()","prefs.edit().putString(\"selected_map_v516\", pkg).apply()","persist explicit map choice")
-s=replace(s,"            mapView.setUseDataConnection(internetAvailable)\n            if(internetAvailable) mapView.tileProvider.clearTileCache()","            mapView.setUseDataConnection(internetAvailable && !trMapReady(act))\n            if(internetAvailable && !trMapReady(act)) mapView.tileProvider.clearTileCache()","no network tiles when local map installed")
-s=replace(s,"                if(!internetAvailable)throw java.io.IOException(\"Offline route unavailable\")","                if(turkeyReady || !internetAvailable)throw java.io.IOException(\"Local route unavailable\")","installed local routing never calls remote route APIs")
-s=replace(s,"        if(!internetAvailable && parseDestinationCoordinates(cleaned)==null) {","        if(!internetAvailable && !trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","allow local address index offline")
-s=replace(s,"                val dest=direct ?: withContext(Dispatchers.IO) {\n                    val resolved=runCatching {","                val dest=direct ?: withContext(Dispatchers.IO) {\n                    val local=turkeyAddress(act,cleaned)\n                    if(local!=null)return@withContext local\n                    if(trRouteCount(act)==8 || !internetAvailable)return@withContext null\n                    val resolved=runCatching {","local address lookup before any network, no remote geocoder with installed pack")
-# V5.18 bundled map
-s=replace(s,"    var turkeyRevision by remember { mutableIntStateOf(0) }","    var turkeyRevision by remember { mutableIntStateOf(0) }\n    var turkeyInstallAttempt by remember { mutableIntStateOf(0) }\n    var turkeyInstalling by remember { mutableStateOf(!trPackReady(act)) }\n    var turkeyInstallStatus by remember { mutableStateOf(\"\") }\n    LaunchedEffect(turkeyInstallAttempt){\n        if(!trPackReady(act)){\n            turkeyInstalling=true\n            turkeyInstallStatus=offlineText(lang,\"preparing\")\n            try{\n                installBundledTurkey(act){turkeyInstallStatus=it}\n                turkeyInstallStatus=offlineText(lang,\"installed\")\n            }catch(e:kotlinx.coroutines.CancellationException){throw e}\n            catch(e:Exception){turkeyInstallStatus=e.message?:e.javaClass.simpleName}\n            finally{turkeyInstalling=false;turkeyRevision++}\n        }\n    }","auto install bundled data")
-s=replace(s,"val turkeyReady=remember(turkeyRevision){trRouteCount(act)==8}","val turkeyReady=remember(turkeyRevision){trPackReady(act)}","complete package readiness")
-s=replace(s,"        if(!internetAvailable && !turkeyReady) { routePending=true; if(route.isEmpty()) routeInfo=if(lang==\"tr\") \"Türkiye rota paketi gerekli\" else \"Türkiye routing pack required\"; return@LaunchedEffect }","        if(!turkeyReady) { routePending=true; if(route.isEmpty()) routeInfo=offlineText(lang,\"preparing\"); return@LaunchedEffect }","wait for local route")
-s=replace(s,"        if(!internetAvailable && !trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","        if(!trAddressReady(act) && parseDestinationCoordinates(cleaned)==null) {","wait for bundled place index")
-s=replace(s,"    LaunchedEffect(turkeyRevision){\n        if(!turkeyVector && trMapReady(act))turkeyVector=installTurkeyMapProvider(act,mapView)\n    }","    LaunchedEffect(turkeyRevision){\n        if(!turkeyVector && trPackReady(act))turkeyVector=installTurkeyMapProvider(act,mapView)\n        if(trAddressReady(act))pendingOfflineAddress?.let{runSearch(it)}\n    }","activate local map and queued query")
-s=replace(s,"    if(turkeyOpen) TurkeyOfflineDialog(act,lang,proAccent,turkeyRevision,autoDriveZoom,{autoDriveZoom=it;prefs.edit().putBoolean(\"auto_drive_zoom_v515\",it).apply()},{turkeyRevision++},{turkeyOpen=false})","    if(turkeyOpen) TurkeyOfflineDialog(act,lang,proAccent,turkeyRevision,autoDriveZoom,{autoDriveZoom=it;prefs.edit().putBoolean(\"auto_drive_zoom_v515\",it).apply()},{turkeyRevision++},{turkeyOpen=false},turkeyInstalling,turkeyInstallStatus,{turkeyInstallAttempt++})","report automatic installation in existing menu")
+# V5.19: Google-only display + official external directions. No bundled map.
+def replace_top_level_local(source, marker, body):
+    start = source.index(marker)
+    end = source.index("\n    }\n", start) + len("\n    }")
+    if source.count(marker) != 1:
+        raise SystemExit("Ambiguous local block: "+marker)
+    return source[:start] + body + source[end:]
+
+s=replace_top_level_local(s, "    fun runSearch(q: String) {", """    fun runSearch(q: String) {
+        val cleaned=cleanDestination(q)
+        if(cleaned.isBlank()) return
+        searchJob?.cancel()
+        pendingOfflineAddress=null
+        query=cleaned
+        routePending=false
+        routeInfo=if(launchGoogleDirections(act,cleaned,internetAvailable)) "Google Maps" else t("error")
+    }""")
+s=replace_top_level_local(s, "    LaunchedEffect(destination, routeRevision, gpsReady, mediaNetworkEpoch, internetAvailable) {", """    // Directions are calculated by the Google Maps app, not a remote routing API.""")
+s=replace_top_level_local(s, '    fun openGoogleMaps(target:String="") {', """    fun openGoogleMaps(target:String="") {
+        if(!launchGoogleDirections(act,target,internetAvailable)) act.toast(t("error"))
+    }""")
+s=replace(s, '            mapView.setUseDataConnection(internetAvailable)\n            if(internetAvailable) mapView.tileProvider.clearTileCache()', '            mapView.setUseDataConnection(false)', 'disable unused legacy tile provider')
+s=replace(s, '    var selectedMap by remember { mutableStateOf(prefs.getString("selected_map_v513", "com.google.android.apps.maps") ?: "com.google.android.apps.maps") }', '    var selectedMap by remember { mutableStateOf("com.google.android.apps.maps") }', 'Google Maps default')
+s=replace_top_level_local(s, "    fun openChosenMap(pkg: String) {", """    fun openChosenMap(pkg: String) {
+        if(pkg=="internal") { drivingMode=true }
+        else if(pkg=="com.google.android.apps.maps") { if(!launchGoogleDirections(act,"",true))act.toast("Google Maps") }
+        else { val intent=act.packageManager.getLaunchIntentForPackage(pkg); if(intent!=null)act.tryStart(intent) else act.toast("Harita uygulaması yüklü değil") }
+    }""")
+s=replace(s, '(listOf("internal" to "RaSaSeR / OSM") + installed)', '(listOf("internal" to "Google Maps (RaSaSeR)", "com.google.android.apps.maps" to "Google Maps") + installed.filter { it.first!="com.google.android.apps.maps" })', 'map choice names')
+s=replace(s, 'if (pkg == "internal" || act.packageManager.getLaunchIntentForPackage(pkg) != null)', 'if (pkg == "internal" || pkg=="com.google.android.apps.maps" || act.packageManager.getLaunchIntentForPackage(pkg) != null)', 'Google Maps URL fallback even if app missing')
+s=replace(s, 'T("○ Offline · Cache",11,Color.White)', 'T("○ Offline",11,Color.White)', 'do not claim cached Google map')
+# Preserve speed-based camera zoom but not the independent map engine.
+s=replace(s, "    // ---------- UI ----------", """    LaunchedEffect(roadFix?.speed,drivingMode) {
+        val kmh=roadFix?.speed
+        if(drivingMode && kmh!=null && kmh.isFinite())driveZoom=drivingZoom(kmh,driveZoom)
+    }
+    // ---------- UI ----------""", "speed-adaptive Google camera")
+
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "TurkeyOffline.kt", "DrivingZoom.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 42
-        versionName = "1.5.18-free-test"''', "version")
+'''versionCode = 43
+        versionName = "1.5.19-free-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
-    implementation("org.maplibre.gl:android-sdk:11.8.0")
-    implementation("org.osmdroid:osmdroid-mapsforge:6.1.18")
+    implementation("com.google.android.gms:play-services-maps:19.2.0")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
@@ -1269,6 +1283,7 @@ g = replace(g, '''    buildTypes {
 # No debug signing of publish/release artifacts. The private pipeline will supply upload signing.
 g = replace(g, '''            signingConfig = signingConfigs.getByName("debug")''',
 '''            // PRIVATE signing only; never use debug key for a production release.''', "release signing isolation")
+g += '\nandroid { defaultConfig { manifestPlaceholders["MAPS_API_KEY"] = System.getenv("MAPS_API_KEY") ?: "" } }\n'
 GRADLE.write_text(g,encoding="utf-8")
 
 m=MANIFEST.read_text(encoding="utf-8")
@@ -1312,5 +1327,8 @@ for permission in ["android.permission.FOREGROUND_SERVICE","android.permission.F
 m=replace(m,"</application>",'<service android:name=".ScreenShareService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n    </application>',"screen share service")
 if "android.intent.category.LAUNCHER" not in m.split("</queries>")[0]:
     m=m.replace("<queries>",'<queries>\n        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>',1)
+m=replace(m,"</application>",'<meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}" />\n    </application>',"Google Maps key via build secret")
+if 'android:name="com.google.android.apps.maps"' not in m:
+    m=m.replace("<queries>",'<queries>\n        <package android:name="com.google.android.apps.maps" />',1)
 MANIFEST.write_text(m,encoding="utf-8")
 print(f"Dashboard v2 patch applied to {MAIN}; original packed ZIP remains unchanged")
