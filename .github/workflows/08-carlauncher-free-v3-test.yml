@@ -72,11 +72,17 @@ jobs:
       - name: Build debug APK
         env:
           MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
-        run: gradle --no-daemon --project-dir apps/carlauncher/original :app:assembleDebug
+        run: |
+          if [ -n "$MAPS_API_KEY" ]; then
+            echo "Google Maps key configured (authentication not yet verified)"
+          else
+            echo "::warning::MAPS_API_KEY missing; embedded map will show setup message, direct Google Maps handoff remains available"
+          fi
+          gradle --no-daemon --project-dir apps/carlauncher/original :app:assembleDebug
       - name: Verify APK signature
         run: |
           for apk in apps/carlauncher/original/app/build/outputs/apk/debug/*.apk; do
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
             sha256sum "$apk"
           done
       - name: Verify no embedded offline map in APK

@@ -1246,7 +1246,10 @@ s=replace_top_level_local(s, "    fun openChosenMap(pkg: String) {", """    fun 
     }""")
 s=replace(s, '(listOf("internal" to "RaSaSeR / OSM") + installed)', '(listOf("internal" to "Google Maps (RaSaSeR)", "com.google.android.apps.maps" to "Google Maps") + installed.filter { it.first!="com.google.android.apps.maps" })', 'map choice names')
 s=replace(s, 'if (pkg == "internal" || act.packageManager.getLaunchIntentForPackage(pkg) != null)', 'if (pkg == "internal" || pkg=="com.google.android.apps.maps" || act.packageManager.getLaunchIntentForPackage(pkg) != null)', 'Google Maps URL fallback even if app missing')
-s=replace(s, 'T("○ Offline · Cache",11,Color.White)', 'T("○ Offline",11,Color.White)', 'do not claim cached Google map')
+assert s.count('"○ Offline · Cache"')==1, "Expected legacy offline status"
+s=s.replace('"○ Offline · Cache"', '"○ Offline"')
+# Prevent the retained legacy controller from fetching map tiles even at startup.
+s=replace(s, '            setUseDataConnection(true)', '            setUseDataConnection(false)', 'legacy map controller starts offline')
 # Preserve speed-based camera zoom but not the independent map engine.
 s=replace(s, "    // ---------- UI ----------", """    LaunchedEffect(roadFix?.speed,drivingMode) {
         val kmh=roadFix?.speed
