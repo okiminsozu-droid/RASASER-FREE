@@ -9,7 +9,7 @@ fun main() {
         Triple("Límite de velocidad","limit",""),Triple("Radio ausschalten","radioStop",""),
         Triple("أغلق التلفاز","tvStop",""),Triple("青いテーマ","theme","0"),
         Triple("nächster sender","next",""),Triple("Hava durumu","weather",""),
-        Triple("RaSaSeR hız limiti","limit",""),Triple("radar bilgisi","radar",""),
+        Triple("RaSaSeR hız limiti","limit",""),Triple("radar bilgisi","radar",""),Triple("yol güvenliği","roadSafety",""),Triple("road safety","roadSafety",""),Triple("seguridad vial","roadSafety",""),
         Triple("Telefon GPS","phoneGps",""),Triple("CarPlay aç","carplay",""),Triple("Android Auto aç","androidAuto",""),
         Triple("araç bilgisi","vehicle",""),Triple("ekran paylaşımı","mirror",""),Triple("sesi yükselt","volumeUp",""),
         Triple("kanal TRT Haber izle","tv","TRT Haber"),Triple("phone location","phoneGps",""),Triple("información del vehículo","vehicle","")
