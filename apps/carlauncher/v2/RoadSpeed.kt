@@ -26,7 +26,8 @@ data class RoadLimit(val way:Long,val kmh:Int,val estimated:Boolean,val name:Str
 private data class Pt(val lat:Double,val lon:Double)
 private data class Way(val id:Long,val tags:JSONObject,val points:List<Pt>)
 private data class Match(val way:Way,val distance:Double,val score:Double,val forward:Boolean?)
-private data class RoadBatch(val origin:Pt,val at:Long,val ways:List<Way>)
+private data class RoadBatch(val origin:Pt,val at:Long,val ways:List<Way>,val cameras:List<CameraPoint>)
+data class ConnectedRoadData(val limit:RoadLimit?=null,val cameras:List<CameraPoint>?=null,val cached:Boolean=false)
 
 private fun metres(a:Pt,b:Pt):Double {
     val y=(a.lat-b.lat)*111320
@@ -34,7 +35,7 @@ private fun metres(a:Pt,b:Pt):Double {
     return hypot(x,y)
 }
 private fun loadRoads(f:RoadFix,endpoint:String):RoadBatch {
-    val query="[out:json][timeout:12];way(around:1100,${f.lat},${f.lon})[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$\"];out geom;"
+    val query="[out:json][timeout:12];way(around:1100,${f.lat},${f.lon})[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$\"];out geom;node(around:1800,${f.lat},${f.lon})[\"highway\"=\"speed_camera\"];out body;"
     val data=JSONObject(readRoadResponse(endpoint+"?data="+URLEncoder.encode(query,"UTF-8")))
     if(data.optString("remark").isNotBlank())throw java.io.IOException("Incomplete road response")
     val arr=data.getJSONArray("elements")
@@ -46,7 +47,13 @@ private fun loadRoads(f:RoadFix,endpoint:String):RoadBatch {
         val points=(0 until geo.length()).mapNotNull { j->geo.optJSONObject(j)?.let { p->Pt(p.optDouble("lat"),p.optDouble("lon")) }.takeIf { it!=null && it.lat.isFinite() && it.lon.isFinite() } }
         if(points.size<2) null else Way(o.optLong("id"),tags,points)
     }
-    return RoadBatch(Pt(f.lat,f.lon),SystemClock.elapsedRealtime(),ways)
+    val cameras=(0 until arr.length()).mapNotNull { i ->
+        val o=arr.optJSONObject(i) ?: return@mapNotNull null
+        if(o.optString("type")!="node" || o.optJSONObject("tags")?.optString("highway")!="speed_camera")return@mapNotNull null
+        val lat=o.optDouble("lat");val lon=o.optDouble("lon")
+        if(lat in -90.0..90.0 && lon in -180.0..180.0) CameraPoint(o.optLong("id"),lat,lon) else null
+    }
+    return RoadBatch(Pt(f.lat,f.lon),SystemClock.elapsedRealtime(),ways,cameras)
 }
 // Read-only public OSM services; use a bounded response and no cookies or account identifiers.
 private fun readRoadResponse(address:String):String {
@@ -122,7 +129,7 @@ private fun select(batch:RoadBatch,f:RoadFix):RoadLimit? {
 }
 private data class RoadReading(val limit:RoadLimit,val fix:RoadFix,val batchAt:Long)
 @Composable
-fun rememberRoadLimit(fix:RoadFix?,online:Boolean,networkEpoch:Int=0):RoadLimit? {
+fun rememberConnectedRoadData(fix:RoadFix?,online:Boolean,networkEpoch:Int=0):ConnectedRoadData {
     val latest by rememberUpdatedState(fix)
     var batches by remember { mutableStateOf<List<RoadBatch>>(emptyList()) }
     var reading by remember { mutableStateOf<RoadReading?>(null) }
@@ -136,7 +143,7 @@ fun rememberRoadLimit(fix:RoadFix?,online:Boolean,networkEpoch:Int=0):RoadLimit?
             val f=latest
             val now=SystemClock.elapsedRealtime()
             if(f!=null && now-f.at in 0L..12000L) {
-                val old=batches.firstOrNull {now-it.at in 0L..120000L && metres(it.origin,Pt(f.lat,f.lon))<=550}
+                val old=batches.firstOrNull {now-it.at in 0L..120000L && metres(it.origin,Pt(f.lat,f.lon))<=650}
                 if((old==null || lastSuccessEpoch!=networkEpoch) && roadFetchDue(now,lastAttempt,failures)) {
                     lastAttempt=now
                     val endpoint=endpoints[failures%endpoints.size]
@@ -162,13 +169,17 @@ fun rememberRoadLimit(fix:RoadFix?,online:Boolean,networkEpoch:Int=0):RoadLimit?
         val selected=withContext(Dispatchers.Default){select(b,f)}
         reading=selected?.let{RoadReading(it,f,b.at)}
     }
-    val r=reading ?: return null
-    val f=fix ?: return null
+    val f=fix ?: return ConnectedRoadData()
     val now=SystemClock.elapsedRealtime()
-    if(now-f.at !in 0L..12000L || now-r.batchAt !in 0L..180000L || f.at-r.fix.at !in 0L..3500L ||
-        metres(Pt(f.lat,f.lon),Pt(r.fix.lat,r.fix.lon))>18.0 ||
-        (f.bearing!=null && r.fix.bearing!=null && f.speed>=8f && angle(f.bearing.toDouble(),r.fix.bearing.toDouble())>25.0))return null
-    return r.limit.copy(cached=!online || lastSuccessEpoch!=networkEpoch || failures>0)
+    if(now-f.at !in 0L..12000L)return ConnectedRoadData()
+    val batch=batches.firstOrNull { now-it.at in 0L..180000L && metres(it.origin,Pt(f.lat,f.lon))<=950 }
+    val cached=!online || lastSuccessEpoch!=networkEpoch || failures>0
+    val r=reading
+    val limit=if(r!=null && now-r.batchAt in 0L..180000L && f.at-r.fix.at in 0L..3500L &&
+        metres(Pt(f.lat,f.lon),Pt(r.fix.lat,r.fix.lon))<=18.0 &&
+        !(f.bearing!=null && r.fix.bearing!=null && f.speed>=8f && angle(f.bearing.toDouble(),r.fix.bearing.toDouble())>25.0))r.limit.copy(cached=cached) else null
+    return ConnectedRoadData(limit,batch?.cameras,cached)
+
 }
 fun roadLimitMessage(l:RoadLimit,lang:String):String=when(lang){
     "tr"->if(l.estimated) "Tahmini sınır ${l.kmh}. Trafik levhasını kontrol edin." else "Harita verisine göre bu yolda hız sınırı ${l.kmh} kilometre saat."
