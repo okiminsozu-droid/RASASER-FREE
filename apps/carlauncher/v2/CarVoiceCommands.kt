@@ -187,7 +187,34 @@ object CarVoiceCommands {
 "السمة البنفسجية" to CarCommand("theme","3"),
 "紫のテーマ" to CarCommand("theme","3")
     ).mapKeys { norm(it.key) }
+    private val connected=mapOf(
+        "limit" to listOf("hız sınırı","hız limiti","bu yolda hız sınırı kaç","hız sınırı kaç","speed limit","tempolimit","límite de velocidad","حد السرعة","制限速度"),
+        "radar" to listOf("radar","radar bilgisi","radar var mı","speed cameras","radar status","blitzer","radares","كاميرات السرعة","速度カメラ"),
+        "vehicle" to listOf("araç bilgisi","araç durumu","vehicle information","vehicle status","fahrzeuginformation","información del vehículo","معلومات السيارة","車両情報"),
+        "carplay" to listOf("apple carplay","carplay aç","apple carplay aç","open carplay","carplay öffnen","abrir carplay","افتح كاربلاي","カープレイ"),
+        "androidAuto" to listOf("android auto","android auto aç","open android auto","android auto öffnen","abrir android auto","افتح أندرويد أوتو","アンドロイドオート"),
+        "connections" to listOf("bağımsız android","bağlantılar","bağlantıları aç","connections","standalone android","verbindungen","conexiones","الاتصالات","接続"),
+        "phoneGps" to listOf("telefon konumu","telefon gps","telefonun gpsini kullan","telefon gps aç","phone location","phone gps","telefonstandort","ubicación del teléfono","موقع الهاتف","電話の位置"),
+        "mirror" to listOf("ekran paylaşımı","ekran yansıtma","screen mirroring","screen sharing","bildschirmfreigabe","compartir pantalla","مشاركة الشاشة","画面共有"),
+        "volumeUp" to listOf("sesi yükselt","sesi aç","ses artır","volume up","lauter","subir volumen","ارفع الصوت","音量を上げて"),
+        "volumeDown" to listOf("sesi kıs","sesi azalt","volume down","leiser","bajar volumen","اخفض الصوت","音量を下げて"),
+        "wifi" to listOf("wifi aç","wi fi aç","internet ayarları","open wi fi","wifi settings","wlan öffnen","abrir wifi","افتح واي فاي","wifi設定"),
+        "gps" to listOf("gps bilgisi","gps durumu","konum bilgisi","gps status","gps info","gps status anzeigen","estado gps","حالة الموقع","gps情報"),
+        "map" to listOf("harita ve rota","harita rota","haritayı aç","navigasyonu başlat","map and route","open navigation","navigation öffnen","abrir navegación","افتح الملاحة","ナビを開いて")
+    ).flatMap{(action,aliases)->aliases.map{norm(it) to CarCommand(action)}}.toMap()
+    // Ignore quality suffixes only for matching live stations; never auto-select ambiguous names.
+    fun mediaName(value:String):String=norm(value).replace(Regex("\\b(?:fhd|uhd|hd|sd|4k|1080p|720p|480p)\\b"),"").replace(Regex("\\s+")," ").trim()
+    fun mediaMatch(query:String,titles:List<String>):Int {
+        val q=mediaName(query)
+        if(q.isBlank())return -1
+        val exact=titles.indices.filter{mediaName(titles[it])==q}
+        if(exact.isNotEmpty())return exact.first()
+        val matches=titles.indices.filter{mediaName(titles[it]).startsWith(q+" ")}
+        return if(matches.map{mediaName(titles[it])}.distinct().size==1)matches.firstOrNull()?:-1 else -1
+    }
     private val prefixes=listOf(
+        "kanal" to "tv","tv kanalı" to "tv","watch channel" to "tv","kanal aç" to "tv","open channel" to "tv","radyo dinle" to "radio",
+
         "reproducir radio" to "radio","spiele radio" to "radio","شغل راديو" to "radio","ラジオ" to "radio",
         "شغل قناة" to "tv","قناة" to "tv","テレビ" to "tv","canal" to "tv",
         "navigate to" to "route","go to" to "route","fahre nach" to "route","route nach" to "route","navegar a" to "route","llévame a" to "route","ir a" to "route","اذهب إلى" to "route","خذني إلى" to "route","目的地" to "route"
@@ -195,11 +222,12 @@ object CarVoiceCommands {
     fun parse(raw:String):CarCommand {
         val input=raw.trim().replace(Regex("^(?i:rasaser)(?:\\s+ai)?[\\s,.:!?-]*"),"").trim()
         val q=norm(input)
+        connected[q]?.let{return it}
         extra[q]?.let{return it}
         for((prefix,action) in prefixes) {
             if(input.length>prefix.length && norm(input.take(prefix.length))==norm(prefix) &&
                 (input[prefix.length].isWhitespace() || prefix.last().code>=0x3000)) {
-                val arg=input.drop(prefix.length).trim()
+                val arg=input.drop(prefix.length).trim().replace(Regex("(?i)\\s+(?:aç|ac|oynat|izle|dinle)$"),"").trim()
                 if(arg.isNotBlank())return CarCommand(action,arg)
             }
         }
@@ -253,12 +281,12 @@ object CarVoiceCommands {
         return CarCommand("unknown",q.removeSuffix(" ac").removePrefix("open ").trim())
     }
     fun help(lang:String):String=when(lang){
-        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Mavi tema • Ayarlar"
-        "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Blaues Design • Einstellungen öffnen"
-        "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Tema azul • Abrir ajustes"
-        "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • السمة الزرقاء • افتح الإعدادات"
-        "ja"->"ラジオを開いて • 次の局 • テレビを開いて • 目的地 東京 • 制限速度 • 天気 • 青いテーマ • 設定を開いて"
-        else->"Open radio • Radio BBC • Next station • Open TV • Navigate to London • Speed limit • Weather • Blue theme • Settings"
+        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Radar • Araç bilgisi • Telefon GPS • CarPlay • Android Auto • Sesi yükselt • Ayarlar"
+        "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Blitzer • Fahrzeuginformation • Telefonstandort • Einstellungen öffnen"
+        "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Radares • Información del vehículo • Ubicación del teléfono • Abrir ajustes"
+        "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • كاميرات السرعة • معلومات السيارة • موقع الهاتف • افتح الإعدادات"
+        "ja"->"ラジオを開いて • 次の局 • テレビを開いて • 目的地 東京 • 制限速度 • 天気 • 速度カメラ • 車両情報 • 電話の位置 • 設定を開いて"
+        else->"Open radio • Radio BBC • Next station • Open TV • Navigate to London • Speed limit • Weather • Speed cameras • Vehicle information • Phone GPS • CarPlay • Android Auto • Volume up • Settings"
     }
 }
 
