@@ -53,13 +53,14 @@ fun ProWeatherPanel(w:WeatherCache.Observation?,place:String,lang:String,accent:
 }
 
 @Composable
-fun rememberProSpeaker(context:Context,lang:String):(String)->Boolean {
+fun rememberProSpeaker(context:Context,lang:String,enabled:Boolean=true):(String)->Boolean {
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     var ready by remember { mutableStateOf(false) }
-    DisposableEffect(context) {
-        val tts=runCatching {TextToSpeech(context.applicationContext){ready=it==TextToSpeech.SUCCESS}}.getOrNull()
+    DisposableEffect(context,enabled) {
+        var active=true
+        val tts=if(enabled) runCatching {TextToSpeech(context.applicationContext){if(active) ready=it==TextToSpeech.SUCCESS}}.getOrNull() else null
         engine=tts
-        onDispose {ready=false;runCatching {tts?.stop();tts?.shutdown()}}
+        onDispose {active=false;ready=false;engine=null;runCatching {tts?.stop();tts?.shutdown()}}
     }
     // Report acceptance by TTS, not successful playback. Missing languages are never marked spoken.
     return { text->
