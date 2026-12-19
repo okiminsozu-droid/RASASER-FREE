@@ -1312,35 +1312,35 @@ premium_tiles=r'''
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).height(83.dp)) { gpsDetails=true }
                         ProCard(Modifier.weight(1f).height(83.dp),gold) {
-                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { voiceHandler[0](if(tr) "radar" else "radar") })
+                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { projectionInfo="radar" })
                         }
                         PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).height(83.dp)) { openGoogleMaps() }
                     }
                     Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile("Apple CarPlay",if(tr) "Uyumlu alıcı gerekli" else "Compatible receiver required","phone",Modifier.weight(1f).height(94.dp)) { projectionInfo="Apple CarPlay" }
-                        PremiumTile("Android Auto",if(tr) "Uyumlu alıcı gerekli" else "Compatible receiver required","navigation",Modifier.weight(1f).height(94.dp)) { projectionInfo="Android Auto" }
-                        PremiumTile(if(tr) "Bağımsız Android" else "Standalone Android",if(tr) "Yerleşik sürüş ekranı" else "Built-in dashboard","apps",Modifier.weight(1f).height(94.dp)) { setTileHome(false) }
+                        PremiumTile("Apple CarPlay",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"phone",Modifier.weight(1f).height(94.dp)) { projectionInfo="Apple CarPlay" }
+                        PremiumTile("Android Auto",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"navigation",Modifier.weight(1f).height(94.dp)) { projectionInfo="Android Auto" }
+                        PremiumTile(when(lang){"tr"->"Bağımsız Android";"de"->"Eigenständiges Android";"es"->"Android independiente";"ar"->"أندرويد مستقل";"ja"->"独立 Android";else->"Standalone Android"},when(lang){"tr"->"Yerleşik sürüş ekranı";"de"->"Integriertes Cockpit";"es"->"Panel integrado";"ar"->"لوحة قيادة مدمجة";"ja"->"内蔵ダッシュボード";else->"Built-in dashboard"},"apps",Modifier.weight(1f).height(94.dp)) { setTileHome(false) }
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         PremiumTile(t("navi"),"Google Maps","navigation",Modifier.weight(1f).height(81.dp)) { openGoogleMaps() }
-                        PremiumTile(t("music"),if(tr) "Yerel müzik" else "Local music","music",Modifier.weight(1f).height(81.dp)) { musicOpen=true }
+                        PremiumTile(t("music"),when(lang){"tr"->"Yerel müzik";"de"->"Lokale Musik";"es"->"Música local";"ar"->"موسيقى محلية";"ja"->"ローカル音楽";else->"Local music"},"music",Modifier.weight(1f).height(81.dp)) { musicOpen=true }
                         PremiumTile(t("radio"),stations.getOrNull(stationIndex)?.title ?: t("noStations"),"radio",Modifier.weight(1f).height(81.dp)) { openRadioDirectory() }
-                        PremiumTile(t("tv"),if(tr) "Canlı yayın" else "Live streams","tv",Modifier.weight(1f).height(81.dp)) { tvVoiceQuery=""; tvOpen=true }
+                        PremiumTile(t("tv"),when(lang){"tr"->"Canlı yayın";"de"->"Live-Sender";"es"->"Emisiones en directo";"ar"->"بث مباشر";"ja"->"ライブ配信";else->"Live streams"},"tv",Modifier.weight(1f).height(81.dp)) { tvVoiceQuery=""; tvOpen=true }
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"locate",Modifier.weight(1f).height(81.dp)) { gpsDetails=true }
-                        PremiumTile("RaSaSeR AI",if(tr) "Sesli asistan" else "Voice assistant","mic",Modifier.weight(1f).height(81.dp)) { voiceMessage=""; voiceHelp=true; startProVoice() }
-                        PremiumTile(if(tr) "Hava Durumu" else "Weather",weatherVoiceSnapshot[0].ifBlank{t("loading")},"weather",Modifier.weight(1f).height(81.dp)) { projectionInfo="weather" }
+                        PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"radar",Modifier.weight(1f).height(81.dp)) { projectionInfo="radar" }
+                        PremiumTile("RaSaSeR AI",when(lang){"tr"->"Sesli asistan";"de"->"Sprachassistent";"es"->"Asistente de voz";"ar"->"مساعد صوتي";"ja"->"音声アシスタント";else->"Voice assistant"},"mic",Modifier.weight(1f).height(81.dp)) { voiceMessage=""; voiceHelp=true; startProVoice() }
+                        PremiumTile(when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"},proWeather?.let { "${it.temperature.roundToInt()}°C · "+weatherText(it.code,lang) } ?: t("loading"),"weather",Modifier.weight(1f).height(81.dp)) { projectionInfo="weather" }
                         PremiumTile(t("settings"),t("themes")+" / "+t("widget"),"settings",Modifier.weight(1f).height(81.dp)) { proMenu=true }
                     }
                     ProCard(Modifier.fillMaxWidth(),gold) {
                         Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            T(if(tr) "AKILLI SİSTEM ENTEGRASYONU" else "SMART INTEGRATION",12,gold,true)
-                            Text(if(tr) "Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır." else "Phone location and screen sharing are separate, consent-based connections.",color=muted,fontSize=11.sp)
+                            T(when(lang){"tr"->"AKILLI SİSTEM ENTEGRASYONU";"de"->"SMART-INTEGRATION";"es"->"INTEGRACIÓN INTELIGENTE";"ar"->"التكامل الذكي";"ja"->"スマート連携";else->"SMART INTEGRATION"},12,gold,true)
+                            Text(when(lang){"tr"->"Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır.";"de"->"Telefonstandort und Bildschirmfreigabe erfordern separate Zustimmung.";"es"->"La ubicación y la pantalla requieren permisos independientes.";"ar"->"مشاركة الموقع والشاشة تتطلب موافقة منفصلة.";"ja"->"位置情報と画面共有には個別の同意が必要です。";else->"Phone location and screen sharing are separate, consent-based connections."},color=muted,fontSize=11.sp)
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                PremiumTile(if(tr) "Telefon konumu" else "Phone location",if(tr) "Eşleştir" else "Pair","phone",Modifier.weight(1f).height(66.dp)) { phoneLink.open=true }
-                                PremiumTile(t("cast"),if(tr) "Ekran paylaşımı" else "Screen sharing","tv",Modifier.weight(1f).height(66.dp)) { mirrorOpen=true }
+                                PremiumTile(when(lang){"tr"->"Telefon konumu";"de"->"Telefonstandort";"es"->"Ubicación del teléfono";"ar"->"موقع الهاتف";"ja"->"スマートフォンの位置情報";else->"Phone location"},when(lang){"tr"->"Eşleştir";"de"->"Koppeln";"es"->"Vincular";"ar"->"إقران";"ja"->"ペアリング";else->"Pair"},"phone",Modifier.weight(1f).height(66.dp)) { phoneLink.open=true }
+                                PremiumTile(t("cast"),when(lang){"tr"->"Ekran paylaşımı";"de"->"Bildschirmfreigabe";"es"->"Compartir pantalla";"ar"->"مشاركة الشاشة";"ja"->"画面共有";else->"Screen sharing"},"tv",Modifier.weight(1f).height(66.dp)) { mirrorOpen=true }
                             }
                         }
                     }
@@ -1360,18 +1360,23 @@ s=replace(s,'                    T("RaSaSeR",14,accent,true)',
 s=replace(s,'        if(proMenu) ProSettingsDialog(',
 '''        if(projectionInfo.isNotBlank()) {
             val weatherDialog=projectionInfo=="weather"
-            AlertDialog(onDismissRequest={projectionInfo=""},title={Text(if(weatherDialog) (if(lang=="tr") "Hava Durumu" else "Weather") else projectionInfo)},
+            val radarDialog=projectionInfo=="radar"
+            AlertDialog(onDismissRequest={projectionInfo=""},title={Text(if(weatherDialog) (when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"}) else if(radarDialog) t("radar") else projectionInfo)},
                 text={
                     if(weatherDialog) ProWeatherPanel(proWeather,placeName,lang,Color(0xFFE5C158),Modifier.fillMaxWidth())
-                    else Text(if(lang=="tr") "Bu launcher CarPlay veya Android Auto alıcısı değildir. Araç ünitenizde uyumlu alıcı uygulaması varsa uygulamalar listesinden açın. Ekran paylaşımı, CarPlay veya Android Auto yerine geçmez." else "This launcher is not a CarPlay or Android Auto receiver. Open your head unit's compatible receiver app from the app list, if installed. Screen sharing is not projection.")
+                    else if(radarDialog) Column {
+                        RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,Color(0xFFE5C158),Modifier.fillMaxWidth().height(90.dp))
+                        Text(if(nearbyCamera!=null)t("radarDistance") else t("inactive"))
+                    }
+                    else Text(when(lang){"tr"->"Bu launcher CarPlay veya Android Auto alıcısı değildir. Araç ünitenizde uyumlu alıcı uygulaması varsa uygulamalar listesinden açın. Ekran paylaşımı, CarPlay veya Android Auto yerine geçmez.";"de"->"Kein CarPlay- oder Android-Auto-Empfänger. Öffnen Sie eine installierte kompatible Empfänger-App. Bildschirmfreigabe ist kein Ersatz.";"es"->"No es un receptor CarPlay o Android Auto. Abra una aplicación receptora compatible instalada. Compartir pantalla no sustituye la proyección.";"ar"->"ليس مستقبل CarPlay أو Android Auto. افتح تطبيق استقبال متوافقاً إن كان مثبتاً. مشاركة الشاشة ليست بديلاً عن الإسقاط.";"ja"->"CarPlay や Android Auto の受信機ではありません。対応アプリがあれば開いてください。画面共有は投影の代わりではありません。";else->"This launcher is not a CarPlay or Android Auto receiver. Open your head unit's compatible receiver app from the app list, if installed. Screen sharing is not projection."})
                 },
-                confirmButton={TextButton(onClick={projectionInfo="";if(!weatherDialog){addingShortcut=false;showApps=true}}){Text(if(weatherDialog)t("close") else t("apps"))}},
+                confirmButton={TextButton(onClick={projectionInfo="";if(!weatherDialog && !radarDialog){addingShortcut=false;showApps=true}}){Text(if(weatherDialog || radarDialog)t("close") else t("apps"))}},
                 dismissButton={TextButton(onClick={projectionInfo=""}){Text(t("cancel"))}})
         }
         if(proMenu) ProSettingsDialog(''',"projection and live weather dialogs")
 s=replace(s,'                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },',
-'''                    (if(lang=="tr") "Premium kutucuklar" else "Premium tiles") to { setTileHome(true) },
-                    (if(lang=="tr") "Sürüş ekranı" else "Driving dashboard") to { setTileHome(false) },
+'''                    (when(lang){"tr"->"Premium kutucuklar";"de"->"Premium-Kacheln";"es"->"Mosaicos premium";"ar"->"مربعات مميزة";"ja"->"プレミアムタイル";else->"Premium tiles"}) to { setTileHome(true) },
+                    (when(lang){"tr"->"Sürüş ekranı";"de"->"Fahransicht";"es"->"Panel de conducción";"ar"->"لوحة القيادة";"ja"->"走行画面";else->"Driving dashboard"}) to { setTileHome(false) },
                     switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },''',"preserve both dashboard layouts")
 
 MAIN.write_text(s,encoding="utf-8")
