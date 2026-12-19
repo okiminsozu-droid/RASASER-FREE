@@ -19,22 +19,22 @@ import java.net.URL
 import java.util.Locale
 
 @androidx.annotation.OptIn(UnstableApi::class)
-fun newLivePlayer(context: Context, audioOnly: Boolean = false): ExoPlayer {
+fun newLivePlayer(context: Context, audioOnly: Boolean = false, television: Boolean = false): ExoPlayer {
     val http=DefaultHttpDataSource.Factory()
         .setUserAgent("RaSaSeR-Car/3.7")
-        .setConnectTimeoutMs(10000)
-        .setReadTimeoutMs(15000)
+        .setConnectTimeoutMs(if(television) 6500 else 10000)
+        .setReadTimeoutMs(if(television) 12000 else 15000)
         .setAllowCrossProtocolRedirects(true)
     val buffer=DefaultLoadControl.Builder()
-        .setBufferDurationsMs(12000,40000,750,2500).build()
-    return ExoPlayer.Builder(context.applicationContext)
+        .setBufferDurationsMs(if(television) 6000 else 12000,if(television) 30000 else 40000,if(television) 500 else 750,if(television) 1800 else 2500).build()
+    return ExoPlayer.Builder(context.applicationContext,androidx.media3.exoplayer.DefaultRenderersFactory(context.applicationContext).setEnableDecoderFallback(television))
         .setMediaSourceFactory(DefaultMediaSourceFactory(http).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)))
         .setLoadControl(buffer)
         .build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(if(audioOnly) C.AUDIO_CONTENT_TYPE_MUSIC else C.AUDIO_CONTENT_TYPE_MOVIE).build(),true)
             setHandleAudioBecomingNoisy(true)
-            trackSelectionParameters=trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,audioOnly).setMaxVideoSize(1280,720).setMaxVideoBitrate(3500000).build()
+            trackSelectionParameters=trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO,audioOnly).setMaxVideoSize(if(television)1920 else 1280,if(television)1080 else 720).setMaxVideoBitrate(if(television)7500000 else 3500000).build()
         }
 }
 
@@ -50,8 +50,8 @@ suspend fun liveItem(url: String, television: Boolean = false, forceHls: Boolean
     if(path.endsWith(".mpd")) dash=true
     if(path.endsWith(".m3u") || path.endsWith(".pls")) {
         val c=URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout=5000
-        c.readTimeout=5000
+        c.connectTimeout=if(television)4000 else 5000
+        c.readTimeout=if(television)4000 else 5000
         c.setRequestProperty("User-Agent","RaSaSeR-Car/3.7")
         try {
             val lines=c.inputStream.bufferedReader().use { reader ->
@@ -82,9 +82,9 @@ suspend fun prepareTvSource(player: ExoPlayer, channel: TvChannel, forceHls: Boo
     val item=liveItem(channel.url,true,forceHls)
     val factory=DefaultHttpDataSource.Factory()
         .setUserAgent(channel.userAgent.ifBlank { "RaSaSeR-Car/3.9" })
-        .setConnectTimeoutMs(10000).setReadTimeoutMs(20000).setAllowCrossProtocolRedirects(true)
+        .setConnectTimeoutMs(6500).setReadTimeoutMs(12000).setAllowCrossProtocolRedirects(true)
     if(channel.referrer.startsWith("https://") || channel.referrer.startsWith("http://")) factory.setDefaultRequestProperties(mapOf("Referer" to channel.referrer))
-    player.setMediaSource(DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)).createMediaSource(item))
+    player.setMediaSource(DefaultMediaSourceFactory(factory).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(1)).createMediaSource(item))
     player.prepare()
     player.playWhenReady=true
 }
