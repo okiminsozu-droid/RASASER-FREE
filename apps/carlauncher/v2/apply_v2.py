@@ -1278,6 +1278,34 @@ s=s.replace('Bu cihazda uyumlu 2D sürüş modu kullanılıyor','3D görünüm G
 premium_tiles=r'''
         var tileHome by remember { mutableStateOf(prefs.getBoolean("premium_tiles_home",true)) }
         var projectionInfo by remember { mutableStateOf("") }
+        var carPlayPackage by remember { mutableStateOf(prefs.getString("carplay_receiver_pkg","").orEmpty()) }
+        var androidAutoPackage by remember { mutableStateOf(prefs.getString("android_auto_receiver_pkg","").orEmpty()) }
+        val carPlayLabel=remember(carPlayPackage,gpsForeground) { ProjectionReceivers.label(act,carPlayPackage) }
+        val androidAutoLabel=remember(androidAutoPackage,gpsForeground) { ProjectionReceivers.label(act,androidAutoPackage) }
+        fun chooseProjection(title:String) {
+            if(motionActive) act.toast(ProjectionReceivers.text(lang,"park"))
+            else { proMenu=false; projectionInfo=title }
+        }
+        fun openProjection(title:String) {
+            if(motionActive) { act.toast(ProjectionReceivers.text(lang,"park"));return }
+            val pkg=if(title=="Apple CarPlay") carPlayPackage else androidAutoPackage
+            if(pkg.isNotBlank() && ProjectionReceivers.open(act,pkg)) return
+            if(pkg.isNotBlank()) act.toast(ProjectionReceivers.text(lang,"unavailable"))
+            chooseProjection(title)
+        }
+        fun saveProjection(title:String,pkg:String) {
+            if(title=="Apple CarPlay") {
+                carPlayPackage=pkg
+                prefs.edit().putString("carplay_receiver_pkg",pkg).apply()
+            } else {
+                androidAutoPackage=pkg
+                prefs.edit().putString("android_auto_receiver_pkg",pkg).apply()
+            }
+            projectionInfo=""
+        }
+        LaunchedEffect(motionActive) {
+            if(motionActive && projectionInfo in listOf("Apple CarPlay","Android Auto")) projectionInfo=""
+        }
         fun setTileHome(value:Boolean) {
             tileHome=value
             prefs.edit().putBoolean("premium_tiles_home",value).apply()
@@ -1320,8 +1348,8 @@ premium_tiles=r'''
                     }
                     Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile("Apple CarPlay",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"phone",Modifier.weight(1f).heightIn(min=104.dp)) { projectionInfo="Apple CarPlay" }
-                        PremiumTile("Android Auto",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"navigation",Modifier.weight(1f).heightIn(min=104.dp)) { projectionInfo="Android Auto" }
+                        PremiumTile("Apple CarPlay",carPlayLabel ?: ProjectionReceivers.text(lang,"choose"),"phone",Modifier.weight(1f).heightIn(min=104.dp)) { openProjection("Apple CarPlay") }
+                        PremiumTile("Android Auto",androidAutoLabel ?: ProjectionReceivers.text(lang,"choose"),"navigation",Modifier.weight(1f).heightIn(min=104.dp)) { openProjection("Android Auto") }
                         PremiumTile(when(lang){"tr"->"Bağımsız Android";"de"->"Eigenständiges Android";"es"->"Android independiente";"ar"->"أندرويد مستقل";"ja"->"独立 Android";else->"Standalone Android"},when(lang){"tr"->"Yerleşik sürüş ekranı";"de"->"Integriertes Cockpit";"es"->"Panel integrado";"ar"->"لوحة قيادة مدمجة";"ja"->"内蔵ダッシュボード";else->"Built-in dashboard"},"apps",Modifier.weight(1f).heightIn(min=104.dp)) { setTileHome(false) }
                     }
                 }
@@ -1399,7 +1427,11 @@ premium_tiles+"Column(Modifier.fillMaxSize().background(Color(0xFF090F19)).paddi
 s=replace(s,'                    T("RaSaSeR",14,accent,true)',
 '''                    Text("RaSaSeR",color=accent,fontSize=14.sp,modifier=Modifier.clickable { setTileHome(true) }.padding(5.dp))''',"return to tile dashboard")
 s=replace(s,'        if(proMenu) ProSettingsDialog(',
-'''        if(projectionInfo.isNotBlank()) {
+'''        if(projectionInfo in listOf("Apple CarPlay","Android Auto") && !motionActive) {
+            val title=projectionInfo
+            ProjectionReceiverDialog(act,lang,title,if(title=="Apple CarPlay")carPlayPackage else androidAutoPackage,
+                { pkg -> saveProjection(title,pkg) },{projectionInfo=""})
+        } else if(projectionInfo in listOf("weather","radar")) {
             val weatherDialog=projectionInfo=="weather"
             val radarDialog=projectionInfo=="radar"
             AlertDialog(onDismissRequest={projectionInfo=""},title={Text(if(weatherDialog) (when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"}) else if(radarDialog) t("radar") else projectionInfo)},
@@ -1409,26 +1441,27 @@ s=replace(s,'        if(proMenu) ProSettingsDialog(',
                         RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,Color(0xFFE5C158),Modifier.fillMaxWidth().height(90.dp))
                         Text(if(nearbyCamera!=null)t("radarDistance") else t("inactive"))
                     }
-                    else Text(when(lang){"tr"->"Bu launcher CarPlay veya Android Auto alıcısı değildir. Araç ünitenizde uyumlu alıcı uygulaması varsa uygulamalar listesinden açın. Ekran paylaşımı, CarPlay veya Android Auto yerine geçmez.";"de"->"Kein CarPlay- oder Android-Auto-Empfänger. Öffnen Sie eine installierte kompatible Empfänger-App. Bildschirmfreigabe ist kein Ersatz.";"es"->"No es un receptor CarPlay o Android Auto. Abra una aplicación receptora compatible instalada. Compartir pantalla no sustituye la proyección.";"ar"->"ليس مستقبل CarPlay أو Android Auto. افتح تطبيق استقبال متوافقاً إن كان مثبتاً. مشاركة الشاشة ليست بديلاً عن الإسقاط.";"ja"->"CarPlay や Android Auto の受信機ではありません。対応アプリがあれば開いてください。画面共有は投影の代わりではありません。";else->"This launcher is not a CarPlay or Android Auto receiver. Open your head unit's compatible receiver app from the app list, if installed. Screen sharing is not projection."})
                 },
-                confirmButton={TextButton(onClick={projectionInfo="";if(!weatherDialog && !radarDialog){addingShortcut=false;showApps=true}}){Text(if(weatherDialog || radarDialog)t("close") else t("apps"))}},
+                confirmButton={TextButton(onClick={projectionInfo=""}){Text(t("close"))}},
                 dismissButton={TextButton(onClick={projectionInfo=""}){Text(t("cancel"))}})
         }
         if(proMenu) ProSettingsDialog(''',"projection and live weather dialogs")
 s=replace(s,'                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },',
-'''                    (when(lang){"tr"->"Premium kutucuklar";"de"->"Premium-Kacheln";"es"->"Mosaicos premium";"ar"->"مربعات مميزة";"ja"->"プレミアムタイル";else->"Premium tiles"}) to { setTileHome(true) },
+'''                    ("Apple CarPlay · "+ProjectionReceivers.text(lang,"choose")) to { chooseProjection("Apple CarPlay") },
+                    ("Android Auto · "+ProjectionReceivers.text(lang,"choose")) to { chooseProjection("Android Auto") },
+                    (when(lang){"tr"->"Premium kutucuklar";"de"->"Premium-Kacheln";"es"->"Mosaicos premium";"ar"->"مربعات مميزة";"ja"->"プレミアムタイル";else->"Premium tiles"}) to { setTileHome(true) },
                     (when(lang){"tr"->"Sürüş ekranı";"de"->"Fahransicht";"es"->"Panel de conducción";"ar"->"لوحة القيادة";"ja"->"走行画面";else->"Driving dashboard"}) to { setTileHome(false) },
                     switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },''',"preserve both dashboard layouts")
 
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt", "ProjectionReceiverRules.kt", "ProjectionReceivers.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 46
-        versionName = "1.5.22-premium-test"''', "version")
+'''versionCode = 47
+        versionName = "1.5.23-premium-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
