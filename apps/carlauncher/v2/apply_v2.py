@@ -1276,7 +1276,6 @@ s=s.replace('Bu cihazda uyumlu 2D sürüş modu kullanılıyor','3D görünüm G
 # V5.21: reference dashboard uses shared live state and original action callbacks.
 # Keep the entire former pro dashboard as a selectable driving view.
 premium_tiles=r'''
-        var tileHome by remember { mutableStateOf(prefs.getBoolean("premium_tiles_home",true)) }
         var projectionInfo by remember { mutableStateOf("") }
         var carPlayPackage by remember { mutableStateOf(prefs.getString("carplay_receiver_pkg","").orEmpty()) }
         var androidAutoPackage by remember { mutableStateOf(prefs.getString("android_auto_receiver_pkg","").orEmpty()) }
@@ -1304,85 +1303,76 @@ premium_tiles=r'''
             projectionInfo=""
         }
         LaunchedEffect(motionActive) {
-            if(motionActive && projectionInfo in listOf("Apple CarPlay","Android Auto")) projectionInfo=""
+            if(motionActive && projectionInfo in listOf("Apple CarPlay","Android Auto","connections")) projectionInfo=""
         }
+        val leftScroll=rememberScrollState()
+        val rightScroll=rememberScrollState()
+        val singleScroll=rememberScrollState()
         fun setTileHome(value:Boolean) {
-            tileHome=value
-            prefs.edit().putBoolean("premium_tiles_home",value).apply()
+            if(value) { projectionInfo=""; scope.launch { leftScroll.scrollTo(0);rightScroll.scrollTo(0);singleScroll.scrollTo(0) } }
         }
-        if(tileHome && !motionActive) {
+        val radarSummary=when {
+            !gpsReady -> t("gpsMissing")
+            !internetAvailable -> mediaLabel(lang,"offline")
+            nearbyCamera!=null -> t("radarDistance")
+            cameras.isEmpty() -> PremiumUiRules.label(lang,"radarMissing")
+            else -> PremiumUiRules.label(lang,"radarNearNone")
+        }
+        if(proDashboard) {
             val gold=Color(0xFFE5C158)
             val muted=Color(0xFFB7B9BE)
-            val tr=lang=="tr"
             @Composable
             fun PremiumTile(title:String,description:String,kind:String,modifier:Modifier,onTap:()->Unit) {
                 val shape=RoundedCornerShape(14.dp)
                 Column(modifier.clip(shape).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF292C30),Color(0xFF15171A))))
-                    .border(1.dp,Color(0xFF77736A),shape).clickable(onClick=onTap).padding(7.dp),
+                    .border(1.dp,Color(0xFF77736A),shape).clickable(onClick=onTap).padding(5.dp),
                     verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally) {
-                    CarUiIcon(kind,gold,Modifier.size(30.dp))
+                    if(kind=="limit") {
+                        Box(Modifier.size(31.dp).background(Color(0xFFF2F5F6),androidx.compose.foundation.shape.CircleShape)
+                            .border(3.dp,Color(0xFFE44444),androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center) {
+                            Text(roadLimit?.let{(if(it.estimated)"~" else "")+it.kmh} ?: "—",fontSize=13.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold,color=Color(0xFF14202A))
+                        }
+                    } else CarUiIcon(kind,gold,Modifier.size(27.dp))
                     Spacer(Modifier.height(3.dp))
                     Text(title,color=Color.White,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold,fontSize=13.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-                    if(description.isNotBlank()) Text(description,color=muted,fontSize=11.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    if(description.isNotBlank()) Text(description,color=muted,fontSize=10.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
             @Composable
-            fun PremiumFourAcross(compact:Boolean, tiles:List<@Composable (Modifier)->Unit>) {
+            fun PremiumGrid(across:Int,tileHeight:androidx.compose.ui.unit.Dp,tiles:List<@Composable (Modifier)->Unit>) {
                 Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    tiles.chunked(if(compact) 2 else 4).forEach { group ->
+                    tiles.chunked(across).forEach { group ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                            group.forEach { tile -> tile(Modifier.weight(1f).heightIn(min=104.dp)) }
+                            group.forEach { tile -> tile(Modifier.weight(1f).heightIn(min=tileHeight)) }
                         }
                     }
                 }
             }
             @Composable
-            fun PremiumStatusAndProjection() {
+            fun PremiumStatusAndProjection(tileHeight:androidx.compose.ui.unit.Dp) {
                 Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).heightIn(min=100.dp)) { gpsDetails=true }
-                        ProCard(Modifier.weight(1f).heightIn(min=100.dp),gold) {
-                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { projectionInfo="radar" })
-                        }
-                        PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).heightIn(min=100.dp)) { openGoogleMaps() }
+                        PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).heightIn(min=tileHeight)) { gpsDetails=true }
+                        PremiumTile(PremiumUiRules.label(lang,"limit"),roadLimit?.let{"OSM · "+(if(it.cached)mediaLabel(lang,"offline") else mediaLabel(lang,"signs"))} ?: mediaLabel(lang,"noLimit"),"limit",Modifier.weight(1f).heightIn(min=tileHeight)) { projectionInfo="limit" }
+                        PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).heightIn(min=tileHeight)) { openGoogleMaps() }
                     }
                     Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile("Apple CarPlay",carPlayLabel ?: ProjectionReceivers.text(lang,"choose"),"phone",Modifier.weight(1f).heightIn(min=104.dp)) { openProjection("Apple CarPlay") }
-                        PremiumTile("Android Auto",androidAutoLabel ?: ProjectionReceivers.text(lang,"choose"),"navigation",Modifier.weight(1f).heightIn(min=104.dp)) { openProjection("Android Auto") }
-                        PremiumTile(when(lang){"tr"->"Bağımsız Android";"de"->"Eigenständiges Android";"es"->"Android independiente";"ar"->"أندرويد مستقل";"ja"->"独立 Android";else->"Standalone Android"},when(lang){"tr"->"Yerleşik sürüş ekranı";"de"->"Integriertes Cockpit";"es"->"Panel integrado";"ar"->"لوحة قيادة مدمجة";"ja"->"内蔵ダッシュボード";else->"Built-in dashboard"},"apps",Modifier.weight(1f).heightIn(min=104.dp)) { setTileHome(false) }
+                        PremiumTile("Apple CarPlay",carPlayLabel ?: ProjectionReceivers.text(lang,"choose"),"phone",Modifier.weight(1f).heightIn(min=tileHeight)) { openProjection("Apple CarPlay") }
+                        PremiumTile("Android Auto",androidAutoLabel ?: ProjectionReceivers.text(lang,"choose"),"navigation",Modifier.weight(1f).heightIn(min=tileHeight)) { openProjection("Android Auto") }
+                        PremiumTile(PremiumUiRules.label(lang,"standalone"),PremiumUiRules.label(lang,"connections"),"apps",Modifier.weight(1f).heightIn(min=tileHeight)) { if(!motionActive){projectionInfo="connections"}else act.toast(ProjectionReceivers.text(lang,"park")) }
                     }
                 }
             }
             @Composable
-            fun PremiumMediaAndUtilities(compact:Boolean) {
-                Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    PremiumFourAcross(compact,listOf(
-                    { tileModifier -> PremiumTile(t("navi"),"Google Maps","navigation",tileModifier) { openGoogleMaps() } },
+            fun PremiumMediaAndUtilities(across:Int,tileHeight:androidx.compose.ui.unit.Dp) {
+                PremiumGrid(across,tileHeight,listOf(
                     { tileModifier -> PremiumTile(t("music"),when(lang){"tr"->"Yerel müzik";"de"->"Lokale Musik";"es"->"Música local";"ar"->"موسيقى محلية";"ja"->"ローカル音楽";else->"Local music"},"music",tileModifier) { musicOpen=true } },
-                    { tileModifier -> PremiumTile(t("radio"),stations.getOrNull(stationIndex)?.title ?: t("noStations"),"radio",tileModifier) { openRadioDirectory() } },
-                    { tileModifier -> PremiumTile(t("tv"),when(lang){"tr"->"Canlı yayın";"de"->"Live-Sender";"es"->"Emisiones en directo";"ar"->"بث مباشر";"ja"->"ライブ配信";else->"Live streams"},"tv",tileModifier) { tvVoiceQuery=""; tvOpen=true } }
-                    ))
-                    PremiumFourAcross(compact,listOf(
-                    { tileModifier -> PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"radar",tileModifier) { projectionInfo="radar" } },
-                    { tileModifier -> PremiumTile("RaSaSeR AI",when(lang){"tr"->"Sesli asistan";"de"->"Sprachassistent";"es"->"Asistente de voz";"ar"->"مساعد صوتي";"ja"->"音声アシスタント";else->"Voice assistant"},"mic",tileModifier) { voiceMessage=""; voiceHelp=true; startProVoice() } },
-                    { tileModifier -> PremiumTile(when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"},proWeather?.let { "${it.temperature.roundToInt()}°C · "+weatherText(it.code,lang) } ?: t("loading"),"weather",tileModifier) { projectionInfo="weather" } },
-                    { tileModifier -> PremiumTile(t("settings"),t("themes")+" / "+t("widget"),"settings",tileModifier) { proMenu=true } }
-                    ))
-                }
-            }
-            @Composable
-            fun PremiumConnections() {
-                    ProCard(Modifier.fillMaxWidth(),gold) {
-                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            T(when(lang){"tr"->"AKILLI SİSTEM ENTEGRASYONU";"de"->"SMART-INTEGRATION";"es"->"INTEGRACIÓN INTELIGENTE";"ar"->"التكامل الذكي";"ja"->"スマート連携";else->"SMART INTEGRATION"},12,gold,true)
-                            Text(when(lang){"tr"->"Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır.";"de"->"Telefonstandort und Bildschirmfreigabe erfordern separate Zustimmung.";"es"->"La ubicación y la pantalla requieren permisos independientes.";"ar"->"مشاركة الموقع والشاشة تتطلب موافقة منفصلة.";"ja"->"位置情報と画面共有には個別の同意が必要です。";else->"Phone location and screen sharing are separate, consent-based connections."},color=muted,fontSize=11.sp)
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                PremiumTile(when(lang){"tr"->"Telefon konumu";"de"->"Telefonstandort";"es"->"Ubicación del teléfono";"ar"->"موقع الهاتف";"ja"->"スマートフォンの位置情報";else->"Phone location"},when(lang){"tr"->"Eşleştir";"de"->"Koppeln";"es"->"Vincular";"ar"->"إقران";"ja"->"ペアリング";else->"Pair"},"phone",Modifier.weight(1f).heightIn(min=92.dp)) { phoneLink.open=true }
-                                PremiumTile(t("cast"),when(lang){"tr"->"Ekran paylaşımı";"de"->"Bildschirmfreigabe";"es"->"Compartir pantalla";"ar"->"مشاركة الشاشة";"ja"->"画面共有";else->"Screen sharing"},"tv",Modifier.weight(1f).heightIn(min=92.dp)) { mirrorOpen=true }
-                            }
-                        }
-                    }
+                    { tileModifier -> PremiumTile(t("radio"),radioStatus.ifBlank{stations.getOrNull(stationIndex)?.title ?: t("noStations")},"radio",tileModifier) { openRadioDirectory() } },
+                    { tileModifier -> PremiumTile(t("tv"),when(lang){"tr"->"Canlı yayın";"de"->"Live-Sender";"es"->"Emisiones en directo";"ar"->"بث مباشر";"ja"->"ライブ配信";else->"Live streams"},"tv",tileModifier) { tvVoiceQuery=""; tvOpen=true } },
+                    { tileModifier -> PremiumTile(t("radar"),radarSummary,"radar",tileModifier) { projectionInfo="radar" } },
+                    { tileModifier -> PremiumTile(when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"},proWeather?.let { "${it.temperature.roundToInt()}°C · "+weatherText(it.code,lang) } ?: t("loading"),"weather",tileModifier) { projectionInfo="weather" } }
+                ))
             }
             Column(Modifier.fillMaxSize().background(Color(0xFF0B0C0E)).padding(7.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -1396,29 +1386,27 @@ premium_tiles=r'''
                 }
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     if(maxWidth>=760.dp) {
+                        val tileHeight=PremiumUiRules.landscapeTileDp(maxHeight.value).dp
                         Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                                PremiumStatusAndProjection()
-                                PremiumConnections()
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(leftScroll),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                PremiumStatusAndProjection(tileHeight)
                             }
-                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                                PremiumMediaAndUtilities(true)
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rightScroll),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                PremiumMediaAndUtilities(3,tileHeight)
                             }
                         }
                     } else {
-                        val compact=maxWidth<480.dp
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                            PremiumStatusAndProjection()
-                            PremiumMediaAndUtilities(compact)
-                            PremiumConnections()
+                        Column(Modifier.fillMaxSize().verticalScroll(singleScroll),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            PremiumStatusAndProjection(100.dp)
+                            PremiumMediaAndUtilities(if(maxWidth<480.dp)2 else 3,100.dp)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth().height(49.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                    ProDockItem("▦",t("home"),gold,Modifier.weight(1f)) { setTileHome(true) }
-                    ProDockItem("🎙","RaSaSeR AI",gold,Modifier.weight(1f)) { voiceMessage=""; voiceHelp=true; startProVoice() }
+                    ProDockItem("home",t("home"),gold,Modifier.weight(1f)) { setTileHome(true) }
+                    ProDockItem("🎙","RaSaSeR AI",gold,Modifier.weight(1f)) { voiceMessage=""; voiceHelp=!motionActive; startProVoice() }
                     ProDockItem("▦",t("apps"),gold,Modifier.weight(1f)) { addingShortcut=false; showApps=true }
-                    ProDockItem("🚗",t("car"),gold,Modifier.weight(1f)) { setTileHome(false) }
+                    ProDockItem("🚗",PremiumUiRules.label(lang,"vehicle"),gold,Modifier.weight(1f)) { projectionInfo="vehicle" }
                 }
             }
         } else '''
@@ -1427,23 +1415,56 @@ premium_tiles+"Column(Modifier.fillMaxSize().background(Color(0xFF090F19)).paddi
 s=replace(s,'                    T("RaSaSeR",14,accent,true)',
 '''                    Text("RaSaSeR",color=accent,fontSize=14.sp,modifier=Modifier.clickable { setTileHome(true) }.padding(5.dp))''',"return to tile dashboard")
 s=replace(s,'        if(proMenu) ProSettingsDialog(',
-'''        if(projectionInfo in listOf("Apple CarPlay","Android Auto") && !motionActive) {
-            val title=projectionInfo
-            ProjectionReceiverDialog(act,lang,title,if(title=="Apple CarPlay")carPlayPackage else androidAutoPackage,
-                { pkg -> saveProjection(title,pkg) },{projectionInfo=""})
-        } else if(projectionInfo in listOf("weather","radar")) {
-            val weatherDialog=projectionInfo=="weather"
-            val radarDialog=projectionInfo=="radar"
-            AlertDialog(onDismissRequest={projectionInfo=""},title={Text(if(weatherDialog) (when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"}) else if(radarDialog) t("radar") else projectionInfo)},
-                text={
-                    if(weatherDialog) ProWeatherPanel(proWeather,placeName,lang,Color(0xFFE5C158),Modifier.fillMaxWidth())
-                    else if(radarDialog) Column {
-                        RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,Color(0xFFE5C158),Modifier.fillMaxWidth().height(90.dp))
-                        Text(if(nearbyCamera!=null)t("radarDistance") else t("inactive"))
+'''        if(projectionInfo.isNotBlank()) {
+            val premiumGold=Color(0xFFE5C158)
+            androidx.compose.material3.MaterialTheme(colorScheme=androidx.compose.material3.darkColorScheme(
+                primary=premiumGold,surface=Color(0xFF17191C),onSurface=Color.White,surfaceVariant=Color(0xFF25282D),onSurfaceVariant=Color(0xFFCED0D3))) {
+                if(projectionInfo in listOf("Apple CarPlay","Android Auto") && !motionActive) {
+                    val title=projectionInfo
+                    ProjectionReceiverDialog(act,lang,title,if(title=="Apple CarPlay")carPlayPackage else androidAutoPackage,
+                        { pkg -> saveProjection(title,pkg) },{projectionInfo=""})
+                } else if(projectionInfo in listOf("weather","radar","limit","vehicle","connections")) {
+                    val title=when(projectionInfo) {
+                        "weather" -> when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"}
+                        "radar" -> t("radar")
+                        "limit" -> PremiumUiRules.label(lang,"limit")
+                        "vehicle" -> PremiumUiRules.label(lang,"vehicle")
+                        else -> PremiumUiRules.label(lang,"connections")
                     }
-                },
-                confirmButton={TextButton(onClick={projectionInfo=""}){Text(t("close"))}},
-                dismissButton={TextButton(onClick={projectionInfo=""}){Text(t("cancel"))}})
+                    AlertDialog(onDismissRequest={projectionInfo=""},containerColor=Color(0xFF17191C),
+                        title={Text(title,color=premiumGold)},
+                        text={
+                            Column(Modifier.fillMaxWidth().heightIn(max=260.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                                when(projectionInfo) {
+                                    "weather" -> ProWeatherPanel(proWeather,placeName,lang,premiumGold,Modifier.fillMaxWidth())
+                                    "radar" -> {
+                                        Text(radarSummary,color=Color.White)
+                                        Text(PremiumUiRules.label(lang,"radarNote"),color=Color(0xFFB7B9BE),fontSize=12.sp)
+                                        Text((if(gpsReady)"● GPS" else "○ GPS")+"  •  "+(if(internetAvailable)"● NET" else "○ NET"),color=premiumGold)
+                                    }
+                                    "limit" -> {
+                                        Text(roadLimit?.let{(if(it.estimated)"~" else "")+it.kmh+" km/h"} ?: "—",color=premiumGold,fontSize=32.sp)
+                                        Text(roadLimit?.let{roadLimitMessage(it,lang)} ?: when{!gpsReady->t("gpsMissing");!internetAvailable->mediaLabel(lang,"offline");else->mediaLabel(lang,"noLimit")},color=Color.White)
+                                    }
+                                    "vehicle" -> {
+                                        Text(t("gpsspeed")+" · "+(if(gpsReady && roadFix?.speed?.isFinite()==true)"$speed km/h" else "—"),color=Color.White,fontSize=20.sp)
+                                        Text(PremiumUiRules.label(lang,"limit")+" · "+(roadLimit?.let{(if(it.estimated)"~" else "")+it.kmh+" km/h"} ?: "—"),color=Color.White)
+                                        Text((if(gpsReady)"● GPS" else "○ GPS")+"  •  "+(if(internetAvailable)"● NET" else "○ NET"),color=premiumGold)
+                                        Text(PremiumUiRules.label(lang,"obd"),color=Color(0xFFB7B9BE))
+                                        TextButton(onClick={projectionInfo="";gpsDetails=true}){Text("GPS")}
+                                    }
+                                    "connections" -> {
+                                        Text(PremiumUiRules.label(lang,"standalone"),color=Color.White)
+                                        TextButton(onClick={projectionInfo="";if(!motionActive)phoneLink.open=true else act.toast(ProjectionReceivers.text(lang,"park"))}){Text(PremiumUiRules.label(lang,"phoneLocation"))}
+                                        TextButton(onClick={projectionInfo="";if(!motionActive)mirrorOpen=true else act.toast(ProjectionReceivers.text(lang,"park"))}){Text(PremiumUiRules.label(lang,"shareScreen"))}
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        },
+                        confirmButton={TextButton(onClick={projectionInfo=""}){Text(t("close"),color=premiumGold)}})
+                }
+            }
         }
         if(proMenu) ProSettingsDialog(''',"projection and live weather dialogs")
 s=replace(s,'                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },',
@@ -1468,15 +1489,29 @@ s=replace(s,"                    t(\"home\") to { requestHomeRoleIfNeeded() },",
 s=replace(s,"                    (\"Apple CarPlay · \"+ProjectionReceivers.text(lang,\"choose\")) to { chooseProjection(\"Apple CarPlay\") },","                    StartupHealth.text(lang,\"diagnostics\") to { StartupHealth.report(act) },\n                    (StartupHealth.text(lang,\"radio\")+\" · \"+StartupHealth.text(lang,if(prefs.getBoolean(\"radio_auto_resume_v524\",!conservativeStartup))\"on\" else \"off\")) to {\n                        val current=prefs.getBoolean(\"radio_auto_resume_v524\",!conservativeStartup)\n                        prefs.edit().putBoolean(\"radio_auto_resume_v524\",!current).apply()\n                    },\n                    (\"Apple CarPlay · \"+ProjectionReceivers.text(lang,\"choose\")) to { chooseProjection(\"Apple CarPlay\") },","startup settings and explicit radio preference")
 s=replace(s,"                    Text((if(gpsReady) \"● GPS\" else \"○ GPS\")+\"  •  \"+(if(internetAvailable) \"● NET\" else \"○ NET\"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))","                    Text((if(gpsReady) \"● GPS\" else \"○ GPS\")+\"  •  \"+(if(internetAvailable) \"● NET\" else \"○ NET\"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))\n                    if(StartupHealth.recovery) Text(StartupHealth.text(lang,\"recovery\"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))","show real recovery state")
 
+# V5.26: premium-only layout; content engines retained from tested V524.
+s=replace(s,"    val proDashboard=remember { prefs.getBoolean(\"pro_dashboard_v47\",true) }","    val proDashboard=true\n    LaunchedEffect(Unit) { prefs.edit().putBoolean(\"pro_dashboard_v47\",true).putBoolean(\"premium_tiles_home\",true).putInt(\"pro_theme_v48\",1).apply() }","lock approved premium dashboard regardless of saved preference")
+s=replace(s,"                \"classic\" -> { prefs.edit().putBoolean(\"pro_dashboard_v47\",false).apply(); act.recreate() }","                \"classic\" -> { act.toast(PremiumUiRules.label(lang,\"premium\")) }","prevent voice command switching to old theme")
+s=replace(s,"                \"pro\" -> { prefs.edit().putBoolean(\"pro_dashboard_v47\",true).apply(); act.recreate() }","                \"pro\" -> { act.toast(PremiumUiRules.label(lang,\"premium\")) }","avoid premium recreation")
+s=replace(s,"    val proAccent=listOf(Color(0xFF48BDF8),Color(0xFFD4B996),Color(0xFF3DDC84),Color(0xFFC29BFF))[proTheme.coerceIn(0,3)]","    val proAccent=Color(0xFFE5C158)","lock gold accent for premium panels")
+s=replace(s,"    fun setProTheme(index:Int) { proTheme=index.coerceIn(0,3); prefs.edit().putInt(\"pro_theme_v48\",proTheme).apply() }","    fun setProTheme(index:Int) { act.toast(PremiumUiRules.label(lang,\"premium\")) }","prevent theme cycling via voice")
+s=replace(s,"                    t(\"themes\") to { setProTheme((proTheme+1)%4) },\n","","remove old theme switch from settings")
+s=replace(s,"                    (when(lang){\"tr\"->\"Premium kutucuklar\";\"de\"->\"Premium-Kacheln\";\"es\"->\"Mosaicos premium\";\"ar\"->\"مربعات مميزة\";\"ja\"->\"プレミアムタイル\";else->\"Premium tiles\"}) to { setTileHome(true) },\n","","remove redundant premium mode selection")
+s=replace(s,"                    (when(lang){\"tr\"->\"Sürüş ekranı\";\"de\"->\"Fahransicht\";\"es\"->\"Panel de conducción\";\"ar\"->\"لوحة القيادة\";\"ja\"->\"走行画面\";else->\"Driving dashboard\"}) to { setTileHome(false) },\n","","remove old driving view selection")
+s=replace(s,"                    switchLabel to { prefs.edit().putBoolean(\"pro_dashboard_v47\",false).apply(); act.recreate() },\n","","remove legacy dashboard menu entry")
+assert 'if(tileHome && !motionActive)' not in s
+assert 'setTileHome(false)' not in s
+assert 'putBoolean("pro_dashboard_v47",false)' not in s
+
 MAIN.write_text(s,encoding="utf-8")
 
-for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt", "ProjectionReceiverRules.kt", "ProjectionReceivers.kt", "StartupRules.kt"]:
+for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt", "ProjectionReceiverRules.kt", "ProjectionReceivers.kt", "StartupRules.kt", "PremiumUiRules.kt"]:
     shutil.copy2(HERE / kotlin, JAVA / kotlin)
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 48
-        versionName = "1.5.24-premium-test"''', "version")
+'''versionCode = 50
+        versionName = "1.5.26-premium-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
