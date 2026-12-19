@@ -10,6 +10,7 @@ object PremiumUiRules {
         return when(key) {
             "limit"->listOf("Hız sınırı","Speed limit","Tempolimit","Límite de velocidad","حد السرعة","速度制限")
             "radarMissing"->listOf("Kamera bilgisi mevcut değil","Camera data unavailable","Keine Kameradaten","Datos de cámaras no disponibles","بيانات الكاميرات غير متاحة","カメラ情報なし")
+            "radarNear"->listOf("Yakında haritada kamera kaydı var","Nearby mapped camera record","Kartierter Kameraeintrag in der Nähe","Registro de cámara cercano","سجل كاميرا قريب على الخريطة","近くに地図上のカメラ記録あり")
             "radarNearNone"->listOf("Yakın kamera kaydı bulunamadı","No nearby camera record found","Kein naher Kameraeintrag","No hay registros de cámaras cercanas","لا يوجد سجل لكاميرا قريبة","近くのカメラ記録なし")
             "radarNote"->listOf("Harita kayıtları canlı radar kontrolü değildir.","Map records are not live radar detection.","Karteneinträge sind keine Live-Radarerkennung.","Los registros del mapa no son detección en vivo.","سجلات الخرائط ليست رصدًا مباشرًا للرادار.","地図記録はリアルタイム検知ではありません。")
             "standalone"->listOf("Bağımsız Android","Standalone Android","Eigenständiges Android","Android independiente","أندرويد مستقل","独立 Android")
