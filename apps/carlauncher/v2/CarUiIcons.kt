@@ -106,6 +106,29 @@ fun CarUiIcon(kind:String,tint:Color,modifier:Modifier=Modifier) {
                     drawCircle(silver,31f,p(50f,50f));circle(50f,50f,15f,dark)
                     drawCircle(tint,12f,p(50f,50f),style=Stroke(3f))
                 }
+                "weather" -> {
+                    circle(70f,30f,15f,tint)
+                    for(i in 0..7) {
+                        val a=i*Math.PI/4
+                        val dx=kotlin.math.cos(a).toFloat()
+                        val dy=kotlin.math.sin(a).toFloat()
+                        line(70f+dx*20f,30f+dy*20f,70f+dx*26f,30f+dy*26f,tint,3f)
+                    }
+                    drawCircle(silver,19f,p(35f,56f))
+                    drawCircle(silver,25f,p(54f,53f))
+                    rr(12f,55f,76f,25f,12f,silver)
+                }
+                "radar" -> {
+                    for(r in listOf(13f,25f,39f)) drawCircle(tint,r,p(50f,50f),style=Stroke(3f))
+                    line(11f,50f,89f,50f,tint,2f);line(50f,11f,50f,89f,tint,2f)
+                    drawArc(glass,270f,55f,true,p(11f,11f),Size(78f,78f))
+                    line(50f,50f,81f,28f,tint,4f);circle(72f,34f,4f,light)
+                }
+                "home" -> {
+                    poly(9f to 44f,50f to 10f,91f to 44f,b=silver)
+                    rr(20f,40f,60f,47f,7f,glass)
+                    rr(41f,58f,18f,29f,4f,silver)
+                }
                 "search" -> { drawCircle(silver,25f,p(43f,43f),style=Stroke(9f));line(61f,62f,86f,86f,light,10f) }
                 "play","pause","next","previous" -> {
                     drawCircle(glass,42f,p(50f,50f));drawCircle(tint.copy(alpha=.65f),41f,p(50f,50f),style=Stroke(2f))
