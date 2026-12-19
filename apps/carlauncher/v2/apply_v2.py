@@ -1396,9 +1396,10 @@ premium_tiles=r'''
                             }
                         }
                     } else {
+                        val compactColumns=if(maxWidth<480.dp)2 else 3
                         Column(Modifier.fillMaxSize().verticalScroll(singleScroll),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                             PremiumStatusAndProjection(100.dp)
-                            PremiumMediaAndUtilities(if(maxWidth<480.dp)2 else 3,100.dp)
+                            PremiumMediaAndUtilities(compactColumns,100.dp)
                         }
                     }
                 }
