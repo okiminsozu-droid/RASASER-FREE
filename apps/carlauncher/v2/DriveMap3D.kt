@@ -16,14 +16,21 @@ import androidx.compose.ui.unit.sp
 import org.osmdroid.util.GeoPoint
 
 // Official Google Maps intents and URLs. No SDK, credentials, billing or embedded map.
-internal fun launchGoogleDirections(activity:ComponentActivity,target:String="",internet:Boolean=true):Boolean {
+internal fun launchGoogleDirections(activity:ComponentActivity,target:String="",internet:Boolean=true,phoneOrigin:RoadFix?=null):Boolean {
     val q=target.trim()
-    val uri=if(q.isEmpty())Uri.parse("geo:0,0") else Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d")
-    if(runCatching{activity.startActivity(Intent(Intent.ACTION_VIEW,uri).setPackage("com.google.android.apps.maps"))}.isSuccess)return true
+    val origin=phoneOrigin?.takeIf{android.os.SystemClock.elapsedRealtime()-it.at in 0L..12000L}?.let{"${it.lat},${it.lon}"}
+    val uri=if(q.isEmpty()) Uri.parse(origin?.let{"geo:$it?z=16"} ?: "geo:0,0") else Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d")
+    // A paired phone fix is a route starting point, not a mock location injected into Maps.
+    if(origin==null || q.isEmpty()) {
+        if(runCatching{activity.startActivity(Intent(Intent.ACTION_VIEW,uri).setPackage("com.google.android.apps.maps"))}.isSuccess)return true
+    }
     if(!internet)return false
-    val web=if(q.isEmpty())Uri.parse("https://www.google.com/maps") else Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+    val web=if(q.isEmpty()) {
+        if(origin==null)Uri.parse("https://www.google.com/maps") else Uri.parse("https://www.google.com/maps/@").buildUpon().appendQueryParameter("api","1").appendQueryParameter("map_action","map").appendQueryParameter("center",origin).appendQueryParameter("zoom","16").build()
+    } else Uri.parse("https://www.google.com/maps/dir/").buildUpon()
         .appendQueryParameter("api","1").appendQueryParameter("destination",q)
-        .appendQueryParameter("travelmode","driving").appendQueryParameter("dir_action","navigate").build()
+        .appendQueryParameter("travelmode","driving").apply {if(origin!=null)appendQueryParameter("origin",origin) else appendQueryParameter("dir_action","navigate")}.build()
+    if(runCatching{activity.startActivity(Intent(Intent.ACTION_VIEW,web).setPackage("com.google.android.apps.maps"))}.isSuccess)return true
     return runCatching{activity.startActivity(Intent(Intent.ACTION_VIEW,web))}.isSuccess
 }
 fun canStartDrive3D(activity:ComponentActivity)=false
