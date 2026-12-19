@@ -287,7 +287,7 @@ fun loadInternetTV(countryCode: String, context: Context? = null, cachedOnly: Bo
     val key = "tv_$country"
     // Use the channel directory's country and categories to enrich the playlist.
     val metadataKey="tv_channel_metadata"
-    val metadataRaw=if(country=="xx" && !cachedOnly) {
+    val metadataRaw=if(country=="xx" && !cachedOnly && (context==null || System.currentTimeMillis()-(context.filesDir.resolve("directory_$metadataKey.json").lastModified())>86400000L)) {
         runCatching { mediaGet("https://iptv-org.github.io/api/channels.json") }.getOrNull()?.let { raw ->
             if(runCatching { JSONArray(raw).length()>0 }.getOrDefault(false)) { writeDirectoryCache(context,metadataKey,raw); raw } else null
         } ?: readDirectoryCache(context,metadataKey).orEmpty()
@@ -455,7 +455,7 @@ fun TelevisionWindow(
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val player = remember(context) { newLivePlayer(context,true) }
+    val player = remember(context) { newLivePlayer(context,true,television=true) }
     SideEffect {
         val params=player.trackSelectionParameters
         val disableVideo=!allowVideo
@@ -486,7 +486,7 @@ fun TelevisionWindow(
         onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry,tvOnline) { if(tvOnline && autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(2500L * autoRetry); attempt++; retry++ } }
+    LaunchedEffect(autoRetry,tvOnline) { if(tvOnline && autoRetry in 1..4 && chosen != null) { kotlinx.coroutines.delay((900L*autoRetry).coerceAtMost(3600L)); attempt++; retry++ } }
     LaunchedEffect(networkEpoch,tvOnline) {
         if(!tvOnline) { runCatching { player.stop() }; buffering=false; if(chosen!=null) error="Offline" }
         else if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ }
@@ -510,11 +510,12 @@ fun TelevisionWindow(
         loading = false
     }
     var consumedVoice by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(voiceRevision, voiceQuery, channels, parkedVerified) {
+    LaunchedEffect(voiceRevision, voiceQuery, channels, parkedVerified,loading,tvOnline,selectedCountry) {
         if(voiceQuery.isNotBlank() && consumedVoice!=voiceRevision) {
             channelSearch=voiceQuery; onlyFavorites=false; onlyNew=false; tvGroup="Tümü"
-            val exact=channels.firstOrNull { CarVoiceCommands.norm(it.title)==CarVoiceCommands.norm(voiceQuery) }
-            if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; autoRetry=0; attempt=0; retry++ }
+            val exact=channels.getOrNull(CarVoiceCommands.mediaMatch(voiceQuery,channels.map{it.title}))
+            if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; hadPlayback=false; autoRetry=0; attempt=0; retry++ }
+            else if(!loading && tvOnline && selectedCountry!="XX"){selectedCountry="XX"}
         }
     }
     LaunchedEffect(allowVideo) {
@@ -534,7 +535,7 @@ fun TelevisionWindow(
         } else {
             try {
                 val ch = chosen!!
-                val variants=(listOf(ch)+channels.filter { ch.id.isNotBlank() && it.id==ch.id }).distinctBy { it.url }
+                val variants=(listOf(ch)+channels.filter { ch.id.isNotBlank() && it.id==ch.id }+favoriteChannels.filter{ch.id.isNotBlank() && it.id==ch.id}).distinctBy { it.url }
                 val candidate=variants[attempt % variants.size]
                 player.stop()
                 videoRendered=false;videoTrack=false
@@ -544,13 +545,16 @@ fun TelevisionWindow(
             catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
         }
     }
+    LaunchedEffect(actuallyPlaying,chosen) {
+        if(actuallyPlaying && chosen!=null){kotlinx.coroutines.delay(20000L);if(actuallyPlaying)autoRetry=0}
+    }
     LaunchedEffect(chosen,retry,buffering,tvOnline) {
         if(tvOnline && chosen!=null && buffering) {
-            kotlinx.coroutines.delay(if(hadPlayback) 30000L else 35000L)
+            kotlinx.coroutines.delay(if(hadPlayback) 18000L else 16000L)
             if(buffering) {
                 player.stop(); buffering=false
                 error="Yayın zaman aşımına uğradı · Tekrar dene"
-                if(autoRetry<3) autoRetry++
+                if(autoRetry<4) autoRetry++
             }
         }
     }
