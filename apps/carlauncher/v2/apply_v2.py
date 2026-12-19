@@ -1272,6 +1272,108 @@ s=s.replace('"Google Maps (RaSaSeR)"','"RaSaSeR"')
 s=s.replace('MapBtn("G") { openChosenMap(selectedMap) }','MapBtn("G") { openGoogleMaps() }')
 s=s.replace('Bu cihazda uyumlu 2D sürüş modu kullanılıyor','3D görünüm Google Maps uygulamasında')
 
+
+# V5.21: reference dashboard uses shared live state and original action callbacks.
+# Keep the entire former pro dashboard as a selectable driving view.
+premium_tiles=r'''
+        var tileHome by remember { mutableStateOf(prefs.getBoolean("premium_tiles_home",true)) }
+        var projectionInfo by remember { mutableStateOf("") }
+        fun setTileHome(value:Boolean) {
+            tileHome=value
+            prefs.edit().putBoolean("premium_tiles_home",value).apply()
+        }
+        if(tileHome && !motionActive) {
+            val gold=Color(0xFFE5C158)
+            val muted=Color(0xFFB7B9BE)
+            val tr=lang=="tr"
+            @Composable
+            fun PremiumTile(title:String,description:String,kind:String,modifier:Modifier,onTap:()->Unit) {
+                val shape=RoundedCornerShape(14.dp)
+                Column(modifier.clip(shape).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF292C30),Color(0xFF15171A))))
+                    .border(1.dp,Color(0xFF77736A),shape).clickable(onClick=onTap).padding(7.dp),
+                    verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally) {
+                    CarUiIcon(kind,gold,Modifier.size(30.dp))
+                    Spacer(Modifier.height(3.dp))
+                    Text(title,color=Color.White,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold,fontSize=13.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    if(description.isNotBlank()) Text(description,color=muted,fontSize=11.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            Column(Modifier.fillMaxSize().background(Color(0xFF0B0C0E)).padding(7.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    ProButton("☎",gold) { act.tryStart(Intent(Intent.ACTION_DIAL)) }
+                    Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                        T("RaSaSeR",23,gold,true)
+                        T("CAR LAUNCHER PREMIUM",10,gold,true)
+                    }
+                    ProButton("ᛒ",gold) { act.tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                    ProButton("⚙",gold) { proMenu=true }
+                }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).height(83.dp)) { gpsDetails=true }
+                        ProCard(Modifier.weight(1f).height(83.dp),gold) {
+                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { voiceHandler[0](if(tr) "radar" else "radar") })
+                        }
+                        PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).height(83.dp)) { openGoogleMaps() }
+                    }
+                    Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile("Apple CarPlay",if(tr) "Uyumlu alıcı gerekli" else "Compatible receiver required","phone",Modifier.weight(1f).height(94.dp)) { projectionInfo="Apple CarPlay" }
+                        PremiumTile("Android Auto",if(tr) "Uyumlu alıcı gerekli" else "Compatible receiver required","navigation",Modifier.weight(1f).height(94.dp)) { projectionInfo="Android Auto" }
+                        PremiumTile(if(tr) "Bağımsız Android" else "Standalone Android",if(tr) "Yerleşik sürüş ekranı" else "Built-in dashboard","apps",Modifier.weight(1f).height(94.dp)) { setTileHome(false) }
+                    }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile(t("navi"),"Google Maps","navigation",Modifier.weight(1f).height(81.dp)) { openGoogleMaps() }
+                        PremiumTile(t("music"),if(tr) "Yerel müzik" else "Local music","music",Modifier.weight(1f).height(81.dp)) { musicOpen=true }
+                        PremiumTile(t("radio"),stations.getOrNull(stationIndex)?.title ?: t("noStations"),"radio",Modifier.weight(1f).height(81.dp)) { openRadioDirectory() }
+                        PremiumTile(t("tv"),if(tr) "Canlı yayın" else "Live streams","tv",Modifier.weight(1f).height(81.dp)) { tvVoiceQuery=""; tvOpen=true }
+                    }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"locate",Modifier.weight(1f).height(81.dp)) { gpsDetails=true }
+                        PremiumTile("RaSaSeR AI",if(tr) "Sesli asistan" else "Voice assistant","mic",Modifier.weight(1f).height(81.dp)) { voiceMessage=""; voiceHelp=true; startProVoice() }
+                        PremiumTile(if(tr) "Hava Durumu" else "Weather",weatherVoiceSnapshot[0].ifBlank{t("loading")},"weather",Modifier.weight(1f).height(81.dp)) { projectionInfo="weather" }
+                        PremiumTile(t("settings"),t("themes")+" / "+t("widget"),"settings",Modifier.weight(1f).height(81.dp)) { proMenu=true }
+                    }
+                    ProCard(Modifier.fillMaxWidth(),gold) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            T(if(tr) "AKILLI SİSTEM ENTEGRASYONU" else "SMART INTEGRATION",12,gold,true)
+                            Text(if(tr) "Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır." else "Phone location and screen sharing are separate, consent-based connections.",color=muted,fontSize=11.sp)
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                PremiumTile(if(tr) "Telefon konumu" else "Phone location",if(tr) "Eşleştir" else "Pair","phone",Modifier.weight(1f).height(66.dp)) { phoneLink.open=true }
+                                PremiumTile(t("cast"),if(tr) "Ekran paylaşımı" else "Screen sharing","tv",Modifier.weight(1f).height(66.dp)) { mirrorOpen=true }
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().height(49.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    ProDockItem("▦",t("home"),gold,Modifier.weight(1f)) { setTileHome(true) }
+                    ProDockItem("🎙","RaSaSeR AI",gold,Modifier.weight(1f)) { voiceMessage=""; voiceHelp=true; startProVoice() }
+                    ProDockItem("▦",t("apps"),gold,Modifier.weight(1f)) { addingShortcut=false; showApps=true }
+                    ProDockItem("🚗",t("car"),gold,Modifier.weight(1f)) { setTileHome(false) }
+                }
+            }
+        } else '''
+s=replace(s,"        Column(Modifier.fillMaxSize().background(Color(0xFF090F19)).padding(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {",
+premium_tiles+"Column(Modifier.fillMaxSize().background(Color(0xFF090F19)).padding(5.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {","premium connected tiles")
+s=replace(s,'                    T("RaSaSeR",14,accent,true)',
+'''                    Text("RaSaSeR",color=accent,fontSize=14.sp,modifier=Modifier.clickable { setTileHome(true) }.padding(5.dp))''',"return to tile dashboard")
+s=replace(s,'        if(proMenu) ProSettingsDialog(',
+'''        if(projectionInfo.isNotBlank()) {
+            val weatherDialog=projectionInfo=="weather"
+            AlertDialog(onDismissRequest={projectionInfo=""},title={Text(if(weatherDialog) (if(lang=="tr") "Hava Durumu" else "Weather") else projectionInfo)},
+                text={
+                    if(weatherDialog) ProWeatherPanel(proWeather,placeName,lang,Color(0xFFE5C158),Modifier.fillMaxWidth())
+                    else Text(if(lang=="tr") "Bu launcher CarPlay veya Android Auto alıcısı değildir. Araç ünitenizde uyumlu alıcı uygulaması varsa uygulamalar listesinden açın. Ekran paylaşımı, CarPlay veya Android Auto yerine geçmez." else "This launcher is not a CarPlay or Android Auto receiver. Open your head unit's compatible receiver app from the app list, if installed. Screen sharing is not projection.")
+                },
+                confirmButton={TextButton(onClick={projectionInfo="";if(!weatherDialog){addingShortcut=false;showApps=true}}){Text(if(weatherDialog)t("close") else t("apps"))}},
+                dismissButton={TextButton(onClick={projectionInfo=""}){Text(t("cancel"))}})
+        }
+        if(proMenu) ProSettingsDialog(''',"projection and live weather dialogs")
+s=replace(s,'                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },',
+'''                    (if(lang=="tr") "Premium kutucuklar" else "Premium tiles") to { setTileHome(true) },
+                    (if(lang=="tr") "Sürüş ekranı" else "Driving dashboard") to { setTileHome(false) },
+                    switchLabel to { prefs.edit().putBoolean("pro_dashboard_v47",false).apply(); act.recreate() },''',"preserve both dashboard layouts")
+
 MAIN.write_text(s,encoding="utf-8")
 
 for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "CameraAlerts.kt", "CarUiIcons.kt", "LocalMusic.kt", "DriveMap3D.kt", "StreamPlayback.kt", "StartupHealth.kt", "DashboardDepth.kt", "WeatherCache.kt", "ProDashboard.kt", "CarVoiceCommands.kt", "ProPanels.kt", "RoadSpeed.kt", "MediaArtwork.kt", "RoadSpeedRules.kt", "GpsRecovery.kt", "GpsRules.kt", "PhoneLocationLink.kt", "ScreenMirror.kt", "DrivingZoom.kt"]:
@@ -1279,8 +1381,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 44
-        versionName = "1.5.20-free-test"''', "version")
+'''versionCode = 45
+        versionName = "1.5.21-premium-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
