@@ -67,24 +67,34 @@ private fun receiveFix(host:String,key:ByteArray):RoadFix? {
         decodeFix(crypt(Cipher.DECRYPT_MODE,key,iv,challenge,encrypted),SystemClock.elapsedRealtime()-start)
     }
 }
-class PhoneLocationLink(context:Context){
+class PhoneLocationLink(private val context:Context){
     private val prefs=context.getSharedPreferences("phone_link_v513",Context.MODE_PRIVATE)
-    var mode by mutableStateOf(if(prefs.getBoolean("receive",false)) "receive" else "off")
+    var mode by mutableStateOf(if(PhoneGpsShareService.activeKey.isNotBlank()) "share" else if(prefs.getBoolean("receive",false)) "receive" else "off")
     var host by mutableStateOf(prefs.getString("host","").orEmpty())
     var key by mutableStateOf(prefs.getString("key","").orEmpty())
-    var shareKey by mutableStateOf("")
+    var shareKey by mutableStateOf(PhoneGpsShareService.activeKey)
     var status by mutableStateOf("")
     var received by mutableStateOf<RoadFix?>(null)
     var open by mutableStateOf(false)
-    fun receive(){if(decodeKey(key)==null || host.isNotBlank() && !privateIp(host.trim())){status="Invalid local IP / key";return};host=host.trim();key=key.trim();prefs.edit().putBoolean("receive",true).putString("host",host).putString("key",key).apply();mode="receive"}
-    fun share(){prefs.edit().putBoolean("receive",false).apply();shareKey=newKey();received=null;mode="share"}
-    fun stop(){prefs.edit().putBoolean("receive",false).apply();mode="off";shareKey="";received=null;status=""}
+    fun receive(){if(decodeKey(key)==null || host.isNotBlank() && !privateIp(host.trim())){status="Invalid local IP / key";return};context.stopService(android.content.Intent(context,PhoneGpsShareService::class.java));host=host.trim();key=key.trim();prefs.edit().putBoolean("receive",true).putString("host",host).putString("key",key).apply();mode="receive"}
+    fun share(){
+        if(androidx.core.content.ContextCompat.checkSelfPermission(context,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            status="Precise GPS permission required";return
+        }
+        if(PhoneGpsShareService.activeKey.isNotBlank()){shareKey=PhoneGpsShareService.activeKey;mode="share";return}
+        val nextKey=newKey()
+        val intent=android.content.Intent(context,PhoneGpsShareService::class.java).putExtra("key",nextKey)
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(context,intent)
+            prefs.edit().putBoolean("receive",false).apply();shareKey=nextKey;received=null;mode="share";status="Starting GPS share…"
+        }catch(e:Exception){status="GPS sharing unavailable"}
+    }
+    fun stop(){context.stopService(android.content.Intent(context,PhoneGpsShareService::class.java));prefs.edit().putBoolean("receive",false).apply();mode="off";shareKey="";received=null;status=""}
 }
 @Composable
 fun rememberPhoneLocationLink(context:Context,foreground:Boolean,localFix:RoadFix?):PhoneLocationLink {
     val app=context.applicationContext
     val link=remember(app){PhoneLocationLink(app)}
-    val latest=rememberUpdatedState(localFix)
     LaunchedEffect(link.mode,link.host,link.key,link.shareKey,foreground){
         if(!foreground){link.received=null;return@LaunchedEffect}
         if(link.mode=="receive"){
@@ -95,29 +105,15 @@ fun rememberPhoneLocationLink(context:Context,foreground:Boolean,localFix:RoadFi
                 val result=withContext(Dispatchers.IO){runCatching{receiveFix(ip,key)}}
                 link.received=result.getOrNull()
                 link.status=if(result.isFailure)"Phone link unavailable" else if(link.received==null)"Phone location pending" else "Phone location OK"
-                delay(if(result.isFailure)3000 else 1500)
+                delay(if(result.isFailure)3000 else 1000)
             }
         }else if(link.mode=="share"){
-            val key=decodeKey(link.shareKey)?:return@LaunchedEffect
-            link.status="Sharing on local Wi-Fi"
-            try {
-                withContext(Dispatchers.IO){
-                    ServerSocket().use{server->
-                        server.reuseAddress=true;server.bind(InetSocketAddress(PORT));server.soTimeout=1000
-                        while(isActive){
-                            val peer=try{server.accept()}catch(_:SocketTimeoutException){continue}
-                            peer.use{s->runCatching{
-                                if(!privateIp(s.inetAddress.hostAddress.orEmpty()))return@runCatching
-                                s.soTimeout=1200
-                                val challenge=ByteArray(16);DataInputStream(s.getInputStream()).readFully(challenge)
-                                val iv=randomBytes(12)
-                                val body=crypt(Cipher.ENCRYPT_MODE,key,iv,challenge,encodeFix(latest.value))
-                                DataOutputStream(s.getOutputStream()).apply{write(iv);writeInt(body.size);write(body);flush()}
-                            }}
-                        }
-                    }
-                }
-            }catch(e:CancellationException){throw e}catch(_:Exception){link.status="Local share unavailable"}
+            delay(2000)
+            while(isActive && link.mode=="share"){
+                link.status=PhoneGpsShareService.state
+                if(PhoneGpsShareService.activeKey.isBlank()){link.mode="off";link.shareKey="";break}
+                delay(1000)
+            }
         }
     }
     return link
@@ -127,7 +123,7 @@ fun PhoneLocationDialog(link:PhoneLocationLink,context:Context,lang:String,accen
     val tr=lang=="tr"
     ProSettingsDialog({link.open=false},if(tr)"Telefon konumu" else "Phone location",accent,content={
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(if(tr)"İki cihazda da RaSaSeR açık olmalı. Telefonda konumu paylaş; araçta aynı Wi-Fi üzerinden anahtarı gir. Konum yerel ağda şifreli aktarılır." else "Open RaSaSeR on both devices. Share on the phone and enter its key on the car over the same Wi-Fi. Location is encrypted on the local network.",color=Color.White)
+            Text(if(tr)"Telefonda hassas GPS iznini ver ve konumu paylaş. Araçta aynı Wi-Fi veya telefon erişim noktası üzerinden anahtarı bir kez gir. Telefon ekranı kapalıyken de bildirimle paylaşım sürer. İstediğinde durdurabilirsin." else "Grant precise GPS permission and share on the phone. Enter its key on the car over the same Wi-Fi or hotspot. The notification keeps sharing active with the screen off; stop anytime.",color=Color.White)
             TextButton(onClick={link.share()}){Text(if(tr)"Bu telefonun konumunu paylaş" else "Share this phone location",color=accent)}
             if(link.mode=="share"){
                 Text(localIps().ifBlank{"Wi-Fi?"},color=Color.White)
@@ -143,4 +139,83 @@ fun PhoneLocationDialog(link:PhoneLocationLink,context:Context,lang:String,accen
             if(link.mode!="off")TextButton(onClick={link.stop()}){Text(if(tr)"Bağlantıyı kapat" else "Disconnect",color=accent)}
         }
     },closeLabel=uiText(lang,"close"))
+}
+
+/** Explicit user-started foreground GPS share. Local AES-GCM only. */
+class PhoneGpsShareService: android.app.Service() {
+    companion object {
+        @Volatile var activeKey=""
+            private set
+        @Volatile var state=""
+            private set
+    }
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
+    @Volatile private var fix:RoadFix?=null
+    @Volatile private var server:ServerSocket?=null
+    private var worker:Job?=null
+    private var lm:android.location.LocationManager?=null
+    private val listener=object:android.location.LocationListener {
+        override fun onLocationChanged(location:android.location.Location){
+            val at=location.elapsedRealtimeNanos/1000000L
+            val age=SystemClock.elapsedRealtime()-at
+            if(age !in 0L..10000L || !location.hasAccuracy() || location.accuracy !in .1f..50f)return
+            val candidate=RoadFix(location.latitude,location.longitude,location.accuracy,
+                if(location.hasSpeed())location.speed*3.6f else Float.NaN,
+                if(location.hasBearing())location.bearing else null,at)
+            val previous=fix
+            if(previous!=null && previous.at>=candidate.at)return
+            if(location.provider==android.location.LocationManager.NETWORK_PROVIDER && previous!=null && at-previous.at<6000L && previous.accuracy<candidate.accuracy)return
+            fix=candidate;state="GPS share active · ±${location.accuracy.toInt()} m"
+        }
+        override fun onProviderEnabled(provider:String){}
+        override fun onProviderDisabled(provider:String){}
+        @Suppress("DEPRECATION") override fun onStatusChanged(provider:String?,status:Int,extras:android.os.Bundle?){}
+    }
+    override fun onBind(intent:android.content.Intent?) : android.os.IBinder? = null
+    override fun onStartCommand(intent:android.content.Intent?,flags:Int,startId:Int):Int {
+        if(intent?.action=="stop"){stopSelf();return START_NOT_STICKY}
+        val keyString=intent?.getStringExtra("key").orEmpty()
+        val secret=decodeKey(keyString)
+        if(secret==null){stopSelf();return START_NOT_STICKY}
+        if(androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){state="Precise GPS permission required";stopSelf();return START_NOT_STICKY}
+        try{
+            val manager=getSystemService(android.app.NotificationManager::class.java) ?: throw IllegalStateException("Notifications")
+            manager.createNotificationChannel(android.app.NotificationChannel("phone_gps_share","RaSaSeR GPS sharing",android.app.NotificationManager.IMPORTANCE_LOW))
+            val stop=android.app.PendingIntent.getService(this,1,android.content.Intent(this,PhoneGpsShareService::class.java).setAction("stop"),android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            val notification=android.app.Notification.Builder(this,"phone_gps_share").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setContentTitle("RaSaSeR · GPS").setContentText("Konum yerel ağda şifreli paylaşılıyor / Local GPS sharing")
+                .setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Durdur / Stop",stop).build()
+            if(android.os.Build.VERSION.SDK_INT>=29)startForeground(48765,notification,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(48765,notification)
+            activeKey=keyString;state="Waiting for phone GPS";fix=null
+            worker?.cancel();runCatching{server?.close()};lm?.removeUpdates(listener)
+            lm=getSystemService(android.location.LocationManager::class.java)
+            val managerLocation=lm ?: throw IllegalStateException("Location manager")
+            val providers=listOf(android.location.LocationManager.GPS_PROVIDER,android.location.LocationManager.NETWORK_PROVIDER).filter{it in managerLocation.allProviders}
+            for(provider in providers)runCatching{managerLocation.requestLocationUpdates(provider,1000L,0f,listener,android.os.Looper.getMainLooper())}
+            worker=scope.launch {
+                try {
+                    ServerSocket().use{socket->
+                        server=socket;socket.reuseAddress=true;socket.bind(InetSocketAddress(PORT));socket.soTimeout=1000
+                        while(isActive){
+                            val peer=try{socket.accept()}catch(_:SocketTimeoutException){continue}
+                            peer.use{s->runCatching{
+                                if(!privateIp(s.inetAddress.hostAddress.orEmpty()))return@runCatching
+                                s.soTimeout=1200
+                                val challenge=ByteArray(16);DataInputStream(s.getInputStream()).readFully(challenge)
+                                val iv=randomBytes(12)
+                                val body=crypt(Cipher.ENCRYPT_MODE,secret,iv,challenge,encodeFix(fix))
+                                DataOutputStream(s.getOutputStream()).apply{write(iv);writeInt(body.size);write(body);flush()}
+                            }}
+                        }
+                    }
+                }catch(e:CancellationException){throw e}catch(_:Exception){if(isActive){state="Local GPS sharing unavailable";stopSelf()}}
+            }
+        }catch(_:Exception){state="GPS sharing unavailable";stopSelf()}
+        return START_NOT_STICKY
+    }
+    override fun onDestroy(){
+        activeKey="";state="GPS sharing stopped";fix=null
+        worker?.cancel();scope.cancel();runCatching{server?.close()};runCatching{lm?.removeUpdates(listener)}
+        stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()
+    }
 }
