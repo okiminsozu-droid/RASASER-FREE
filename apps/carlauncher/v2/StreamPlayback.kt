@@ -94,7 +94,16 @@ class RadioStreamPlayer(context: Context) {
     private val appContext=context.applicationContext
     private var engine: ExoPlayer?=null
     private var legacy: android.media.MediaPlayer?=null
-    private fun modernPlayer(): ExoPlayer = engine ?: newLivePlayer(appContext,true).also { it.addListener(listener); engine=it }
+    private var generation=0L
+    private var engineListener:Player.Listener?=null
+    private fun modernPlayer(token:Long): ExoPlayer {
+        val current=engine ?: newLivePlayer(appContext,true).also { engine=it }
+        engineListener?.let { current.removeListener(it) }
+        val listener=listenerFor(token)
+        engineListener=listener
+        current.addListener(listener)
+        return current
+    }
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private var task: Job?=null
     private var source=""
@@ -108,17 +117,27 @@ class RadioStreamPlayer(context: Context) {
     private var stalled: ((Boolean)->Unit)?=null
     private var prepared: ((RadioStreamPlayer)->Unit)?=null
     private var error: ((RadioStreamPlayer,Int,Int)->Boolean)?=null
-    private val listener=object:Player.Listener {
+    private fun listenerFor(token:Long)=object:Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
-            stalled?.invoke(state==Player.STATE_BUFFERING)
-            if(state==Player.STATE_READY && !notified) {
-                notified=true
-                prepared?.invoke(this@RadioStreamPlayer)
-            } else if(state==Player.STATE_ENDED && notified) {
-                notified=false; lastErrorCode="STREAM_ENDED"; error?.invoke(this@RadioStreamPlayer,-2,0)
+            if(token!=generation) return
+            when(state) {
+                Player.STATE_BUFFERING -> stalled?.invoke(true)
+                Player.STATE_READY -> {
+                    if(!notified) { notified=true; prepared?.invoke(this@RadioStreamPlayer) }
+                    if(token==generation) stalled?.invoke(false)
+                }
+                Player.STATE_ENDED -> {
+                    notified=false
+                    lastErrorCode="STREAM_ENDED"
+                    error?.invoke(this@RadioStreamPlayer,-2,0)
+                }
             }
         }
-        override fun onPlayerError(e:PlaybackException) { lastErrorCode=e.errorCodeName; error?.invoke(this@RadioStreamPlayer,e.errorCode,0) }
+        override fun onPlayerError(e:PlaybackException) {
+            if(token!=generation) return
+            lastErrorCode=e.errorCodeName
+            error?.invoke(this@RadioStreamPlayer,e.errorCode,0)
+        }
     }
     fun setDataSource(url: String, tryHls: Boolean = false, attempt:Int=0) { source=url; forceHls=tryHls; useLegacy=StartupHealth.conservative(appContext) xor (attempt%2==1) }
     fun setOnBufferingListener(callback:(Boolean)->Unit) { stalled=callback }
@@ -126,33 +145,46 @@ class RadioStreamPlayer(context: Context) {
     fun setOnErrorListener(callback:(RadioStreamPlayer,Int,Int)->Boolean) { error=callback }
     fun prepareAsync() {
         task?.cancel()
+        val token=++generation
         notified=false
         val url=source
         lastErrorCode=""
         task=scope.launch {
             try {
                 val item=liveItem(url,forceHls=forceHls)
+                if(token!=generation) return@launch
                 if(useLegacy && !forceHls && !url.contains(".m3u8",true) && !url.contains(".mpd",true)) {
                     engineLabel="Android MediaPlayer"
                     val p=android.media.MediaPlayer()
                     legacy=p
                     p.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    p.setOnPreparedListener { if(legacy===p) { notified=true; prepared?.invoke(this@RadioStreamPlayer) } }
-                    p.setOnErrorListener { _,what,extra -> if(legacy===p) {lastErrorCode="MEDIA $what/$extra"; error?.invoke(this@RadioStreamPlayer,what,extra)}; true }
-                    p.setOnCompletionListener { if(legacy===p) {lastErrorCode="STREAM_ENDED"; error?.invoke(this@RadioStreamPlayer,-2,0)} }
-                    p.setOnInfoListener { _,what,_ -> if(legacy===p) { if(what==701) stalled?.invoke(true); if(what==702) stalled?.invoke(false) }; true }
+                    p.setOnPreparedListener { if(legacy===p && token==generation) { notified=true; prepared?.invoke(this@RadioStreamPlayer) } }
+                    p.setOnErrorListener { _,what,extra -> if(legacy===p && token==generation) {lastErrorCode="MEDIA $what/$extra"; error?.invoke(this@RadioStreamPlayer,what,extra)}; true }
+                    p.setOnCompletionListener { if(legacy===p && token==generation) {lastErrorCode="STREAM_ENDED"; error?.invoke(this@RadioStreamPlayer,-2,0)} }
+                    p.setOnInfoListener { _,what,_ -> if(legacy===p && token==generation) { if(what==701) stalled?.invoke(true); if(what==702) stalled?.invoke(false) }; true }
                     p.setDataSource(appContext,item.localConfiguration!!.uri,mapOf("User-Agent" to "RaSaSeR-Car/4.0"))
                     p.prepareAsync()
                 } else {
                     engineLabel="Media3"
-                    modernPlayer().apply { setMediaItem(item); prepare() }
+                    modernPlayer(token).apply { setMediaItem(item); prepare() }
                 }
             } catch(e:CancellationException) { throw e }
-            catch(e:Exception) { lastErrorCode=e.javaClass.simpleName; error?.invoke(this@RadioStreamPlayer,-1,0) }
+            catch(e:Exception) { if(token==generation) { lastErrorCode=e.javaClass.simpleName; error?.invoke(this@RadioStreamPlayer,-1,0) } }
         }
     }
     fun start() { legacy?.start() ?: engine?.play() }
     fun pause() { legacy?.pause() ?: engine?.pause() }
-    fun reset() { task?.cancel(); notified=false; val p=legacy; legacy=null; runCatching { p?.release() }; engine?.let { it.stop(); it.clearMediaItems() } }
-    fun release() { scope.cancel(); reset(); engine?.let { it.removeListener(listener); it.release() }; engine=null }
+    fun reset() {
+        generation++
+        task?.cancel(); task=null; notified=false
+        val p=legacy; legacy=null
+        runCatching { p?.release() }
+        val listener=engineListener
+        engineListener=null
+        engine?.let { current ->
+            if(listener!=null) runCatching { current.removeListener(listener) }
+            runCatching { current.stop(); current.clearMediaItems() }
+        }
+    }
+    fun release() { scope.cancel(); reset(); val current=engine;engine=null;runCatching { current?.release() } }
 }
