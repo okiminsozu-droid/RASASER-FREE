@@ -39,9 +39,9 @@ object ProjectionReceivers {
         return values[langIndex(lang)]
     }
     fun label(context:Context,packageName:String):String? = runCatching {
-        if(!ProjectionReceiverRules.eligible(packageName,context.packageName)) return null
+        if(!ProjectionReceiverRules.eligible(packageName,context.packageName)) return@runCatching null
         val pm=context.packageManager
-        if(pm.getLaunchIntentForPackage(packageName)==null) return null
+        if(pm.getLaunchIntentForPackage(packageName)==null) return@runCatching null
         pm.getApplicationLabel(pm.getApplicationInfo(packageName,0)).toString()
     }.getOrNull()
     fun apps(context:Context):List<ProjectionReceiverApp> = runCatching {
@@ -56,8 +56,8 @@ object ProjectionReceivers {
             .sortedWith(compareByDescending<ProjectionReceiverApp> { it.suggested }.thenBy { it.label.lowercase() })
     }.getOrDefault(emptyList())
     fun open(activity:Activity,packageName:String):Boolean = runCatching {
-        if(!ProjectionReceiverRules.eligible(packageName,activity.packageName)) return false
-        val launch=activity.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        if(!ProjectionReceiverRules.eligible(packageName,activity.packageName)) return@runCatching false
+        val launch=activity.packageManager.getLaunchIntentForPackage(packageName) ?: return@runCatching false
         activity.startActivity(launch)
         true
     }.getOrDefault(false)
