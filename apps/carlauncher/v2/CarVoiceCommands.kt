@@ -188,6 +188,7 @@ object CarVoiceCommands {
 "紫のテーマ" to CarCommand("theme","3")
     ).mapKeys { norm(it.key) }
     private val connected=mapOf(
+        "roadSafety" to listOf("yol güvenliği","akıllı yol güvenliği","yol uyarıları","ileride ne var","yol durumu","road safety","road warnings","verkehrssicherheit","straßenwarnungen","seguridad vial","avisos de carretera","سلامة الطريق","تحذيرات الطريق","道路安全","道路警告"),
         "limit" to listOf("hız sınırı","hız limiti","bu yolda hız sınırı kaç","hız sınırı kaç","speed limit","tempolimit","límite de velocidad","حد السرعة","制限速度"),
         "radar" to listOf("radar","radar bilgisi","radar var mı","speed cameras","radar status","blitzer","radares","كاميرات السرعة","速度カメラ"),
         "vehicle" to listOf("araç bilgisi","araç durumu","vehicle information","vehicle status","fahrzeuginformation","información del vehículo","معلومات السيارة","車両情報"),
@@ -281,12 +282,12 @@ object CarVoiceCommands {
         return CarCommand("unknown",q.removeSuffix(" ac").removePrefix("open ").trim())
     }
     fun help(lang:String):String=when(lang){
-        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Radar • Araç bilgisi • Telefon GPS • CarPlay • Android Auto • Sesi yükselt • Ayarlar"
-        "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Blitzer • Fahrzeuginformation • Telefonstandort • Einstellungen öffnen"
-        "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Radares • Información del vehículo • Ubicación del teléfono • Abrir ajustes"
-        "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • كاميرات السرعة • معلومات السيارة • موقع الهاتف • افتح الإعدادات"
-        "ja"->"ラジオを開いて • 次の局 • テレビを開いて • 目的地 東京 • 制限速度 • 天気 • 速度カメラ • 車両情報 • 電話の位置 • 設定を開いて"
-        else->"Open radio • Radio BBC • Next station • Open TV • Navigate to London • Speed limit • Weather • Speed cameras • Vehicle information • Phone GPS • CarPlay • Android Auto • Volume up • Settings"
+        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Yol güvenliği • Araç bilgisi • Telefon GPS • CarPlay • Android Auto • Sesi yükselt • Ayarlar"
+        "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Verkehrssicherheit • Fahrzeuginformation • Telefonstandort • Einstellungen öffnen"
+        "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Seguridad vial • Información del vehículo • Ubicación del teléfono • Abrir ajustes"
+        "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • سلامة الطريق • معلومات السيارة • موقع الهاتف • افتح الإعدادات"
+        "ja"->"ラジオを開いて • 次の局 • テレビを開いて • 目的地 東京 • 制限速度 • 天気 • 道路安全 • 車両情報 • 電話の位置 • 設定を開いて"
+        else->"Open radio • Radio BBC • Next station • Open TV • Navigate to London • Speed limit • Weather • Road safety • Vehicle information • Phone GPS • CarPlay • Android Auto • Volume up • Settings"
     }
 }
 
