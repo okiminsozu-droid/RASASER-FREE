@@ -1298,6 +1298,64 @@ premium_tiles=r'''
                     if(description.isNotBlank()) Text(description,color=muted,fontSize=11.sp,maxLines=2,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
+            @Composable
+            fun PremiumFourAcross(compact:Boolean, tiles:List<@Composable (Modifier)->Unit>) {
+                Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    tiles.chunked(if(compact) 2 else 4).forEach { group ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                            group.forEach { tile -> tile(Modifier.weight(1f).heightIn(min=104.dp)) }
+                        }
+                    }
+                }
+            }
+            @Composable
+            fun PremiumStatusAndProjection() {
+                Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).heightIn(min=100.dp)) { gpsDetails=true }
+                        ProCard(Modifier.weight(1f).heightIn(min=100.dp),gold) {
+                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { projectionInfo="radar" })
+                        }
+                        PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).heightIn(min=100.dp)) { openGoogleMaps() }
+                    }
+                    Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        PremiumTile("Apple CarPlay",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"phone",Modifier.weight(1f).heightIn(min=104.dp)) { projectionInfo="Apple CarPlay" }
+                        PremiumTile("Android Auto",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"navigation",Modifier.weight(1f).heightIn(min=104.dp)) { projectionInfo="Android Auto" }
+                        PremiumTile(when(lang){"tr"->"Bağımsız Android";"de"->"Eigenständiges Android";"es"->"Android independiente";"ar"->"أندرويد مستقل";"ja"->"独立 Android";else->"Standalone Android"},when(lang){"tr"->"Yerleşik sürüş ekranı";"de"->"Integriertes Cockpit";"es"->"Panel integrado";"ar"->"لوحة قيادة مدمجة";"ja"->"内蔵ダッシュボード";else->"Built-in dashboard"},"apps",Modifier.weight(1f).heightIn(min=104.dp)) { setTileHome(false) }
+                    }
+                }
+            }
+            @Composable
+            fun PremiumMediaAndUtilities(compact:Boolean) {
+                Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    PremiumFourAcross(compact,listOf(
+                    { tileModifier -> PremiumTile(t("navi"),"Google Maps","navigation",tileModifier) { openGoogleMaps() } },
+                    { tileModifier -> PremiumTile(t("music"),when(lang){"tr"->"Yerel müzik";"de"->"Lokale Musik";"es"->"Música local";"ar"->"موسيقى محلية";"ja"->"ローカル音楽";else->"Local music"},"music",tileModifier) { musicOpen=true } },
+                    { tileModifier -> PremiumTile(t("radio"),stations.getOrNull(stationIndex)?.title ?: t("noStations"),"radio",tileModifier) { openRadioDirectory() } },
+                    { tileModifier -> PremiumTile(t("tv"),when(lang){"tr"->"Canlı yayın";"de"->"Live-Sender";"es"->"Emisiones en directo";"ar"->"بث مباشر";"ja"->"ライブ配信";else->"Live streams"},"tv",tileModifier) { tvVoiceQuery=""; tvOpen=true } }
+                    ))
+                    PremiumFourAcross(compact,listOf(
+                    { tileModifier -> PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"radar",tileModifier) { projectionInfo="radar" } },
+                    { tileModifier -> PremiumTile("RaSaSeR AI",when(lang){"tr"->"Sesli asistan";"de"->"Sprachassistent";"es"->"Asistente de voz";"ar"->"مساعد صوتي";"ja"->"音声アシスタント";else->"Voice assistant"},"mic",tileModifier) { voiceMessage=""; voiceHelp=true; startProVoice() } },
+                    { tileModifier -> PremiumTile(when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"},proWeather?.let { "${it.temperature.roundToInt()}°C · "+weatherText(it.code,lang) } ?: t("loading"),"weather",tileModifier) { projectionInfo="weather" } },
+                    { tileModifier -> PremiumTile(t("settings"),t("themes")+" / "+t("widget"),"settings",tileModifier) { proMenu=true } }
+                    ))
+                }
+            }
+            @Composable
+            fun PremiumConnections() {
+                    ProCard(Modifier.fillMaxWidth(),gold) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            T(when(lang){"tr"->"AKILLI SİSTEM ENTEGRASYONU";"de"->"SMART-INTEGRATION";"es"->"INTEGRACIÓN INTELIGENTE";"ar"->"التكامل الذكي";"ja"->"スマート連携";else->"SMART INTEGRATION"},12,gold,true)
+                            Text(when(lang){"tr"->"Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır.";"de"->"Telefonstandort und Bildschirmfreigabe erfordern separate Zustimmung.";"es"->"La ubicación y la pantalla requieren permisos independientes.";"ar"->"مشاركة الموقع والشاشة تتطلب موافقة منفصلة.";"ja"->"位置情報と画面共有には個別の同意が必要です。";else->"Phone location and screen sharing are separate, consent-based connections."},color=muted,fontSize=11.sp)
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                PremiumTile(when(lang){"tr"->"Telefon konumu";"de"->"Telefonstandort";"es"->"Ubicación del teléfono";"ar"->"موقع الهاتف";"ja"->"スマートフォンの位置情報";else->"Phone location"},when(lang){"tr"->"Eşleştir";"de"->"Koppeln";"es"->"Vincular";"ar"->"إقران";"ja"->"ペアリング";else->"Pair"},"phone",Modifier.weight(1f).heightIn(min=92.dp)) { phoneLink.open=true }
+                                PremiumTile(t("cast"),when(lang){"tr"->"Ekran paylaşımı";"de"->"Bildschirmfreigabe";"es"->"Compartir pantalla";"ar"->"مشاركة الشاشة";"ja"->"画面共有";else->"Screen sharing"},"tv",Modifier.weight(1f).heightIn(min=92.dp)) { mirrorOpen=true }
+                            }
+                        }
+                    }
+            }
             Column(Modifier.fillMaxSize().background(Color(0xFF0B0C0E)).padding(7.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     ProButton("☎",gold) { act.tryStart(Intent(Intent.ACTION_DIAL)) }
@@ -1308,40 +1366,23 @@ premium_tiles=r'''
                     ProButton("ᛒ",gold) { act.tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
                     ProButton("⚙",gold) { proMenu=true }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile(t("gpsspeed"),if(gpsReady && roadFix?.speed?.isFinite()==true) (if(gpsDirectSpeed) "" else "~")+speed+" km/h" else t("gpsMissing"),"locate",Modifier.weight(1f).height(83.dp)) { gpsDetails=true }
-                        ProCard(Modifier.weight(1f).height(83.dp),gold) {
-                            RoadLimitPanel(roadLimit,roadFix,gpsReady,internetAvailable,nearbyCamera!=null,lang,gold,Modifier.fillMaxSize().clickable { projectionInfo="radar" })
-                        }
-                        PremiumTile(t("route"),destinationLabel.ifBlank { routeInfo.ifBlank { "Google Maps" } },"navigation",Modifier.weight(1f).height(83.dp)) { openGoogleMaps() }
-                    }
-                    Text((if(gpsReady) "● GPS" else "○ GPS")+"  •  "+(if(internetAvailable) "● NET" else "○ NET"),color=gold,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterHorizontally))
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile("Apple CarPlay",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"phone",Modifier.weight(1f).height(94.dp)) { projectionInfo="Apple CarPlay" }
-                        PremiumTile("Android Auto",when(lang){"tr"->"Uyumlu alıcı gerekli";"de"->"Kompatibler Empfänger nötig";"es"->"Receptor compatible necesario";"ar"->"يلزم مستقبل متوافق";"ja"->"対応受信機が必要";else->"Compatible receiver required"},"navigation",Modifier.weight(1f).height(94.dp)) { projectionInfo="Android Auto" }
-                        PremiumTile(when(lang){"tr"->"Bağımsız Android";"de"->"Eigenständiges Android";"es"->"Android independiente";"ar"->"أندرويد مستقل";"ja"->"独立 Android";else->"Standalone Android"},when(lang){"tr"->"Yerleşik sürüş ekranı";"de"->"Integriertes Cockpit";"es"->"Panel integrado";"ar"->"لوحة قيادة مدمجة";"ja"->"内蔵ダッシュボード";else->"Built-in dashboard"},"apps",Modifier.weight(1f).height(94.dp)) { setTileHome(false) }
-                    }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile(t("navi"),"Google Maps","navigation",Modifier.weight(1f).height(81.dp)) { openGoogleMaps() }
-                        PremiumTile(t("music"),when(lang){"tr"->"Yerel müzik";"de"->"Lokale Musik";"es"->"Música local";"ar"->"موسيقى محلية";"ja"->"ローカル音楽";else->"Local music"},"music",Modifier.weight(1f).height(81.dp)) { musicOpen=true }
-                        PremiumTile(t("radio"),stations.getOrNull(stationIndex)?.title ?: t("noStations"),"radio",Modifier.weight(1f).height(81.dp)) { openRadioDirectory() }
-                        PremiumTile(t("tv"),when(lang){"tr"->"Canlı yayın";"de"->"Live-Sender";"es"->"Emisiones en directo";"ar"->"بث مباشر";"ja"->"ライブ配信";else->"Live streams"},"tv",Modifier.weight(1f).height(81.dp)) { tvVoiceQuery=""; tvOpen=true }
-                    }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        PremiumTile(t("radar"),roadLimit?.let{(if(it.estimated) "~" else "")+it.kmh+" km/h · OSM"} ?: t("inactive"),"radar",Modifier.weight(1f).height(81.dp)) { projectionInfo="radar" }
-                        PremiumTile("RaSaSeR AI",when(lang){"tr"->"Sesli asistan";"de"->"Sprachassistent";"es"->"Asistente de voz";"ar"->"مساعد صوتي";"ja"->"音声アシスタント";else->"Voice assistant"},"mic",Modifier.weight(1f).height(81.dp)) { voiceMessage=""; voiceHelp=true; startProVoice() }
-                        PremiumTile(when(lang){"tr"->"Hava Durumu";"de"->"Wetter";"es"->"Tiempo";"ar"->"الطقس";"ja"->"天気";else->"Weather"},proWeather?.let { "${it.temperature.roundToInt()}°C · "+weatherText(it.code,lang) } ?: t("loading"),"weather",Modifier.weight(1f).height(81.dp)) { projectionInfo="weather" }
-                        PremiumTile(t("settings"),t("themes")+" / "+t("widget"),"settings",Modifier.weight(1f).height(81.dp)) { proMenu=true }
-                    }
-                    ProCard(Modifier.fillMaxWidth(),gold) {
-                        Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            T(when(lang){"tr"->"AKILLI SİSTEM ENTEGRASYONU";"de"->"SMART-INTEGRATION";"es"->"INTEGRACIÓN INTELIGENTE";"ar"->"التكامل الذكي";"ja"->"スマート連携";else->"SMART INTEGRATION"},12,gold,true)
-                            Text(when(lang){"tr"->"Telefon konumu ve ekran paylaşımı, ayrı ve onaylı bağlantılardır.";"de"->"Telefonstandort und Bildschirmfreigabe erfordern separate Zustimmung.";"es"->"La ubicación y la pantalla requieren permisos independientes.";"ar"->"مشاركة الموقع والشاشة تتطلب موافقة منفصلة.";"ja"->"位置情報と画面共有には個別の同意が必要です。";else->"Phone location and screen sharing are separate, consent-based connections."},color=muted,fontSize=11.sp)
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                PremiumTile(when(lang){"tr"->"Telefon konumu";"de"->"Telefonstandort";"es"->"Ubicación del teléfono";"ar"->"موقع الهاتف";"ja"->"スマートフォンの位置情報";else->"Phone location"},when(lang){"tr"->"Eşleştir";"de"->"Koppeln";"es"->"Vincular";"ar"->"إقران";"ja"->"ペアリング";else->"Pair"},"phone",Modifier.weight(1f).height(66.dp)) { phoneLink.open=true }
-                                PremiumTile(t("cast"),when(lang){"tr"->"Ekran paylaşımı";"de"->"Bildschirmfreigabe";"es"->"Compartir pantalla";"ar"->"مشاركة الشاشة";"ja"->"画面共有";else->"Screen sharing"},"tv",Modifier.weight(1f).height(66.dp)) { mirrorOpen=true }
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    if(maxWidth>=760.dp) {
+                        Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                PremiumStatusAndProjection()
+                                PremiumConnections()
                             }
+                            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                PremiumMediaAndUtilities(true)
+                            }
+                        }
+                    } else {
+                        val compact=maxWidth<480.dp
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            PremiumStatusAndProjection()
+                            PremiumMediaAndUtilities(compact)
+                            PremiumConnections()
                         }
                     }
                 }
@@ -1386,8 +1427,8 @@ for kotlin in ["Translations.kt", "WorldMedia.kt", "DashboardWidgets.kt", "Camer
 
 g=GRADLE.read_text(encoding="utf-8")
 g=replace(g, 'versionCode = 1\n        versionName = "1.0"',
-'''versionCode = 45
-        versionName = "1.5.21-premium-test"''', "version")
+'''versionCode = 46
+        versionName = "1.5.22-premium-test"''', "version")
 g=replace(g, '    implementation("org.osmdroid:osmdroid-android:6.1.18")',
 '''    implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
