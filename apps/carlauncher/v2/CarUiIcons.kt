@@ -118,6 +118,12 @@ fun CarUiIcon(kind:String,tint:Color,modifier:Modifier=Modifier) {
                     drawCircle(silver,25f,p(54f,53f))
                     rr(12f,55f,76f,25f,12f,silver)
                 }
+                "safety" -> {
+                    poly(50f to 8f,94f to 86f,6f to 86f,b=Brush.verticalGradient(listOf(Color(0xFFFFE4A0),tint,Color(0xFF9A702B)),o.y+10,o.y+90))
+                    poly(50f to 20f,82f to 78f,18f to 78f,b=Brush.verticalGradient(listOf(Color(0xFF1C2732),dark),o.y+20,o.y+80))
+                    line(50f,39f,50f,57f,Color(0xFFFFD77A),7f)
+                    circle(50f,68f,4.2f,Color(0xFFFFD77A))
+                }
                 "radar" -> {
                     for(r in listOf(13f,25f,39f)) drawCircle(tint,r,p(50f,50f),style=Stroke(3f))
                     line(11f,50f,89f,50f,tint,2f);line(50f,11f,50f,89f,tint,2f)
