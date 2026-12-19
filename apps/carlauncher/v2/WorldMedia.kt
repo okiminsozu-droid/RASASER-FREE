@@ -169,22 +169,23 @@ private fun networkSnapshot(context: Context): Pair<android.net.Network?, Boolea
 @Composable
 fun rememberCarNetwork(): CarNetwork {
     val context=LocalContext.current.applicationContext
-    var status by remember(context) { mutableStateOf(CarNetwork(networkSnapshot(context).second,0)) }
+    var previous by remember(context){mutableStateOf(networkSnapshot(context))}
+    var status by remember(context) { mutableStateOf(CarNetwork(previous.second,0)) }
     var revision by remember(context) { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val cm=runCatching { context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager }.getOrNull()
         val handler=android.os.Handler(android.os.Looper.getMainLooper())
-        val signal=Runnable { revision++ }
+        val active=java.util.concurrent.atomic.AtomicBoolean(true)
+        val signal=Runnable { if(active.get()) revision++ }
         val cb=object:android.net.ConnectivityManager.NetworkCallback() {
-            private fun update(){handler.removeCallbacks(signal);handler.postDelayed(signal,200L)}
+            private fun update(){if(active.get()){handler.removeCallbacks(signal);handler.postDelayed(signal,200L)}}
             override fun onAvailable(network:android.net.Network){update()}
             override fun onLost(network:android.net.Network){update()}
             override fun onCapabilitiesChanged(network:android.net.Network,caps:android.net.NetworkCapabilities){update()}
         }
-        val registered=runCatching {cm.registerDefaultNetworkCallback(cb);true}.getOrDefault(false)
-        onDispose {if(registered)runCatching{cm.unregisterNetworkCallback(cb)};handler.removeCallbacks(signal)}
+        val registered=runCatching { if(cm!=null){cm.registerDefaultNetworkCallback(cb);true}else false }.getOrDefault(false)
+        onDispose {active.set(false);if(registered)runCatching{cm?.unregisterNetworkCallback(cb)};handler.removeCallbacks(signal)}
     }
-    var previous by remember(context){mutableStateOf(networkSnapshot(context))}
     LaunchedEffect(context,revision) {
         while(true) {
             val next=networkSnapshot(context)
@@ -453,6 +454,9 @@ fun TelevisionWindow(
     var hadPlayback by remember { mutableStateOf(false) }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var chosen by remember { mutableStateOf<TvChannel?>(null) }
+    var tvWanted by remember { mutableStateOf(false) }
+    var previousTvOnline by remember { mutableStateOf(tvOnline) }
+    var previousTvEpoch by remember { mutableIntStateOf(networkEpoch) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val player = remember(context) { newLivePlayer(context,true) }
@@ -473,23 +477,47 @@ fun TelevisionWindow(
             override fun onPlaybackStateChanged(state: Int) {
                 buffering=state==androidx.media3.common.Player.STATE_BUFFERING
                 if(state==androidx.media3.common.Player.STATE_READY) { error=""; hadPlayback=true }
-                if(state==androidx.media3.common.Player.STATE_ENDED) {error="STREAM_ENDED";autoRetry++}
+                if(state==androidx.media3.common.Player.STATE_ENDED && tvWanted) {error="STREAM_ENDED";autoRetry=MediaRecoveryRules.nextFailure(autoRetry)}
             }
             override fun onIsPlayingChanged(value:Boolean) { actuallyPlaying=value }
+            override fun onPlayWhenReadyChanged(playWhenReady:Boolean,reason:Int) {
+                if(chosen!=null && reason==androidx.media3.common.Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) tvWanted=playWhenReady
+            }
             override fun onTracksChanged(tracks:androidx.media3.common.Tracks) {
                 videoTrack=tracks.groups.any{it.type==androidx.media3.common.C.TRACK_TYPE_VIDEO && it.isSupported}
             }
             override fun onRenderedFirstFrame(){videoRendered=true}
-            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
+            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; if(tvWanted){error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry=MediaRecoveryRules.nextFailure(autoRetry)} }
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry,tvOnline) { if(tvOnline && autoRetry in 1..3 && chosen != null) { kotlinx.coroutines.delay(2500L * autoRetry); attempt++; retry++ } }
+    LaunchedEffect(autoRetry,tvOnline,tvWanted) {
+        if(tvOnline && tvWanted && autoRetry in 1..MediaRecoveryRules.MAX_RETRIES && chosen!=null) {
+            kotlinx.coroutines.delay(MediaRecoveryRules.tvDelay(autoRetry))
+            if(tvWanted && tvOnline) { attempt++; retry++ }
+        }
+    }
+    LaunchedEffect(actuallyPlaying,tvWanted,chosen) {
+        if(actuallyPlaying && tvWanted) {
+            kotlinx.coroutines.delay(MediaRecoveryRules.STABLE_MILLIS)
+            if(actuallyPlaying && tvWanted) autoRetry=0
+        }
+    }
     LaunchedEffect(networkEpoch,tvOnline) {
-        if(!tvOnline) { runCatching { player.stop() }; buffering=false; if(chosen!=null) error="Offline" }
-        else if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ }
+        val wasOnline=previousTvOnline
+        val changed=networkEpoch!=previousTvEpoch
+        previousTvOnline=tvOnline
+        previousTvEpoch=networkEpoch
+        if(!tvOnline) {
+            runCatching { player.stop() };buffering=false
+            if(chosen!=null && tvWanted) error=MediaRecoveryRules.offlineLabel(lang)
+        } else if(MediaRecoveryRules.linkAction(tvWanted && chosen!=null,tvOnline,wasOnline,changed,player.isPlaying)==MediaRecoveryRules.LinkAction.RECONNECT) {
+            autoRetry=0;attempt=0
+            // Online restoration already rekeys playback; only a live handoff needs an extra retry.
+            if(wasOnline) retry++
+        }
     }
     LaunchedEffect(selectedCountry, reload, directoryRevision, tvOnline) {
         if(loadedCountry != selectedCountry) {
@@ -514,20 +542,21 @@ fun TelevisionWindow(
         if(voiceQuery.isNotBlank() && consumedVoice!=voiceRevision) {
             channelSearch=voiceQuery; onlyFavorites=false; onlyNew=false; tvGroup="Tümü"
             val exact=channels.firstOrNull { CarVoiceCommands.norm(it.title)==CarVoiceCommands.norm(voiceQuery) }
-            if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; autoRetry=0; attempt=0; retry++ }
+            if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; tvWanted=true; autoRetry=0; attempt=0; retry++ }
         }
     }
     LaunchedEffect(allowVideo) {
         videoRendered=false
         if(!allowVideo) {fullScreen=false; player.clearVideoSurface()}
-        else if(chosen!=null && tvOnline) {autoRetry=0;attempt=0;retry++}
+        else if(chosen!=null && tvOnline && tvWanted) {autoRetry=0;attempt=0;retry++}
     }
     LaunchedEffect(channels) {
         val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
         if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
     }
-    LaunchedEffect(chosen, retry, tvOnline) {
-        if(!tvOnline) { if(chosen!=null) error="Offline"; return@LaunchedEffect }
+    LaunchedEffect(chosen, retry, tvOnline,tvWanted) {
+        if(!tvWanted) { runCatching { player.pause() };buffering=false;return@LaunchedEffect }
+        if(!tvOnline) { if(chosen!=null) error=MediaRecoveryRules.offlineLabel(lang); return@LaunchedEffect }
         if (chosen != null) error = ""
         if (chosen == null) {
             player.pause()
@@ -541,16 +570,16 @@ fun TelevisionWindow(
                 buffering=true
                 prepareTvSource(player,candidate,attempt>=variants.size && !candidate.url.contains(".m3u8",true) && !candidate.url.contains(".mpd",true))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry++ }
+            catch (_: Exception) { buffering=false; error=uiText(lang,"streamError"); autoRetry=MediaRecoveryRules.nextFailure(autoRetry) }
         }
     }
-    LaunchedEffect(chosen,retry,buffering,tvOnline) {
-        if(tvOnline && chosen!=null && buffering) {
+    LaunchedEffect(chosen,retry,buffering,tvOnline,tvWanted) {
+        if(tvOnline && tvWanted && chosen!=null && buffering) {
             kotlinx.coroutines.delay(if(hadPlayback) 30000L else 35000L)
             if(buffering) {
                 player.stop(); buffering=false
                 error="Yayın zaman aşımına uğradı · Tekrar dene"
-                if(autoRetry<3) autoRetry++
+                if(MediaRecoveryRules.canRetry(autoRetry)) autoRetry++
             }
         }
     }
@@ -603,7 +632,7 @@ fun TelevisionWindow(
                                 CarUiIcon("music",accent,Modifier.size(48.dp))
                                 Text(chosen?.title.orEmpty(),color=Color.White,fontSize=14.sp)
                                 Text(if(lang=="tr") "Sürücü ekranı · Ses yayını" else "Driver display · Audio",color=accent,fontSize=12.sp)
-                                MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying) player.pause() else player.play() }
+                                MediaAction(if(tvWanted) "Ⅱ" else "▶",accent) { if(tvWanted){tvWanted=false;player.pause()}else{tvWanted=true;autoRetry=0;attempt=0;retry++} }
                             }
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {
@@ -614,7 +643,7 @@ fun TelevisionWindow(
                         if(chosen!=null && allowVideo && actuallyPlaying && !videoRendered && !buffering && error.isBlank()) {
                             Text(if(videoTrack) {if(lang=="tr") "Görüntü hazırlanıyor…" else "Preparing video…"} else {if(lang=="tr") "Bu yayında desteklenen görüntü izi bulunamadı" else "No supported video track"},color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha=.8f)).padding(5.dp))
                         }
-                        if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ "+mediaLabel(lang,"retry"),accent) { autoRetry=0; attempt=0; retry++ } }
+                        if(chosen!=null && error.isNotBlank() && !buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(error,color=Color.Yellow,fontSize=12.sp); MediaAction("⟳ "+mediaLabel(lang,"retry"),accent) { tvWanted=true;autoRetry=0; attempt=0; retry++ } }
                         if(buffering) Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color=accent)
                             Text(mediaLabel(lang,"connecting"),color=Color.White,fontSize=12.sp)
@@ -624,7 +653,7 @@ fun TelevisionWindow(
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (loading) CircularProgressIndicator(color = accent)
-                        if (error.isNotEmpty()) Text("$error · ⟳", color = Color.Yellow, fontSize = 12.sp, modifier=Modifier.clickable { if(chosen!=null) retry++ else reload++ })
+                        if (error.isNotEmpty()) Text("$error · ⟳", color = Color.Yellow, fontSize = 12.sp, modifier=Modifier.clickable { if(chosen!=null) {tvWanted=true;autoRetry=0;attempt=0;retry++} else reload++ })
                         Text("${if(onlyFavorites) favoriteChannels.size else channels.size} kanal · ${if(onlyFavorites) "★" else "☆"}",color=accent,modifier=Modifier.clickable { onlyFavorites=!onlyFavorites }.padding(4.dp))
                         MediaSearchField(channelSearch,{channelSearch=it},mediaLabel(lang,"channelSearch"),accent,Modifier.fillMaxWidth())
                         MediaGroupBar(tvGroup,accent,lang) { tvGroup=it }
@@ -636,7 +665,7 @@ fun TelevisionWindow(
                                 MediaArtwork(ch.logo,"tv",accent,tvOnline,Modifier.padding(start=6.dp).size(34.dp))
                                 Text((if(ch.mediaKey() in freshKeys) "✦ " else "")+ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; retry++ }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; tvWanted=true;retry++ }.padding(8.dp))
                                 Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
                                 }
                             }
