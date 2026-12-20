@@ -416,10 +416,14 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
     }
 }
 
+data class TvHomeState(val title:String="",val favorite:Boolean=false,val hasChannel:Boolean=false,val active:Boolean=false,val status:String="")
+data class TvHomeRequest(val revision:Int,val action:String)
+
 @Composable
 fun TelevisionWindow(
     country: String, lang: String, speedKmh: Int, parkedVerified: Boolean, accent: Color,
-    modifier: Modifier = Modifier, directoryRevision: Int = 0, voiceQuery: String = "", voiceRevision: Int = 0, voiceControl: Array<(String)->Boolean>, onClose: () -> Unit
+    modifier: Modifier = Modifier, directoryRevision: Int = 0, voiceQuery: String = "", voiceRevision: Int = 0, voiceControl: Array<(String)->Boolean>,
+    visible:Boolean=true,homeRequest:TvHomeRequest?=null,onHomeState:(TvHomeState)->Unit={},onMinimize:(()->Unit)?=null,onClose: () -> Unit
 ) {
     val context = LocalContext.current
     var selectedCountry by remember { mutableStateOf(country) }
@@ -433,7 +437,7 @@ fun TelevisionWindow(
     // Device-specific installation profile; never treat GPS failure as a parked vehicle.
     var rearPassengerDisplay by remember { mutableStateOf(tvPrefs.getBoolean("rear_passenger_display",false)) }
     var displayProfileOpen by remember { mutableStateOf(false) }
-    val allowVideo=tvVideoAllowed(rearPassengerDisplay,parkedVerified)
+    val allowVideo=visible && tvVideoAllowed(rearPassengerDisplay,parkedVerified)
     fun saveDisplayProfile(rear:Boolean) {
         rearPassengerDisplay=rear
         tvPrefs.edit().putBoolean("rear_passenger_display",rear).apply()
@@ -464,6 +468,45 @@ fun TelevisionWindow(
         }
     }
     var voicePaused by remember { mutableStateOf(false) }
+    fun chooseTv(ch:TvChannel) {
+        autoRetry=0; attempt=0; hadPlayback=false; voicePaused=false; chosen=ch; retry++
+    }
+    fun toggleTvFavorite(ch:TvChannel) {
+        favorites=if(ch.url in favorites)favorites-ch.url else favorites+ch.url
+        favoriteChannels=if(ch.url in favorites)(favoriteChannels+ch).distinctBy{it.url} else favoriteChannels.filterNot{it.url==ch.url}
+        saveTvFavorites(context,favoriteChannels)
+        tvPrefs.edit().putStringSet("favorites",favorites).apply()
+    }
+    var handledHome by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(homeRequest,channels,favoriteChannels,loading,loadedCountry) {
+        val request=homeRequest ?: return@LaunchedEffect
+        if(request.revision==handledHome)return@LaunchedEffect
+        val ch=chosen
+        // Favorite and pause affect the existing player; channel changes use the same directory.
+        if(request.action=="favorite" && ch!=null){
+            handledHome=request.revision;toggleTvFavorite(ch);return@LaunchedEffect
+        }
+        if(request.action=="toggle" && ch!=null){
+            handledHome=request.revision
+            if(player.playWhenReady && !voicePaused){voicePaused=true;player.pause()}
+            else {voicePaused=false;autoRetry=0;retry++}
+            return@LaunchedEffect
+        }
+        val list=(if(onlyFavorites)favoriteChannels else channels).distinctBy{it.url}
+        if(list.isEmpty()){
+            if(!loading && loadedCountry==selectedCountry)handledHome=request.revision
+            return@LaunchedEffect
+        }
+        val pos=list.indexOfFirst{it.url==ch?.url}
+        val target=when(request.action){
+            "previous"->if(pos<0)list.lastIndex else (pos-1+list.size)%list.size
+            "next"->if(pos<0)0 else (pos+1)%list.size
+            "toggle"->if(pos<0)0 else pos
+            else->-1
+        }
+        handledHome=request.revision
+        list.getOrNull(target)?.let{chooseTv(it)}
+    }
     SideEffect {
         voiceControl[0]={ action ->
             if(chosen==null)false else runCatching {
@@ -506,6 +549,7 @@ fun TelevisionWindow(
         else if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ }
     }
     LaunchedEffect(selectedCountry, reload, directoryRevision, tvOnline) {
+        loading = true
         if(loadedCountry != selectedCountry) {
             loadedCountry=selectedCountry
             // Keep the current playing channel while browsing another country.
@@ -574,6 +618,16 @@ fun TelevisionWindow(
         }
     }
 
+    SideEffect {
+        onHomeState(TvHomeState(
+            title=chosen?.title.orEmpty(),favorite=chosen?.url?.let{it in favorites}==true,hasChannel=chosen!=null,
+            active=chosen!=null && (actuallyPlaying || buffering || player.playWhenReady) && !voicePaused,
+            status=when{loading && chosen==null->uiText(lang,"loading");!tvOnline->mediaLabel(lang,"offline");buffering->mediaLabel(lang,"connecting");error.isNotBlank()->error;else->""}
+        ))
+    }
+    // Home-mode TV audio keeps the very same player and favorite directory.
+    // Never create/show a video surface while minimized.
+    if(!visible)return
     if(displayProfileOpen) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest={displayProfileOpen=false},
@@ -609,6 +663,7 @@ fun TelevisionWindow(
                     if(chosen!=null && allowVideo) MediaAction(if(fullScreen) "⤡" else "⛶",accent,fullScreen) { fullScreen=!fullScreen }
                     if(fullScreen) Spacer(Modifier.weight(1f))
                     MediaAction(if(rearPassengerDisplay) tvDisplayText(lang,"rear") else tvDisplayText(lang,"driver"),accent,rearPassengerDisplay) { displayProfileOpen=true }
+                    if(onMinimize!=null) MediaAction("−",accent) { onMinimize() }
                     Text("✕", color = Color.White, fontSize = 22.sp,
                         modifier = Modifier.clickable(onClick = onClose).padding(5.dp))
                 }
@@ -655,8 +710,8 @@ fun TelevisionWindow(
                                 MediaArtwork(ch.logo,"tv",accent,tvOnline,Modifier.padding(start=6.dp).size(34.dp))
                                 Text((if(ch.mediaKey() in freshKeys) "✦ " else "")+ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; voicePaused=false; chosen = ch; retry++ }.padding(8.dp))
-                                Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { chooseTv(ch) }.padding(8.dp))
+                                Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { toggleTvFavorite(ch) }.padding(8.dp))
                                 }
                             }
                         }
