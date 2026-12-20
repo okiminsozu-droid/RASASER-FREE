@@ -203,6 +203,131 @@ object CarVoiceCommands {
         "gps" to listOf("gps bilgisi","gps durumu","konum bilgisi","gps status","gps info","gps status anzeigen","estado gps","حالة الموقع","gps情報"),
         "map" to listOf("harita ve rota","harita rota","haritayı aç","navigasyonu başlat","map and route","open navigation","navigation öffnen","abrir navegación","افتح الملاحة","ナビを開いて")
     ).flatMap{(action,aliases)->aliases.map{norm(it) to CarCommand(action)}}.toMap()
+    private val integrated=mapOf(
+        "müziği aç" to CarCommand("music"),
+        "şarkı aç" to CarCommand("music"),
+        "şarkıyı aç" to CarCommand("music"),
+        "open music" to CarCommand("music"),
+        "radyoyu aç" to CarCommand("radio"),
+        "canlı tv'yi aç" to CarCommand("tv"),
+        "canlı tv aç" to CarCommand("tv"),
+        "televizyonu aç" to CarCommand("tv"),
+        "tv'yi aç" to CarCommand("tv"),
+        "carplay'i aç" to CarCommand("carplay"),
+        "apple carplay'i aç" to CarCommand("carplay"),
+        "carplayi aç" to CarCommand("carplay"),
+        "android auto'yu aç" to CarCommand("androidAuto"),
+        "android autoyu aç" to CarCommand("androidAuto"),
+        "bağımsız android'i aç" to CarCommand("connections"),
+        "bağımsız androidi aç" to CarCommand("connections"),
+        "bağımsız android aç" to CarCommand("connections"),
+        "ana ekrana git" to CarCommand("home"),
+        "ana ekrana dön" to CarCommand("home"),
+        "araç bilgisini aç" to CarCommand("vehicle"),
+        "telefonu aç" to CarCommand("phone"),
+        "hızım kaç" to CarCommand("speed"),
+        "hızım kaç km" to CarCommand("speed"),
+        "how fast am i" to CarCommand("speed"),
+        "hız sınırı ne" to CarCommand("limit"),
+        "hız limiti ne" to CarCommand("limit"),
+        "trafik nasıl" to CarCommand("traffic"),
+        "yoğun mu" to CarCommand("traffic"),
+        "trafik yoğun mu" to CarCommand("traffic"),
+        "trafik durumu" to CarCommand("traffic"),
+        "how is traffic" to CarCommand("traffic"),
+        "traffic status" to CarCommand("traffic"),
+        "önümde kavşak var mı" to CarCommand("junctionInfo"),
+        "kavşak var mı" to CarCommand("junctionInfo"),
+        "ışık var mı" to CarCommand("junctionInfo"),
+        "trafik ışığı var mı" to CarCommand("junctionInfo"),
+        "yaya geçidi var mı" to CarCommand("junctionInfo"),
+        "junction ahead" to CarCommand("junctionInfo"),
+        "traffic lights ahead" to CarCommand("junctionInfo"),
+        "karayolu durumu ne" to CarCommand("highwayInfo"),
+        "gişe var mı" to CarCommand("highwayInfo"),
+        "tünel var mı" to CarCommand("highwayInfo"),
+        "karayolu bilgisi" to CarCommand("highwayInfo"),
+        "highway status" to CarCommand("highwayInfo"),
+        "toll booth ahead" to CarCommand("highwayInfo"),
+        "tunnel ahead" to CarCommand("highwayInfo"),
+        "yol bilgisi ver" to CarCommand("roadSummary"),
+        "özet geç" to CarCommand("roadSummary"),
+        "yol özeti" to CarCommand("roadSummary"),
+        "road summary" to CarCommand("roadSummary"),
+        "ev adresi" to CarCommand("savedPlaces"),
+        "iş adresi" to CarCommand("savedPlaces"),
+        "ev adresini ayarla" to CarCommand("savedPlaces"),
+        "iş adresini ayarla" to CarCommand("savedPlaces"),
+        "adresleri ayarla" to CarCommand("savedPlaces"),
+        "saved places" to CarCommand("savedPlaces"),
+        "sonraki şarkı" to CarCommand("mediaNext"),
+        "sonraki parça" to CarCommand("mediaNext"),
+        "next song" to CarCommand("mediaNext"),
+        "next track" to CarCommand("mediaNext"),
+        "önceki şarkı" to CarCommand("mediaPrevious"),
+        "önceki parça" to CarCommand("mediaPrevious"),
+        "previous song" to CarCommand("mediaPrevious"),
+        "previous track" to CarCommand("mediaPrevious"),
+        "durdur" to CarCommand("mediaPause"),
+        "duraklat" to CarCommand("mediaPause"),
+        "müziği durdur" to CarCommand("mediaPause"),
+        "müziği duraklat" to CarCommand("mediaPause"),
+        "pause" to CarCommand("mediaPause"),
+        "pause music" to CarCommand("mediaPause"),
+        "devam et" to CarCommand("mediaPlay"),
+        "oynat" to CarCommand("mediaPlay"),
+        "müziği oynat" to CarCommand("mediaPlay"),
+        "resume" to CarCommand("mediaPlay"),
+        "play music" to CarCommand("mediaPlay"),
+        "eve git" to CarCommand("routeSaved","home"),
+        "eve rota çiz" to CarCommand("routeSaved","home"),
+        "eve götür" to CarCommand("routeSaved","home"),
+        "evime git" to CarCommand("routeSaved","home"),
+        "go home" to CarCommand("routeSaved","home"),
+        "navigate home" to CarCommand("routeSaved","home"),
+        "işe git" to CarCommand("routeSaved","work"),
+        "işe rota çiz" to CarCommand("routeSaved","work"),
+        "işe götür" to CarCommand("routeSaved","work"),
+        "iş yerime git" to CarCommand("routeSaved","work"),
+        "go to work" to CarCommand("routeSaved","work"),
+        "navigate to work" to CarCommand("routeSaved","work"),
+        "sesli uyarıları aç" to CarCommand("alertAll","on"),
+        "sesli uyarıları kapat" to CarCommand("alertAll","off"),
+        "hız sınırı uyarısını aç" to CarCommand("alertSpeed","on"),
+        "hız sınırı uyarısını kapat" to CarCommand("alertSpeed","off"),
+        "hız uyarılarını aç" to CarCommand("alertSpeed","on"),
+        "hız uyarılarını kapat" to CarCommand("alertSpeed","off"),
+        "trafik uyarılarını aç" to CarCommand("alertTraffic","on"),
+        "trafik uyarılarını kapat" to CarCommand("alertTraffic","off"),
+        "kavşak uyarılarını aç" to CarCommand("alertJunction","on"),
+        "kavşak uyarılarını kapat" to CarCommand("alertJunction","off"),
+        "karayolu uyarılarını aç" to CarCommand("alertHighway","on"),
+        "karayolu uyarılarını kapat" to CarCommand("alertHighway","off"),
+        "yol uyarılarını aç" to CarCommand("alertHighway","on"),
+        "yol uyarılarını kapat" to CarCommand("alertHighway","off"),
+        "hız sınırını söyleme" to CarCommand("alertSpeed","off"),
+        "hız sınırını söyle" to CarCommand("alertSpeed","on"),
+        "kral fm aç" to CarCommand("radio","KRAL FM")
+    ).mapKeys { norm(it.key) }
+    // A comma in a place name is preserved unless the following text is a complete command.
+    fun parts(raw:String):List<String> {
+        val clean=raw.trim().replace(Regex("^(?i:(?:hey\\s+)?rasaser)(?:\\s+ai)?[\\s,.:!?-]*"),"").trim()
+        val groups=clean.split(Regex("(?i)\\s+(?:ve\\s+)?(?:sonra|ardından|ardindan|and then|then)\\s+"))
+        val result=mutableListOf<String>()
+        for(group in groups) {
+            val segments=group.trim().trimEnd(',').split(',')
+            var current=segments.firstOrNull().orEmpty().trim()
+            for(next in segments.drop(1)) {
+                val following=next.trim()
+                if(following.isNotBlank() && parse(following).action!="unknown" && parse(current).action!="unknown") {
+                    if(current.isNotBlank())result.add(current)
+                    current=following
+                } else current+=", "+following
+            }
+            if(current.isNotBlank())result.add(current)
+        }
+        return result
+    }
     // Ignore quality suffixes only for matching live stations; never auto-select ambiguous names.
     fun mediaName(value:String):String=norm(value).replace(Regex("\\b(?:fhd|uhd|hd|sd|4k|1080p|720p|480p)\\b"),"").replace(Regex("\\s+")," ").trim()
     fun mediaMatch(query:String,titles:List<String>):Int {
@@ -221,8 +346,16 @@ object CarVoiceCommands {
         "navigate to" to "route","go to" to "route","fahre nach" to "route","route nach" to "route","navegar a" to "route","llévame a" to "route","ir a" to "route","اذهب إلى" to "route","خذني إلى" to "route","目的地" to "route"
     ).sortedByDescending { it.first.length }
     fun parse(raw:String):CarCommand {
-        val input=raw.trim().replace(Regex("^(?i:rasaser)(?:\\s+ai)?[\\s,.:!?-]*"),"").trim()
-        val q=norm(input)
+        val input=raw.trim().replace(Regex("^(?i:(?:hey\\s+)?rasaser)(?:\\s+ai)?[\\s,.:!?-]*"),"").trim()
+        val q=norm(input).trimEnd('.', '!', '?').trim()
+        integrated[q]?.let{return it}
+        val routeSuffix=Regex("(?i)\\s+(?:için|icin)\\s+rota\\s+(?:çiz|ciz|oluştur|olustur)[.!?]*$")
+        if(routeSuffix.containsMatchIn(input)) {
+            val target=input.replace(routeSuffix,"").trim()
+            if(target.isNotBlank())return CarCommand("route",target)
+        }
+        val fm=Regex("(?i)^(.+\\s+FM)\\s+(?:aç|ac|çal|cal)[.!?]*$").matchEntire(input)
+        if(fm!=null)return CarCommand("radio",fm.groupValues[1])
         connected[q]?.let{return it}
         extra[q]?.let{return it}
         for((prefix,action) in prefixes) {
@@ -282,7 +415,7 @@ object CarVoiceCommands {
         return CarCommand("unknown",q.removeSuffix(" ac").removePrefix("open ").trim())
     }
     fun help(lang:String):String=when(lang){
-        "tr"->"Radyo aç • Radyo TRT FM • Sonraki radyo • TV aç • Google Maps • Uşak'a git • Hız sınırı • Hava durumu • Yol güvenliği • Araç bilgisi • Telefon GPS • CarPlay • Android Auto • Sesi yükselt • Ayarlar"
+        "tr"->"Müziği aç • Sonraki şarkı • Duraklat • KRAL FM aç • Canlı TV aç • Eve git • İşe rota çiz • Hızım kaç • Hız sınırı ne • Yol bilgisi ver • Işık var mı • Gişe var mı • Trafik nasıl • Sesli uyarıları kapat • Ev adresi • CarPlay • Android Auto • Sesi kıs • Müziği aç, sonra eve rota çiz"
         "de"->"Radio öffnen • Nächster Sender • TV öffnen • Fahre nach Berlin • Tempolimit • Wetter • Verkehrssicherheit • Fahrzeuginformation • Telefonstandort • Einstellungen öffnen"
         "es"->"Abrir radio • Siguiente emisora • Abrir TV • Navegar a Madrid • Límite de velocidad • Clima • Seguridad vial • Información del vehículo • Ubicación del teléfono • Abrir ajustes"
         "ar"->"افتح الراديو • المحطة التالية • افتح التلفاز • اذهب إلى القاهرة • حد السرعة • حالة الطقس • سلامة الطريق • معلومات السيارة • موقع الهاتف • افتح الإعدادات"
