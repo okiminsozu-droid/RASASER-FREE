@@ -6,7 +6,7 @@ import kotlin.math.*
 data class SafetyPoint(val id:Long,val lat:Double,val lon:Double)
 data class SafetyWay(val id:Long,val points:List<SafetyPoint>,val tags:Map<String,String>)
 data class SafetyFix(val lat:Double,val lon:Double,val accuracy:Float,val speedKmh:Float,val bearing:Float?)
-enum class SafetyKind { LIMIT, SCHOOL, CURVE, JUNCTION, URBAN }
+enum class SafetyKind { LIMIT, SCHOOL, CURVE, JUNCTION, URBAN, INTERSECTION, TRAFFIC_LIGHT, CROSSING, TOLL, TUNNEL }
 data class SafetyNotice(val kind:SafetyKind,val distance:Double,val key:String,val limit:Int?=null)
 
 private fun safetyDistance(a:SafetyPoint,b:SafetyPoint):Double =
@@ -75,6 +75,7 @@ class RoadSafetyNetwork(private val ways:List<SafetyWay>,private val nodeTags:Ma
         listOf(true,false).mapNotNull{forward->if(allowed(w,forward) && safetyDistance(w.points[i],w.points[i+1])>=1.0) Edge(w,i,forward) else null}
     }}
     private val outgoing=edges.groupBy{it.from.id}
+    private val neighbors=ways.flatMap{w->w.points.zipWithNext().flatMap{(a,b)->listOf(a.id to b.id,b.id to a.id)}}.groupBy({it.first},{it.second}).mapValues{it.value.toSet()}
     private fun match(f:SafetyFix,e:Edge):Match? {
         val head=f.bearing?.toDouble()?:return null
         val deviation=turn(head,e.bearing)
@@ -136,12 +137,23 @@ class RoadSafetyNetwork(private val ways:List<SafetyWay>,private val nodeTags:Ma
         while(along<=range && steps++<1500){
             val t=nodeTags[e.to.id].orEmpty()
             for(h in hazards(t,e.forward))if(h !in previousHazards)add(h,along,"node-${e.to.id}-$h")
+            if(along<=300.0 && directedTags(t,e.forward)) {
+                val signalDir=t["traffic_signals:direction"]?.lowercase()
+                val signalApplies=signalDir==null || signalDir=="both" || signalDir==(if(e.forward)"forward" else "backward")
+                if(t["highway"]=="traffic_signals" && signalApplies)add(SafetyKind.TRAFFIC_LIGHT,along,"light-${e.to.id}")
+                else if(t["highway"]=="crossing" && t["crossing"]!="no")add(SafetyKind.CROSSING,along,"crossing-${e.to.id}")
+                else if(t["highway"]=="motorway_junction" || (neighbors[e.to.id]?.size?:0)>=3)
+                    add(SafetyKind.INTERSECTION,along,"intersection-${e.to.id}")
+            }
+            if(t["barrier"]=="toll_booth" && directedTags(t,e.forward))add(SafetyKind.TOLL,along,"toll-${e.to.id}")
             if(t["traffic_sign"]=="city_limit" && t["city_limit"]=="begin" &&
                 directedTags(t,e.forward) && !allowed(e.way,!e.forward))
                 add(SafetyKind.URBAN,along,"urban-node-${e.to.id}")
             val n=next(e)?:break
             if(!visited.add(n.identity()))break
             if(n.way.id!=e.way.id || n.forward!=e.forward){
+                if(e.way.tags["tunnel"]!="yes" && n.way.tags["tunnel"]=="yes")
+                    add(SafetyKind.TUNNEL,along,"tunnel-${n.way.id}")
                 val newLimit=postedLimit(n.way,n.forward)
                 if(newLimit!=null && lastLimit!=null && newLimit<lastLimit)
                     add(SafetyKind.LIMIT,along,"limit-${e.to.id}-$newLimit",newLimit)
