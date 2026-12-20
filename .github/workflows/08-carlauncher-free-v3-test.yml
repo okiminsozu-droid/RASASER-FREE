@@ -1,7 +1,7 @@
-name: CAR LAUNCHER - PREMIUM V530 3D Cockpit Test APK
+name: CAR LAUNCHER - PREMIUM V531 3D Cockpit Test APK
 on:
   push:
-    branches: [feature/carlauncher-cockpit-v530]
+    branches: [feature/carlauncher-cockpit-v531]
     paths:
       - "apps/carlauncher/play-draft/**"
       - "apps/carlauncher/v2/**"
@@ -36,10 +36,12 @@ jobs:
         run: |
           python3 -m py_compile apps/carlauncher/v2/apply_v2.py
           python3 apps/carlauncher/v2/apply_v2.py
+          python3 -m py_compile apps/carlauncher/v2/apply_v531.py
+          python3 apps/carlauncher/v2/apply_v531.py
       - name: Prepare API36 test build without altering V3.1 version
         run: |
           sed -i 's/version "8.5.2"/version "8.13.2"/' apps/carlauncher/original/build.gradle.kts
-          sed -i 's/compileSdk = 34/compileSdk = 36/; s/targetSdk = 34/targetSdk = 36/; s/\.v21tvtest/\.premium530test/' apps/carlauncher/original/app/build.gradle.kts
+          sed -i 's/compileSdk = 34/compileSdk = 36/; s/targetSdk = 34/targetSdk = 36/; s/\.v21tvtest/\.premium531test/' apps/carlauncher/original/app/build.gradle.kts
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -115,7 +117,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-PREMIUM-V530-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-PREMIUM-V531-TEST-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           compression-level: 0
