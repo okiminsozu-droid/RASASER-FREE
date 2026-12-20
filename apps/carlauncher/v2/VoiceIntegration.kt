@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 class VoiceIntegrationPrefs(private val prefs:SharedPreferences) {
     companion object { val keys=listOf("alertAll","alertSpeed","alertTraffic","alertJunction","alertHighway") }
     fun enabled():Set<String> = keys.filter{prefs.getBoolean("voice_"+it,true)}.toSet()
-    fun toggle(key:String,enabled:Boolean):Set<String> {
-        if(key in keys)prefs.edit().putBoolean("voice_"+key,enabled).apply()
+    fun toggle(key:String,value:Boolean):Set<String> {
+        if(key in keys)prefs.edit().putBoolean("voice_"+key,value).apply()
         return enabled()
     }
     fun address(key:String):String = prefs.getString(if(key=="home")"addr_home" else "addr_work","").orEmpty()
@@ -47,13 +47,13 @@ fun voiceTrafficUnavailable(lang:String):String=when(lang){
     "ja"->"リアルタイムの交通量データはありません。Google マップで交通状況を確認できます。"
     else->"Live traffic congestion data is unavailable. Check traffic in Google Maps."
 }
-fun voiceRoadReport(data:ConnectedRoadData,gps:Boolean,online:Boolean,lang:String,category:String,speedText:String):String {
+fun voiceRoadReport(data:ConnectedRoadData,gps:Boolean,online:Boolean,lang:String,category:String,detail:String,speedText:String):String {
     val status=roadSafetyStatus(data,gps,online,lang)
     val fresh=gps && online && !data.cached && data.dataReady && data.notices!=null &&
         SystemClock.elapsedRealtime()-data.observedAt in 0L..4000L
     val matches=if(fresh)data.notices.orEmpty().filter{n->when(category){
-        "junctionInfo"->safetyFlag(n.kind)=="alertJunction"
-        "highwayInfo"->n.kind in setOf(SafetyKind.TOLL,SafetyKind.TUNNEL,SafetyKind.URBAN)
+        "junctionInfo"->when(detail){"light"->n.kind==SafetyKind.TRAFFIC_LIGHT;"crossing"->n.kind==SafetyKind.CROSSING;"junction"->n.kind in setOf(SafetyKind.JUNCTION,SafetyKind.INTERSECTION,SafetyKind.TRAFFIC_LIGHT);else->safetyFlag(n.kind)=="alertJunction"}
+        "highwayInfo"->when(detail){"toll"->n.kind==SafetyKind.TOLL;"tunnel"->n.kind==SafetyKind.TUNNEL;else->n.kind in setOf(SafetyKind.TOLL,SafetyKind.TUNNEL,SafetyKind.URBAN)}
         else->true
     }}else emptyList()
     val ahead=if(!fresh) {
