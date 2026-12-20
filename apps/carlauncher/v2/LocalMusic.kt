@@ -54,7 +54,7 @@ private fun scanSongs(ctx: Context): List<LocalSong> {
 }
 
 @Composable
-fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: () -> Unit) {
+fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, control: Array<(String)->Boolean>, onPlay: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("local_music_v3", Context.MODE_PRIVATE) }
     val player = remember { ExoPlayer.Builder(ctx.applicationContext).build().apply {
@@ -95,8 +95,24 @@ fun LocalMusicPanel(open: Boolean, accent: Color, onClose: () -> Unit, onPlay: (
         player.prepare()
         player.play()
     }
+    SideEffect {
+        control[0]={ action ->
+            runCatching {
+                when(action){
+                    "active" -> player.playWhenReady && player.mediaItemCount>0
+                    "hasMedia" -> player.mediaItemCount>0
+                    "next" -> if(player.hasNextMediaItem()){player.seekToNextMediaItem();true}else false
+                    "previous" -> if(player.hasPreviousMediaItem()){player.seekToPreviousMediaItem();true}else false
+                    "pause" -> if(player.mediaItemCount>0){player.pause();true}else false
+                    "play" -> if(player.mediaItemCount>0){onPlay();player.play();true}else songs.firstOrNull()?.let{start(it);true}?:false
+                    else -> false
+                }
+            }.getOrDefault(false)
+        }
+    }
     DisposableEffect(player) {
         onDispose {
+            control[0]={false}
             runCatching { player.currentMediaItem?.let { prefs.edit().putString("last",it.mediaId).putLong("position",player.currentPosition.coerceAtLeast(0L)).apply() } }
             runCatching { eq?.release() }; runCatching { bass?.release() }; runCatching { player.release() }
         }
