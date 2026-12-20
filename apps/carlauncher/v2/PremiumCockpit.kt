@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -96,7 +96,7 @@ data class CockpitState(
 
 @Composable
 private fun CockpitText(text:String,size:Float,color:Color=Color.White,bold:Boolean=false,modifier:Modifier=Modifier,lines:Int=1,align:TextAlign=TextAlign.Start) {
-    Text(text,modifier=modifier,color=color,fontSize=size.coerceAtLeast(9f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
+    Text(text,modifier=modifier,color=color,fontSize=size.coerceAtLeast(9f).sp,lineHeight=(size.coerceAtLeast(9f)*1.15f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
         maxLines=lines,overflow=TextOverflow.Ellipsis,textAlign=align)
 }
 
@@ -180,11 +180,11 @@ private fun CockpitHeader(lang:String,s:Float,compact:Boolean,onAction:(String)-
         val side=if(compact)40f else (46f*s).coerceIn(40f,69f)
         HeaderButton("phone",CockpitWords.text(lang,"phone"),side){onAction("phone")}
         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-            Text("RaSaSeR",color=gold,fontSize=(if(compact)27f else (43*s).coerceIn(28f,62f)).sp,fontWeight=FontWeight.Black,
+            Text("RaSaSeR",color=gold,fontSize=(if(compact)27f else (36*s).coerceIn(24f,54f)).sp,fontWeight=FontWeight.Black,
                 letterSpacing=(if(compact)1f else 2.7f).sp,maxLines=1,overflow=TextOverflow.Ellipsis,
-                style=TextStyle(shadow=Shadow(Color(0xFF866321),Offset(0f,2.7f*s),1.5f*s)))
+                style=TextStyle(lineHeight=(if(compact)27f else (36*s).coerceIn(24f,54f)).sp,shadow=Shadow(Color(0xFF866321),Offset(0f,2.7f*s),1.5f*s)))
             Text("CAR LAUNCHER PREMIUM",color=gold,fontSize=(if(compact)8f else (12.4f*s).coerceAtLeast(9f)).sp,
-                fontWeight=FontWeight.Bold,letterSpacing=(if(compact).4f else 1.8f).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                fontWeight=FontWeight.Bold,lineHeight=(if(compact)9f else (12.4f*s).coerceAtLeast(9f)).sp,letterSpacing=(if(compact).4f else 1.8f).sp,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
         HeaderButton("bluetooth","Bluetooth",side,Color(0xFF65ABFF)){onAction("bluetooth")}
         if(!compact)HeaderButton("sun",CockpitWords.text(lang,"weather"),side){onAction("weather")}
@@ -310,6 +310,8 @@ private fun AlertChip(label:String,enabled:Boolean,available:Boolean,s:Float,mod
 private fun VoiceCard(m:CockpitState,s:Float,onAction:(String)->Unit,modifier:Modifier){
     val w:(String)->String={CockpitWords.text(m.lang,it)}
     CockpitSurface(modifier){
+      BoxWithConstraints(Modifier.fillMaxSize()){
+        val compact=maxHeight<135.dp
         Column(Modifier.fillMaxSize().padding((9*s).coerceAtLeast(5f).dp),verticalArrangement=Arrangement.spacedBy((5*s).coerceAtLeast(3f).dp)){
             Row(Modifier.fillMaxWidth().clickable{onAction("voice")},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
                 CockpitIcon("wave",gold,Modifier.size((23*s).coerceAtLeast(16f).dp))
@@ -317,7 +319,7 @@ private fun VoiceCard(m:CockpitState,s:Float,onAction:(String)->Unit,modifier:Mo
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF101319)).border(1.dp,edge,RoundedCornerShape(8.dp)).clickable{onAction("voice")}.padding(horizontal=(7*s).dp,vertical=3.dp)){
                 CockpitText(if(m.transcript.isBlank())"“"+w("example")+"”" else "“"+m.transcript+"”",14*s,Color.White,true)
-                CockpitText(if(m.response.isNotBlank())m.response else w("exampleLabel"),11*s,muted)
+                if(!compact)CockpitText(if(m.response.isNotBlank())m.response else w("exampleLabel"),11*s,muted)
             }
             Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(5.dp)){
                 AlertChip(w("speed"),CockpitLayoutRules.warningEnabled(m.voiceFlags,"alertSpeed"),true,s,Modifier.weight(1f).fillMaxHeight()){onAction("alertSpeed")}
@@ -328,6 +330,7 @@ private fun VoiceCard(m:CockpitState,s:Float,onAction:(String)->Unit,modifier:Mo
                 AlertChip(w("highway"),CockpitLayoutRules.warningEnabled(m.voiceFlags,"alertHighway"),true,s,Modifier.weight(1f).fillMaxHeight()){onAction("alertHighway")}
             }
         }
+      }
     }
 }
 
@@ -365,7 +368,7 @@ private fun CockpitDock(m:CockpitState,s:Float,compact:Boolean,modifier:Modifier
 }
 
 @Composable
-fun PremiumCockpit(m:CockpitState,onAction:(String)->Unit,modifier:Modifier=Modifier){
+fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Unit,modifier:Modifier=Modifier){
     BoxWithConstraints(modifier.fillMaxSize()){
         val layout=CockpitLayoutRules.measure(maxWidth.value,maxHeight.value)
         val s=layout.scale
@@ -395,7 +398,7 @@ fun PremiumCockpit(m:CockpitState,onAction:(String)->Unit,modifier:Modifier=Modi
                     tiles.forEach{tile->ShortcutTile(tile,s,Modifier.weight(1f).fillMaxHeight(),onAction)}
                 }
             }else{
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(gap)){
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState),verticalArrangement=Arrangement.spacedBy(gap)){
                     SpeedDial(m,onAction,Modifier.fillMaxWidth().height(206.dp))
                     CockpitText(m.safetySummary,12f,gold,true,Modifier.fillMaxWidth().clickable{onAction("safety")}.padding(5.dp),align=TextAlign.Center,lines=2)
                     ConnectionsPanel(m,.95f,onAction,Modifier.fillMaxWidth().height(239.dp))
