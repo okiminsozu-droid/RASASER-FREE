@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,7 +92,9 @@ data class CockpitState(
     val limit:Int?,val limitEstimated:Boolean,val limitCached:Boolean,val safetySummary:String,
     val carPlay:String?,val androidAuto:String?,val scanning:Boolean,val receiverCandidates:Int,
     val voiceActive:Boolean,val transcript:String,val response:String,val voiceFlags:Set<String>,
-    val musicTitle:String,val radioTitle:String,val station:String,val tvTitle:String,val homeTitle:String,val appsTitle:String,val vehicleTitle:String
+    val musicTitle:String,val radioTitle:String,val station:String,val tvTitle:String,val homeTitle:String,val appsTitle:String,val vehicleTitle:String,
+    val clock:String="",val weatherValue:String="",val radioActive:Boolean=false,val radioFavorite:Boolean=false,
+    val radioReady:Boolean=false,val radioStatus:String="",val tvHome:TvHomeState=TvHomeState()
 )
 
 @Composable
@@ -150,6 +153,22 @@ private fun CockpitIcon(kind:String,color:Color=gold,modifier:Modifier=Modifier)
             "apps","home"->{for(y in 0..1)for(x in 0..1)rect(10f+x*25,10f+y*25,19f,19f,4f)}
             "speaker"->{poly(7f to 25f,16f to 25f,29f to 14f,29f to 50f,16f to 39f,7f to 39f,closed=true);drawArc(color,-60f,120f,false,p(19f,13f),Size(35*u,38*u),style=Stroke(3.3f*u,cap=StrokeCap.Round))}
             "mute"->{poly(7f to 25f,16f to 25f,29f to 14f,29f to 50f,16f to 39f,7f to 39f,closed=true);ln(40f,24f,54f,40f);ln(54f,24f,40f,40f)}
+            "prev"->{poly(48f to 13f,20f to 32f,48f to 51f,closed=true);ln(13f,13f,13f,51f)}
+            "next"->{poly(16f to 13f,44f to 32f,16f to 51f,closed=true);ln(51f,13f,51f,51f)}
+            "play"->poly(22f to 12f,52f to 32f,22f to 52f,closed=true)
+            "pause"->{ln(23f,12f,23f,52f,8f);ln(41f,12f,41f,52f,8f)}
+            "star","starFilled"->{
+                val path=Path()
+                for(i in 0..9){
+                    val a=Math.PI*(i/5.0-.5);val r=if(i%2==0)27f else 12f
+                    val pt=p(32f+cos(a).toFloat()*r,32f+sin(a).toFloat()*r)
+                    if(i==0)path.moveTo(pt.x,pt.y)else path.lineTo(pt.x,pt.y)
+                }
+                path.close()
+                if(kind=="starFilled")drawPath(path,color)else drawPath(path,color,style=Stroke(3.5f*u,join=StrokeJoin.Round))
+            }
+            "car"->{poly(7f to 32f,15f to 17f,49f to 17f,57f to 32f,57f to 47f,7f to 47f,closed=true);ln(7f,32f,57f,32f);ln(17f,43f,22f,43f,5f);ln(42f,43f,47f,43f,5f)}
+            "link"->{rect(8f,14f,19f,36f,5f);rect(37f,14f,19f,36f,5f);ln(23f,32f,41f,32f)}
             "safety"->{poly(32f to 6f,58f to 53f,6f to 53f,closed=true);ln(32f,22f,32f,38f);circ(32f,45f,1.6f,2f)}
             else->rect(10f,10f,44f,44f,7f)
         }
@@ -368,7 +387,7 @@ private fun CockpitDock(m:CockpitState,s:Float,compact:Boolean,modifier:Modifier
 }
 
 @Composable
-fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Unit,modifier:Modifier=Modifier){
+private fun LegacyPremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Unit,modifier:Modifier=Modifier){
     BoxWithConstraints(modifier.fillMaxSize()){
         val screenWidth=maxWidth
         val layout=CockpitLayoutRules.measure(screenWidth.value,maxHeight.value)
@@ -413,6 +432,290 @@ fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Uni
                 }
             }
             CockpitDock(m,s,!layout.wide,Modifier.fillMaxWidth().height(layout.dock.dp),onAction)
+        }
+    }
+}
+
+// V531: high-contrast, native offline 3D artwork; existing engines own every action.
+private data class TileTone(val light:Color,val middle:Color,val dark:Color)
+private val navyTone=TileTone(Color(0xFF64D5FF),Color(0xFF15447D),Color(0xFF0C1E3A))
+private val violetTone=TileTone(Color(0xFFD3A2FF),Color(0xFF50288B),Color(0xFF211337))
+private val roseTone=TileTone(Color(0xFFFFA0C7),Color(0xFF88334B),Color(0xFF351525))
+private val amberTone=TileTone(Color(0xFFFFD771),Color(0xFF8B5A21),Color(0xFF33230E))
+private val aquaTone=TileTone(Color(0xFF76F4DC),Color(0xFF176A65),Color(0xFF0D302F))
+private val greenTone=TileTone(Color(0xFFA1F584),Color(0xFF315D35),Color(0xFF152B20))
+
+private fun homeLabel(lang:String,key:String):String{
+    val i=when(lang){"tr"->0;"de"->2;"es"->3;"ar"->4;"ja"->5;else->1}
+    return when(key){
+        "prev"->listOf("Önceki","Previous","Zurück","Anterior","السابق","前へ")
+        "next"->listOf("Sonraki","Next","Weiter","Siguiente","التالي","次へ")
+        "play"->listOf("Oynat","Play","Abspielen","Reproducir","تشغيل","再生")
+        "pause"->listOf("Duraklat","Pause","Pause","Pausa","إيقاف مؤقت","一時停止")
+        "favorite"->listOf("Favoriye ekle veya çıkar","Toggle favorite","Favorit umschalten","Alternar favorito","تبديل المفضلة","お気に入り切替")
+        "weather"->listOf("Hava durumu","Weather","Wetter","Tiempo","الطقس","天気")
+        "connections"->listOf("Bağlantılar","Connections","Verbindungen","Conexiones","الاتصالات","接続")
+        "voice"->listOf("Sesli asistan","Voice assistant","Sprachassistent","Asistente de voz","مساعد صوتي","音声アシスタント")
+        "apps"->listOf("Uygulamalar","Apps","Apps","Aplicaciones","التطبيقات","アプリ")
+        "navigation"->listOf("Navigasyon","Navigation","Navigation","Navegación","الملاحة","ナビ")
+        else->listOf(key,key,key,key,key,key)
+    }[i]
+}
+
+@Composable
+private fun VolumeTile(modifier:Modifier,tone:TileTone,content:@Composable BoxScope.()->Unit){
+    val shape=RoundedCornerShape(17.dp)
+    Box(modifier.shadow(6.dp,shape,clip=false).clip(shape)
+        .background(Brush.linearGradient(listOf(tone.middle.copy(alpha=.98f),tone.dark,Color(0xFF10141C))))
+        .border(1.dp,Brush.verticalGradient(listOf(tone.light.copy(alpha=.62f),tone.middle,tone.light.copy(alpha=.16f))),shape)){
+        Canvas(Modifier.matchParentSize()){
+            drawRect(Brush.radialGradient(listOf(tone.light.copy(alpha=.21f),Color.Transparent),Offset(size.width*.17f,0f),size.width*.88f))
+            drawLine(Color.White.copy(alpha=.10f),Offset(size.width*.11f,2.dp.toPx()),Offset(size.width*.86f,2.dp.toPx()),1.dp.toPx(),StrokeCap.Round)
+        }
+        content()
+    }
+}
+
+/** Dimensional, shaded vector-style artwork drawn locally, no image downloads or emoji glyphs. */
+@Composable
+private fun DimensionalIcon(kind:String,tone:TileTone,modifier:Modifier=Modifier){
+    Canvas(modifier){
+        val u=size.minDimension/100f
+        if(u<=0f)return@Canvas
+        val o=Offset(center.x-50*u,center.y-50*u)
+        fun p(x:Float,y:Float)=o+Offset(x*u,y*u)
+        fun sz(w:Float,h:Float)=Size(w*u,h*u)
+        fun metal(x:Float,y:Float,w:Float,h:Float,r:Float,light:Color,dark:Color){
+            drawRoundRect(Color.Black.copy(alpha=.48f),p(x+2,y+5),sz(w,h),CornerRadius(r*u))
+            drawRoundRect(Brush.linearGradient(listOf(light,dark,dark),p(x,y),p(x+w,y+h)),p(x,y),sz(w,h),CornerRadius(r*u))
+            drawRoundRect(light.copy(alpha=.7f),p(x,y),sz(w,h),CornerRadius(r*u),style=Stroke(1.5f*u))
+            drawLine(Color.White.copy(alpha=.55f),p(x+r,y+2),p(x+w-r,y+2),1.6f*u,StrokeCap.Round)
+        }
+        fun disk(x:Float,y:Float,r:Float,light:Color,dark:Color){
+            drawCircle(Color.Black.copy(alpha=.42f),r*u,p(x+1,y+4))
+            drawCircle(Brush.radialGradient(listOf(light,dark),p(x-r*.36f,y-r*.40f),r*1.65f*u),r*u,p(x,y))
+            drawCircle(light.copy(alpha=.7f),r*u,p(x,y),style=Stroke(u))
+        }
+        fun path(vararg xy:Pair<Float,Float>):Path=Path().apply{
+            moveTo(p(xy[0].first,xy[0].second).x,p(xy[0].first,xy[0].second).y)
+            xy.drop(1).forEach{(x,y)->lineTo(p(x,y).x,p(x,y).y)}
+            close()
+        }
+        fun line(x:Float,y:Float,xx:Float,yy:Float,col:Color,width:Float=3f)=drawLine(col,p(x,y),p(xx,yy),width*u,StrokeCap.Round)
+        val silver=Color(0xFFF5F7FF)
+        val ink=Color(0xFF101724)
+        when(kind){
+            "tv"->{
+                metal(8f,14f,84f,62f,12f,tone.light,Color(0xFF192C64))
+                metal(14f,19f,72f,49f,7f,Color(0xFFB7F4FF),Color(0xFF15396E))
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xFF0F4997),Color(0xFF193177),Color(0xFF101D3A)),p(17f,22f),p(82f,65f)),p(17f,22f),sz(66f,43f),CornerRadius(6*u))
+                val play=path(42f to 30f,62f to 44f,42f to 58f)
+                drawPath(play,Brush.linearGradient(listOf(Color.White,tone.light),p(42f,30f),p(62f,58f)))
+                metal(41f,74f,18f,9f,3f,silver,Color(0xFF4D5271))
+                metal(28f,82f,44f,5f,2f,tone.light,Color(0xFF333B59))
+            }
+            "radio"->{
+                line(18f,33f,62f,9f,silver,3f)
+                disk(63f,8f,3.5f,silver,Color(0xFF606C81))
+                metal(8f,29f,84f,55f,12f,tone.light,Color(0xFF4E306E))
+                metal(15f,36f,45f,15f,4f,Color(0xFFBBEAF0),Color(0xFF203A66))
+                for(i in 0..6)line(20f+i*5f,40f,20f+i*5f,46f,Color(0xFFECFCFF),1.1f)
+                for(y in 0..2)for(x in 0..6)disk(19f+x*5.3f,60f+y*5f,1.35f,Color(0xFF22213D),Color(0xFF15182A))
+                disk(74f,59f,11f,silver,Color(0xFF424463))
+                disk(74f,59f,7f,tone.light,tone.dark)
+                disk(74f,59f,2f,silver,Color(0xFF8994B5))
+            }
+            "music"->{
+                disk(50f,51f,37f,tone.light,tone.dark)
+                disk(50f,51f,29f,Color(0xFF6D274A),Color(0xFF271528))
+                drawCircle(Color.White.copy(alpha=.3f),26*u,p(50f,51f),style=Stroke(u))
+                val note=path(43f to 25f,72f to 19f,72f to 57f,64f to 57f,64f to 34f,51f to 37f,51f to 68f,43f to 68f)
+                drawPath(note,Brush.linearGradient(listOf(silver,tone.light,tone.middle),p(30f,20f),p(80f,80f)))
+                disk(42f,69f,11f,silver,tone.middle);disk(64f,57f,10f,silver,tone.middle)
+            }
+            "weather"->{
+                for(i in 0..7){val a=i*Math.PI/4;line(39f+cos(a).toFloat()*28,37f+sin(a).toFloat()*28,39f+cos(a).toFloat()*36,37f+sin(a).toFloat()*36,tone.light,4f)}
+                disk(39f,37f,23f,Color(0xFFFFF4AD),Color(0xFFE28D24))
+                disk(37f,67f,15f,silver,Color(0xFF9FAED3))
+                disk(57f,57f,22f,silver,Color(0xFF7C9DCE))
+                disk(76f,68f,14f,silver,Color(0xFF9BB3DA))
+                metal(23f,66f,66f,19f,10f,silver,Color(0xFF8FAAD1))
+            }
+            "apps"->{
+                val hues=listOf(Color(0xFF91EDFF),Color(0xFFC7A7FF),Color(0xFFFFCB72),Color(0xFF91F1C0))
+                for(y in 0..1)for(x in 0..1){val k=y*2+x;metal(13f+x*40f,12f+y*40f,34f,34f,8f,hues[k],tone.dark)}
+            }
+            else->{
+                metal(10f,12f,80f,76f,19f,Color(0xFFB8F8A4),Color(0xFF124D3E))
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xFF216F52),Color(0xFF0B3E39)),p(17f,19f),p(83f,82f)),p(16f,18f),sz(68f,64f),CornerRadius(13*u))
+                line(22f,63f,42f,42f,Color(0xFF92B995),6f);line(42f,42f,60f,63f,Color(0xFF92B995),6f)
+                line(60f,63f,78f,43f,Color(0xFF92B995),6f)
+                val pointer=path(51f to 24f,75f to 73f,51f to 60f,27f to 73f)
+                drawPath(pointer,Color.Black.copy(alpha=.5f),style=Stroke(5*u,join=StrokeJoin.Round))
+                drawPath(pointer,Brush.linearGradient(listOf(Color.White,Color(0xFF9CFFE0),tone.light),p(35f,27f),p(75f,74f)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeControl(lang:String,kind:String,action:String,onAction:(String)->Unit,enabled:Boolean=true,selected:Boolean=false,modifier:Modifier=Modifier){
+    val shape=RoundedCornerShape(10.dp)
+    val label=homeLabel(lang,if(kind=="star"||kind=="starFilled")"favorite" else kind)
+    Box(modifier.heightIn(min=44.dp).clip(shape)
+        .background(if(selected)gold.copy(alpha=.21f)else Color.Black.copy(alpha=.28f))
+        .border(1.dp,if(selected)gold.copy(alpha=.75f)else Color.White.copy(alpha=.14f),shape)
+        .clickable(enabled=enabled){onAction(action)}.semantics{contentDescription=label},contentAlignment=Alignment.Center){
+        CockpitIcon(kind,if(!enabled)Color(0xFF676D7C) else if(selected)gold else Color.White,Modifier.size(25.dp))
+    }
+}
+
+@Composable
+private fun MediaTile(m:CockpitState,tv:Boolean,modifier:Modifier,onAction:(String)->Unit){
+    val tone=if(tv)navyTone else violetTone
+    val key=if(tv)"tv" else "radio"
+    val title=if(tv)m.tvTitle else m.radioTitle
+    val detail=if(tv)m.tvHome.title else m.station
+    val active=if(tv)m.tvHome.active else m.radioActive
+    val favorite=if(tv)m.tvHome.favorite else m.radioFavorite
+    val canFavorite=if(tv)m.tvHome.hasChannel else m.radioReady
+    val status=if(tv)m.tvHome.status else m.radioStatus
+    VolumeTile(modifier,tone){
+        Column(Modifier.fillMaxSize().padding(5.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+            Row(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable{onAction(key)}.padding(horizontal=3.dp),verticalAlignment=Alignment.CenterVertically){
+                DimensionalIcon(key,tone,Modifier.weight(.40f).fillMaxHeight())
+                Column(Modifier.weight(.60f).padding(start=3.dp),verticalArrangement=Arrangement.Center){
+                    CockpitText(title,18f,Color.White,true,lines=1)
+                    if(detail.isNotBlank())CockpitText(detail,12.5f,Color(0xFFE4E7F6),lines=1)
+                    if(status.isNotBlank())CockpitText(status,10.5f,tone.light,lines=1)
+                }
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                HomeControl(m.lang,"prev",key+"Previous",onAction,modifier=Modifier.weight(1f))
+                HomeControl(m.lang,if(active)"pause" else "play",key+"Toggle",onAction,modifier=Modifier.weight(1f))
+                HomeControl(m.lang,"next",key+"Next",onAction,modifier=Modifier.weight(1f))
+                HomeControl(m.lang,if(favorite)"starFilled" else "star",key+"Favorite",onAction,enabled=canFavorite,selected=favorite,modifier=Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppTile(key:String,title:String,sub:String,tone:TileTone,modifier:Modifier,onAction:(String)->Unit){
+    VolumeTile(modifier.clickable{onAction(key)}.semantics{contentDescription=title},tone){
+        Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+            DimensionalIcon(key,tone,Modifier.weight(1f).fillMaxWidth())
+            CockpitText(title,13.5f,Color.White,true,lines=1,align=TextAlign.Center)
+            if(sub.isNotBlank())CockpitText(sub,12f,tone.light,true,align=TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun LargeDigitalSpeed(m:CockpitState,modifier:Modifier,onAction:(String)->Unit){
+    VolumeTile(modifier,TileTone(gold,Color(0xFF4B3A21),Color(0xFF171713))){
+        BoxWithConstraints(Modifier.fillMaxSize().padding(7.dp)){
+            val displayed=if(m.speedValid)(if(m.estimatedSpeed)"~" else "")+m.speed.coerceAtLeast(0) else "—"
+            val digits=minOf(maxWidth.value/(displayed.length.coerceAtLeast(2)*.66f),maxHeight.value*.48f).coerceIn(35f,220f)
+            Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
+                Row(Modifier.fillMaxWidth().clickable{onAction("gps")}.padding(2.dp),horizontalArrangement=Arrangement.Center){
+                    CockpitText((if(m.gps)"● " else "○ ")+(if(m.phoneGps)"PHONE GPS" else "GPS"),11f,if(m.gps)teal else muted,true)
+                    Spacer(Modifier.width(7.dp))
+                    CockpitText(if(m.net)"● NET" else "○ NET",11f,if(m.net)teal else muted,true)
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).clickable{onAction("gps")},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                    Text(displayed,color=Color.White,fontSize=digits.sp,lineHeight=(digits*1.04f).sp,fontFamily=FontFamily.Monospace,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Clip,
+                        style=TextStyle(shadow=Shadow(gold.copy(alpha=.38f),Offset(0f,1f),10f)),textAlign=TextAlign.Center)
+                    CockpitText("km/h",(digits*.19f).coerceIn(13f,28f),gold,true)
+                    Spacer(Modifier.height(4.dp))
+                    Canvas(Modifier.fillMaxWidth(.78f).height(5.dp)){
+                        drawRoundRect(Color(0xFF333239),cornerRadius=CornerRadius(5.dp.toPx()))
+                        val fraction=CockpitLayoutRules.gaugeFraction(m.speed,m.speedValid)
+                        if(fraction>0f)drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFFFD15F),Color(0xFFFFA143))),size=Size(size.width*fraction,size.height),cornerRadius=CornerRadius(5.dp.toPx()))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    Box(Modifier.size(35.dp).clip(CircleShape).background(Color.White).border(4.dp,Color(0xFFDC343C),CircleShape).clickable{onAction("limit")},contentAlignment=Alignment.Center){
+                        CockpitText(m.limit?.let{(if(m.limitEstimated)"~" else "")+it}?:"—",if(m.limitEstimated)12f else 15f,Color(0xFF141414),true)
+                    }
+                    Row(Modifier.weight(1f).clickable{onAction("safety")},verticalAlignment=Alignment.CenterVertically){
+                        CockpitIcon("safety",gold,Modifier.size(19.dp));Spacer(Modifier.width(3.dp))
+                        CockpitText((if(m.limitCached)CockpitWords.text(m.lang,"cached")+" · " else "")+m.safetySummary,10.5f,Color(0xFFE4DFCF),lines=2)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeader(m:CockpitState,modifier:Modifier,onAction:(String)->Unit){
+    Row(modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        Text("RaSaSeR",modifier=Modifier.weight(1f).clickable{onAction("home")},color=gold,fontSize=23.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(m.clock.isNotBlank())CockpitText(m.clock,17f,Color.White,true)
+        HeaderButton("bluetooth","Bluetooth",40f,Color(0xFF65ABFF)){onAction("bluetooth")}
+        HeaderButton("link",homeLabel(m.lang,"connections"),40f){onAction("connections")}
+        HeaderButton("settings",CockpitWords.text(m.lang,"settings"),40f){onAction("settings")}
+    }
+}
+
+@Composable
+private fun HomeDock(m:CockpitState,modifier:Modifier,onAction:(String)->Unit){
+    val actions=listOf(Triple("phone","phone",CockpitWords.text(m.lang,"phone")),Triple("carplay","link","CarPlay"),
+        Triple("androidAuto","navigation","Android Auto"),Triple("voice","mic","RaSaSeR AI"),Triple("vehicle","car",m.vehicleTitle))
+    Row(modifier,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        actions.forEach{(key,kind,title)->
+            CockpitSurface(Modifier.weight(1f).fillMaxHeight().clickable{onAction(key)}.semantics{contentDescription=title}){
+                Row(Modifier.fillMaxSize().padding(horizontal=4.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+                    CockpitIcon(kind,if(key=="voice" && m.voiceActive)teal else gold,Modifier.size(21.dp))
+                    if(key in listOf("carplay","androidAuto","voice")){Spacer(Modifier.width(3.dp));CockpitText(title,11f,Color.White,true,lines=1)}
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Unit,modifier:Modifier=Modifier){
+    BoxWithConstraints(modifier.fillMaxSize()){
+        val width=maxWidth
+        val metrics=CockpitLayoutRules.measure(width.value,maxHeight.value)
+        val gap=metrics.gap.dp
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF171B22),Color(0xFF07090D)))))
+        Column(Modifier.fillMaxSize().padding(metrics.padding.dp),verticalArrangement=Arrangement.spacedBy(gap)){
+            HomeHeader(m,Modifier.fillMaxWidth().height(44.dp),onAction)
+            if(metrics.wide){
+                Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(gap)){
+                    LargeDigitalSpeed(m,Modifier.weight(.36f).fillMaxHeight(),onAction)
+                    Column(Modifier.weight(.64f).fillMaxHeight(),verticalArrangement=Arrangement.spacedBy(gap)){
+                        Row(Modifier.fillMaxWidth().weight(.57f),horizontalArrangement=Arrangement.spacedBy(gap)){
+                            MediaTile(m,true,Modifier.weight(.53f).fillMaxHeight(),onAction)
+                            MediaTile(m,false,Modifier.weight(.47f).fillMaxHeight(),onAction)
+                        }
+                        Row(Modifier.fillMaxWidth().weight(.43f),horizontalArrangement=Arrangement.spacedBy(gap)){
+                            AppTile("music",m.musicTitle,"",roseTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                            AppTile("weather",homeLabel(m.lang,"weather"),m.weatherValue,amberTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                            AppTile("apps",m.appsTitle,"",aquaTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                            AppTile("navigation",homeLabel(m.lang,"navigation"),"",greenTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                        }
+                    }
+                }
+            }else{
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState),verticalArrangement=Arrangement.spacedBy(gap)){
+                    LargeDigitalSpeed(m,Modifier.fillMaxWidth().height(230.dp),onAction)
+                    MediaTile(m,true,Modifier.fillMaxWidth().height(150.dp),onAction)
+                    MediaTile(m,false,Modifier.fillMaxWidth().height(150.dp),onAction)
+                    Row(Modifier.fillMaxWidth().height(118.dp),horizontalArrangement=Arrangement.spacedBy(gap)){
+                        AppTile("music",m.musicTitle,"",roseTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                        AppTile("weather",homeLabel(m.lang,"weather"),m.weatherValue,amberTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                    }
+                    Row(Modifier.fillMaxWidth().height(118.dp),horizontalArrangement=Arrangement.spacedBy(gap)){
+                        AppTile("apps",m.appsTitle,"",aquaTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                        AppTile("navigation",homeLabel(m.lang,"navigation"),"",greenTone,Modifier.weight(1f).fillMaxHeight(),onAction)
+                    }
+                }
+            }
+            HomeDock(m,Modifier.fillMaxWidth().height(48.dp),onAction)
         }
     }
 }
