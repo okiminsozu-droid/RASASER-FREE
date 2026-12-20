@@ -1,6 +1,12 @@
 package com.rasaser.launcher
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,7 +101,8 @@ data class CockpitState(
     val voiceActive:Boolean,val transcript:String,val response:String,val voiceFlags:Set<String>,
     val musicTitle:String,val radioTitle:String,val station:String,val tvTitle:String,val homeTitle:String,val appsTitle:String,val vehicleTitle:String,
     val clock:String="",val weatherValue:String="",val radioActive:Boolean=false,val radioFavorite:Boolean=false,
-    val radioReady:Boolean=false,val radioStatus:String="",val tvHome:TvHomeState=TvHomeState()
+    val radioReady:Boolean=false,val radioStatus:String="",val tvHome:TvHomeState=TvHomeState(),
+    val dockApps:List<AppItem> = emptyList()
 )
 
 @Composable
@@ -137,6 +145,7 @@ private fun CockpitIcon(kind:String,color:Color=gold,modifier:Modifier=Modifier)
             "music"->{ln(25f,12f,25f,45f);ln(25f,12f,53f,7f);ln(53f,7f,53f,38f);circ(16f,47f,9f);circ(44f,40f,9f)}
             "radio"->{rect(7f,22f,50f,31f,5f);ln(9f,22f,47f,9f);ln(15f,32f,29f,32f);ln(15f,40f,27f,40f);circ(43f,38f,7f)}
             "tv"->{rect(6f,9f,52f,37f,4f);poly(26f to 20f,39f to 27f,26f to 34f,closed=true);ln(32f,47f,32f,55f);ln(20f,55f,44f,55f)}
+            "plus"->{ln(32f,12f,32f,52f,4f);ln(12f,32f,52f,32f,4f)}
             "mic"->{rect(23f,6f,18f,32f,9f);drawArc(color,0f,180f,false,p(15f,20f),Size(34*u,28*u),style=Stroke(3.5f*u,cap=StrokeCap.Round));ln(32f,49f,32f,57f);ln(21f,57f,43f,57f)}
             "wave"->{listOf(15f,26f,39f,24f,14f).forEachIndexed{i,h->ln(8f+i*12f,32f-h/2,8f+i*12f,32f+h/2,5f)}}
             "phone"->{val path=Path().apply{
@@ -456,6 +465,7 @@ private fun homeLabel(lang:String,key:String):String{
         "weather"->listOf("Hava durumu","Weather","Wetter","Tiempo","الطقس","天気")
         "connections"->listOf("Bağlantılar","Connections","Verbindungen","Conexiones","الاتصالات","接続")
         "voice"->listOf("Sesli asistan","Voice assistant","Sprachassistent","Asistente de voz","مساعد صوتي","音声アシスタント")
+        "addApp"->listOf("Kısayol ekle","Add shortcut","Verknüpfung hinzufügen","Añadir acceso directo","إضافة اختصار","ショートカット追加")
         "apps"->listOf("Uygulamalar","Apps","Apps","Aplicaciones","التطبيقات","アプリ")
         "navigation"->listOf("Navigasyon","Navigation","Navigation","Navegación","الملاحة","ナビ")
         else->listOf(key,key,key,key,key,key)
@@ -659,18 +669,50 @@ private fun HomeHeader(m:CockpitState,modifier:Modifier,onAction:(String)->Unit)
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeDock(m:CockpitState,modifier:Modifier,onAction:(String)->Unit){
-    val actions=listOf(Triple("phone","phone",CockpitWords.text(m.lang,"phone")),Triple("carplay","link","CarPlay"),
-        Triple("androidAuto","navigation","Android Auto"),Triple("voice","mic","RaSaSeR AI"),Triple("vehicle","car",m.vehicleTitle))
-    Row(modifier,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-        actions.forEach{(key,kind,title)->
-            CockpitSurface(Modifier.weight(1f).fillMaxHeight().clickable{onAction(key)}.semantics{contentDescription=title}){
-                Row(Modifier.fillMaxSize().padding(horizontal=4.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
-                    CockpitIcon(kind,if(key=="voice" && m.voiceActive)teal else gold,Modifier.size(21.dp))
-                    if(key in listOf("carplay","androidAuto","voice")){Spacer(Modifier.width(3.dp));CockpitText(title,11f,Color.White,true,lines=1)}
+    val listState=rememberLazyListState()
+    LaunchedEffect(m.dockApps.size){
+        if(m.dockApps.isNotEmpty())listState.scrollToItem(m.dockApps.lastIndex)
+    }
+    Row(modifier,horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
+        CockpitSurface(Modifier.width(56.dp).fillMaxHeight().clickable{onAction("phone")}
+            .semantics{contentDescription=CockpitWords.text(m.lang,"phone")}){
+            CockpitIcon("phone",gold,Modifier.align(Alignment.Center).size(26.dp))
+        }
+        CockpitSurface(Modifier.weight(1f).fillMaxHeight().clickable{onAction("voice")}
+            .semantics{contentDescription=homeLabel(m.lang,"voice")},highlight=true){
+            BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
+                val wideLabel=maxWidth>=112.dp
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
+                    CockpitIcon("mic",if(m.voiceActive)teal else gold,Modifier.size(30.dp))
+                    if(wideLabel){
+                        Spacer(Modifier.width(7.dp))
+                        CockpitText("RaSaSeR AI",17f,Color.White,true)
+                    }
                 }
             }
+        }
+        if(m.dockApps.isNotEmpty()){
+            LazyRow(
+                modifier=Modifier.weight(1.15f).fillMaxHeight(),state=listState,
+                horizontalArrangement=Arrangement.spacedBy(5.dp),
+                verticalAlignment=Alignment.CenterVertically
+            ){
+                items(m.dockApps,key={it.pkg}){app->
+                    CockpitSurface(Modifier.width(54.dp).fillMaxHeight().combinedClickable(
+                        onClick={onAction("dockLaunch:"+app.pkg)},
+                        onLongClick={onAction("dockRemove:"+app.pkg)}
+                    ).semantics{contentDescription=app.label}){
+                        Image(app.icon,contentDescription=null,modifier=Modifier.align(Alignment.Center).size(39.dp))
+                    }
+                }
+            }
+        }
+        CockpitSurface(Modifier.width(56.dp).fillMaxHeight().clickable{onAction("dockAdd")}
+            .semantics{contentDescription=homeLabel(m.lang,"addApp")}){
+            CockpitIcon("plus",gold,Modifier.align(Alignment.Center).size(30.dp))
         }
     }
 }
