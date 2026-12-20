@@ -9,7 +9,7 @@ object CockpitLayoutRules {
         val wide=w>=680f && h>=335f && w/h>=1.35f
         val pad=(minOf(w,h)*.019f).coerceIn(6f,14f)
         val gap=(h*.016f).coerceIn(5f,12f)
-        val header=if(wide)(h*.112f).coerceIn(42f,86f) else 58f
+        val header=if(wide)(h*.112f).coerceIn(48f,86f) else 58f
         val dock=if(wide)(h*.109f).coerceIn(44f,80f) else 60f
         val shortcuts=if(wide)(h*.187f).coerceIn(64f,144f) else 100f
         val main=if(wide)(h-pad*2f-header-dock-shortcuts-gap*3f).coerceAtLeast(0f) else 0f
