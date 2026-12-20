@@ -36,7 +36,7 @@ private fun metres(a:Pt,b:Pt):Double {
 }
 private fun loadRoads(f:RoadFix,endpoint:String):RoadBatch {
     // Only road geometry and public traffic-safety signs: no enforcement-camera query.
-    val query="[out:json][timeout:15];way(around:1600,${f.lat},${f.lon})[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$\"]->.roads;.roads out geom;(node(w.roads)[\"hazard\"];node(w.roads)[\"hazard:forward\"];node(w.roads)[\"hazard:backward\"];node(w.roads)[\"traffic_sign\"=\"city_limit\"];);out body;"
+    val query="[out:json][timeout:15];way(around:1600,${f.lat},${f.lon})[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road)$\"]->.roads;.roads out geom;(node(w.roads)[\"hazard\"];node(w.roads)[\"hazard:forward\"];node(w.roads)[\"hazard:backward\"];node(w.roads)[\"traffic_sign\"=\"city_limit\"];node(w.roads)[\"highway\"~\"^(traffic_signals|crossing|motorway_junction)$\"];node(w.roads)[\"barrier\"=\"toll_booth\"];);out body;"
     val data=JSONObject(readRoadResponse(endpoint+"?data="+URLEncoder.encode(query,"UTF-8")))
     if(data.optString("remark").isNotBlank())throw java.io.IOException("Incomplete road response")
     val arr=data.getJSONArray("elements")
