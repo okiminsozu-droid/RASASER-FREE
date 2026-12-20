@@ -1,7 +1,7 @@
-name: CAR LAUNCHER - PREMIUM V531 3D Cockpit Test APK
+name: CAR LAUNCHER - PREMIUM V532 3D Cockpit Test APK
 on:
   push:
-    branches: [feature/carlauncher-cockpit-v531]
+    branches: [feature/carlauncher-cockpit-v532]
     paths:
       - "apps/carlauncher/play-draft/**"
       - "apps/carlauncher/v2/**"
@@ -38,10 +38,12 @@ jobs:
           python3 apps/carlauncher/v2/apply_v2.py
           python3 -m py_compile apps/carlauncher/v2/apply_v531.py
           python3 apps/carlauncher/v2/apply_v531.py
+          python3 -m py_compile apps/carlauncher/v2/apply_v532.py
+          python3 apps/carlauncher/v2/apply_v532.py
       - name: Prepare API36 test build without altering V3.1 version
         run: |
           sed -i 's/version "8.5.2"/version "8.13.2"/' apps/carlauncher/original/build.gradle.kts
-          sed -i 's/compileSdk = 34/compileSdk = 36/; s/targetSdk = 34/targetSdk = 36/; s/\.v21tvtest/\.premium531test/' apps/carlauncher/original/app/build.gradle.kts
+          sed -i 's/compileSdk = 34/compileSdk = 36/; s/targetSdk = 34/targetSdk = 36/; s/\.v21tvtest/\.premium532test/' apps/carlauncher/original/app/build.gradle.kts
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -79,6 +81,10 @@ jobs:
         run: |
           kotlinc apps/carlauncher/v2/CockpitLayoutRules.kt apps/carlauncher/v2/tests/CockpitSmoke.kt -include-runtime -d /tmp/rasaser-cockpit-tests.jar
           java -jar /tmp/rasaser-cockpit-tests.jar
+      - name: Custom dock ordering and persistence regression
+        run: |
+          kotlinc apps/carlauncher/v2/DockShortcutRules.kt apps/carlauncher/v2/tests/DockShortcutSmoke.kt -include-runtime -d /tmp/rasaser-dock-tests.jar
+          java -jar /tmp/rasaser-dock-tests.jar
       - name: Directional road safety regression
         run: |
           kotlinc apps/carlauncher/v2/RoadSpeedRules.kt apps/carlauncher/v2/RoadSafetyRules.kt apps/carlauncher/v2/tests/RoadSafetySmoke.kt -include-runtime -d /tmp/rasaser-road-safety-tests.jar
@@ -117,7 +123,7 @@ jobs:
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: RaSaSeR-CAR-LAUNCHER-PREMIUM-V531-TEST-APK
+          name: RaSaSeR-CAR-LAUNCHER-PREMIUM-V532-TEST-APK
           path: apps/carlauncher/original/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           compression-level: 0
