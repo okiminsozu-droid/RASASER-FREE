@@ -370,7 +370,8 @@ private fun CockpitDock(m:CockpitState,s:Float,compact:Boolean,modifier:Modifier
 @Composable
 fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Unit,modifier:Modifier=Modifier){
     BoxWithConstraints(modifier.fillMaxSize()){
-        val layout=CockpitLayoutRules.measure(maxWidth.value,maxHeight.value)
+        val screenWidth=maxWidth
+        val layout=CockpitLayoutRules.measure(screenWidth.value,maxHeight.value)
         val s=layout.scale
         val gap=layout.gap.dp
         val w:(String)->String={CockpitWords.text(m.lang,it)}
@@ -378,7 +379,7 @@ fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Uni
             Shortcut("music","music",m.musicTitle,w("localMusic")),Shortcut("radio","radio",m.radioTitle,m.station),Shortcut("tv","tv",m.tvTitle,w("live")),Shortcut("voice","mic","RaSaSeR AI",w("assistant")))
         CockpitBackdrop(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize().padding(layout.padding.dp),verticalArrangement=Arrangement.spacedBy(gap)){
-            CockpitHeader(m.lang,s,maxWidth<560.dp,onAction,Modifier.fillMaxWidth().height(layout.header.dp))
+            CockpitHeader(m.lang,s,screenWidth<560.dp,onAction,Modifier.fillMaxWidth().height(layout.header.dp))
             if(layout.wide){
                 Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(gap)){
                     ConnectionsPanel(m,s,onAction,Modifier.weight(1.04f).fillMaxHeight())
@@ -404,7 +405,7 @@ fun PremiumCockpit(m:CockpitState,scrollState:ScrollState,onAction:(String)->Uni
                     ConnectionsPanel(m,.95f,onAction,Modifier.fillMaxWidth().height(239.dp))
                     LimitCard(m,.95f,{onAction("limit")},Modifier.fillMaxWidth().height(76.dp))
                     VoiceCard(m,.95f,onAction,Modifier.fillMaxWidth().height(168.dp))
-                    tiles.chunked(if(maxWidth>=540.dp)3 else 2).forEach{row->
+                    tiles.chunked(if(screenWidth>=540.dp)3 else 2).forEach{row->
                         Row(Modifier.fillMaxWidth().height(layout.shortcuts.dp),horizontalArrangement=Arrangement.spacedBy(gap)){
                             row.forEach{tile->ShortcutTile(tile,.95f,Modifier.weight(1f).fillMaxHeight(),onAction)}
                         }
