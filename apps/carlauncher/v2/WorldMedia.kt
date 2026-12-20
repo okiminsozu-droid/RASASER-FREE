@@ -419,7 +419,7 @@ fun CountryMenu(lang: String, selected: String, accent: Color, onSelect: (String
 @Composable
 fun TelevisionWindow(
     country: String, lang: String, speedKmh: Int, parkedVerified: Boolean, accent: Color,
-    modifier: Modifier = Modifier, directoryRevision: Int = 0, voiceQuery: String = "", voiceRevision: Int = 0, onClose: () -> Unit
+    modifier: Modifier = Modifier, directoryRevision: Int = 0, voiceQuery: String = "", voiceRevision: Int = 0, voiceControl: Array<(String)->Boolean>, onClose: () -> Unit
 ) {
     val context = LocalContext.current
     var selectedCountry by remember { mutableStateOf(country) }
@@ -463,6 +463,20 @@ fun TelevisionWindow(
             player.trackSelectionParameters=params.buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO,disableVideo).build()
         }
     }
+    var voicePaused by remember { mutableStateOf(false) }
+    SideEffect {
+        voiceControl[0]={ action ->
+            if(chosen==null)false else runCatching {
+                when(action){
+                    "active" -> player.playWhenReady && !voicePaused
+                    "hasMedia" -> true
+                    "pause" -> {voicePaused=true;player.pause();true}
+                    "play" -> {voicePaused=false;autoRetry=0;retry++;true}
+                    else -> false
+                }
+            }.getOrDefault(false)
+        }
+    }
     var buffering by remember { mutableStateOf(false) }
     var actuallyPlaying by remember { mutableStateOf(false) }
     var videoRendered by remember { mutableStateOf(false) }
@@ -483,10 +497,10 @@ fun TelevisionWindow(
             override fun onPlayerError(e: androidx.media3.common.PlaybackException) { buffering=false; error="Yayın açılamadı · ${e.errorCodeName}"; autoRetry++ }
         }
         player.addListener(listener)
-        onDispose { player.removeListener(listener); player.stop(); player.release() }
+        onDispose { voiceControl[0]={false}; player.removeListener(listener); player.stop(); player.release() }
     }
 
-    LaunchedEffect(autoRetry,tvOnline) { if(tvOnline && autoRetry in 1..4 && chosen != null) { kotlinx.coroutines.delay((900L*autoRetry).coerceAtMost(3600L)); attempt++; retry++ } }
+    LaunchedEffect(autoRetry,tvOnline,voicePaused) { if(!voicePaused && tvOnline && autoRetry in 1..4 && chosen != null) { kotlinx.coroutines.delay((900L*autoRetry).coerceAtMost(3600L)); attempt++; retry++ } }
     LaunchedEffect(networkEpoch,tvOnline) {
         if(!tvOnline) { runCatching { player.stop() }; buffering=false; if(chosen!=null) error="Offline" }
         else if(networkEpoch>0 && chosen!=null && !player.isPlaying) { autoRetry=0; attempt=0; retry++ }
@@ -514,7 +528,7 @@ fun TelevisionWindow(
         if(voiceQuery.isNotBlank() && consumedVoice!=voiceRevision) {
             channelSearch=voiceQuery; onlyFavorites=false; onlyNew=false; tvGroup="Tümü"
             val exact=channels.getOrNull(CarVoiceCommands.mediaMatch(voiceQuery,channels.map{it.title}))
-            if(exact!=null) { consumedVoice=voiceRevision; chosen=exact; hadPlayback=false; autoRetry=0; attempt=0; retry++ }
+            if(exact!=null) { consumedVoice=voiceRevision; voicePaused=false; chosen=exact; hadPlayback=false; autoRetry=0; attempt=0; retry++ }
             else if(!loading && tvOnline && selectedCountry!="XX"){selectedCountry="XX"}
         }
     }
@@ -527,7 +541,8 @@ fun TelevisionWindow(
         val merged = (favoriteChannels + channels.filter { it.url in favorites }).distinctBy { it.url }
         if(merged != favoriteChannels) { favoriteChannels = merged; saveTvFavorites(context,merged) }
     }
-    LaunchedEffect(chosen, retry, tvOnline) {
+    LaunchedEffect(chosen, retry, tvOnline,voicePaused) {
+        if(voicePaused){player.pause();buffering=false;return@LaunchedEffect}
         if(!tvOnline) { if(chosen!=null) error="Offline"; return@LaunchedEffect }
         if (chosen != null) error = ""
         if (chosen == null) {
@@ -607,7 +622,7 @@ fun TelevisionWindow(
                                 CarUiIcon("music",accent,Modifier.size(48.dp))
                                 Text(chosen?.title.orEmpty(),color=Color.White,fontSize=14.sp)
                                 Text(if(lang=="tr") "Sürücü ekranı · Ses yayını" else "Driver display · Audio",color=accent,fontSize=12.sp)
-                                MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying) player.pause() else player.play() }
+                                MediaAction(if(actuallyPlaying) "Ⅱ" else "▶",accent) { if(actuallyPlaying){voicePaused=true;player.pause()} else {voicePaused=false;player.play()} }
                             }
                         } else {
                             AndroidView(factory = { PlayerView(it).apply {
@@ -640,7 +655,7 @@ fun TelevisionWindow(
                                 MediaArtwork(ch.logo,"tv",accent,tvOnline,Modifier.padding(start=6.dp).size(34.dp))
                                 Text((if(ch.mediaKey() in freshKeys) "✦ " else "")+ch.title, color = if (chosen == ch) accent else Color.White,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; chosen = ch; retry++ }.padding(8.dp))
+                                    modifier = Modifier.weight(1f).clickable { autoRetry=0; attempt=0; hadPlayback=false; voicePaused=false; chosen = ch; retry++ }.padding(8.dp))
                                 Text(if(ch.url in favorites) "★" else "☆",color=accent,fontSize=22.sp,modifier=Modifier.clickable { favorites=if(ch.url in favorites) favorites-ch.url else favorites+ch.url; favoriteChannels=if(ch.url in favorites) (favoriteChannels+ch).distinctBy { it.url } else favoriteChannels.filterNot { it.url == ch.url }; saveTvFavorites(context,favoriteChannels); tvPrefs.edit().putStringSet("favorites",favorites).apply() }.padding(8.dp))
                                 }
                             }
