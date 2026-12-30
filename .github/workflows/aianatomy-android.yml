@@ -1,0 +1,63 @@
+name: AIANATOMY Studio FREE Debug APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/aianatomy/**'
+      - '.github/workflows/aianatomy-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aianatomy-free-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android:
+    if: github.repository == 'okiminsozu-droid/RASASER-FREE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Public source policy
+        run: |
+          python3 tools/check_repo.py
+          python3 tools/validate_app.py aianatomy true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Android SDK 35
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Compile, unit test and lint
+        working-directory: apps/aianatomy
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      - name: Verify debug APK
+        working-directory: apps/aianatomy
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > /tmp/aianatomy-badging.txt
+          grep -q "package: name='com.rasaser.free.aianatomy' versionCode='108'" /tmp/aianatomy-badging.txt
+          grep -q "sdkVersion:'26'" /tmp/aianatomy-badging.txt
+          grep -q "targetSdkVersion:'35'" /tmp/aianatomy-badging.txt
+          mkdir -p deliverables
+          cp "$APK" deliverables/AIANATOMY-STUDIO-v1.08-FREE-debug.apk
+          (cd deliverables && sha256sum AIANATOMY-STUDIO-v1.08-FREE-debug.apk > AIANATOMY-STUDIO-v1.08-FREE-debug.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIANATOMY-STUDIO-v1.08-FREE-debug
+          path: apps/aianatomy/deliverables/
+          retention-days: 1
+          if-no-files-found: error

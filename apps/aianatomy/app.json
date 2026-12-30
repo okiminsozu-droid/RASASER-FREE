@@ -1,0 +1,9 @@
+{
+  "slug": "aianatomy",
+  "name": "AIANATOMY Studio",
+  "package_id": "com.rasaser.free.aianatomy",
+  "release_signing_location": "PRIVATE_ONLY",
+  "private_engine_required": false,
+  "allow_public_debug_artifacts": true,
+  "notes": "Independent public Android planning and API client; no bundled renderer or private dependencies. A compatible user-authorized GPU service is needed for video generation."
+}
