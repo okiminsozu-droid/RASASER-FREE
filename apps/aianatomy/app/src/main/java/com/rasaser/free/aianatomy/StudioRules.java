@@ -45,8 +45,22 @@ final class StudioRules {
             throw new IllegalArgumentException("1–120 saniye seçin; referans zinciri için 4 saniyeden uzun olmalı.");
         }
     }
+    static void checkCapabilities(int aspect,int output,int refs,boolean tts,int lang,int gender){
+        if(output!=1)throw new IllegalArgumentException("Resim üretimi mevcut bulut motorunda henüz desteklenmiyor. Taslağınız korundu.");
+        if(aspect!=0)throw new IllegalArgumentException("16:9 yatay üretim mevcut bulut motorunda henüz desteklenmiyor. 9:16 seçin.");
+        if(refs>0)throw new IllegalArgumentException("Referans görseller cihazda kayıtlı; mevcut GPU sunucusu görsel yükleme kabul etmiyor. Görselleri kaldırmadan üretim başlatılmaz.");
+        if(tts&&lang==0&&gender==1)throw new IllegalArgumentException("Türkçe erkek sesi mevcut bulut motorunda henüz yok. Türkçe kadın veya İngilizce seçin.");
+    }
+    static String clean(String raw){return raw==null||"null".equalsIgnoreCase(raw.trim())?"":raw.trim();}
+    static int productionProgress(String state,int completed,int total){
+        if("completed".equals(state))return 100;
+        if("queued".equals(state))return 0;
+        if("reported_completed".equals(state))return 99;
+        if(total>0)return Math.min(99,progress(completed,total));
+        return -1;
+    }
     static String voice(String language, boolean male) {
-        if ("tr".equals(language)) return "ema";
+        if ("tr".equals(language)) {if(male)throw new IllegalArgumentException("Türkçe erkek sesi henüz desteklenmiyor.");return "ema";}
         if ("en".equals(language)) return male?"kokoro_male":"kokoro_female";
         throw new IllegalArgumentException("Desteklenmeyen ses dili.");
     }

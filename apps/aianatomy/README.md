@@ -1,21 +1,12 @@
-# AIANATOMY STUDIO — Android FREE v1.09
+# AIANATOMY Studio 1.10 – FREE Android test client
+A standalone Android control client. Existing cloud jobs and private AI rendering engines are untouched. No service credentials, private assets, model weights or paid resources in this repository.
 
-Bağımsız public Android istemcisi, ayrı paket: `com.rasaser.free.aianatomy`. Android 8+ (API 26), hedef Android 15 (API 35). Önceki özel uygulamaya veya diğer RaSaSeR uygulamalarına müdahale etmez. Debug test APK'sı; yayın imzası ve Google Play yayını değildir.
-
-## v1.09 değişikliği
-Sabit sahne fikirleri menüsü kaldırıldı. Serbest sahne promptu alanı ve aynı metni düzenleyen geniş editör eklendi; yazılan/yapıştırılan metin mevcut taslak ve üretim isteğiyle aynıdır. Panodan yalnızca yazılı metin alınır, mevcut seçimi değiştirir veya imleç konumuna ekler. Metin sessizce kesilmez.
-
-## Kullanım
-- **Stüdyo:** Serbest sahne promptu (yazma, panodan yapıştırma, geniş editör, karakter sayacı), 15/30/60/120 sn, 1080p/2K/4K hedefi, dikey 9:16 / 24 FPS. Ayrı anlatım metni (yazma/yapıştırma) ve Türkçe veya İngilizce anlatım (uyumlu sunucuda ses + altyazı), fizik yönlendirmesi, referans sürekliliği ve GPU çözünürlük artırma seçenekleri. Anlatımlı üretim süresi ses uzunluğuna bağlıdır. Yerel taslak ve çekim kontrol listesi bağlantısız çalışır.
-- **Projeler:** Uyumlu sunucudan kuyruk, sahne ilerlemesi, sonuç durumu, teknik kalite raporu, UUID ile yeniden açma, kesintiden devam. Doğrulanmış sonuçta çıktı adı ve kullanıcı tarafından ayarlanmış özel arşiv bağlantısı. Proje veya sunucu silme yoktur.
-- **Ayarlar:** Kullanıcının yetkili HTTPS sunucu adresi ve yalnız oturumda tutulan istemci erişim anahtarı. Anahtar girilmeden bulut işi başlatılmaz. Çıkışta oturum anahtarı silinir; otomatik yedekleme kapalıdır. Özel arşiv adresi isteğe bağlıdır.
-
-**Sınırlar:** APK görüntü/ses sentez modelini içermez, çevrimdışı video üretmez, GPU tahsis etmez, ücretsiz sınırsız render garantisi vermez. Uyumlu ve yetkili üretim sunucusu gerekir. Hedef çözünürlük yerel model ve ölçekleme desteğine bağlıdır; 4K yerel üretim doğrulanmış değildir. Çevresel ses yükleme veya yatay format mevcut protokolde yoktur. İstemci sadece fonksiyonel API talebi/izlemesi yapar; gerçek motor ve özel dosyalar public depoya alınmamıştır. Teknik rapor tek başına insan anatomisi/fizik doğruluğunu kanıtlamaz.
-
-## Derleme
-Gradle 8.9, AGP 8.7.3, JDK 17, Android SDK 35. `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`.
-
-GitHub Actions **AIANATOMY Studio FREE Debug APK** yalnız bu klasör değişince standart public Linux runner üzerinde tetiklenir. Önce depo güvenlik/metadata kontrolü, sonra derleme, birim testleri, lint, APK imza ve manifest doğrulaması, SHA-256 ve kısa süreli test artifact. Ücretli runner, özel repo klonlama, servis anahtarı veya release imzalama kullanılmaz. Test artefaktı public koddan üretildiği için herkese açık olabilir.
-
-## Basit sunucu sözleşmesi
-Kullanıcının sağladığı HTTPS kökü, Bearer istemci anahtarı, `GET /health`, `GET /jobs`, `GET /jobs/{uuid}`, `GET /monitor`, `POST /jobs`, `POST /jobs/{uuid}/resume?confirm_stopped=true` JSON arayüzleri. POST tekrarları için `Idempotency-Key`. Sonuçların doğrulaması sunucuya aittir; bu public istemcide sunucu implementasyonu, motor, kullanıcı verisi veya kimlik bilgisi yoktur.
+## Studio and settings
+- Compact one-screen workflow: narration text; language and gender/silent tiles; scene prompt (paste or editable dialog), 30/60/120 seconds, 1080p/2K/4K target, cinematic/physics, 9:16/16:9, multi-image selection, image/video choice, Create, numeric progress, verified preview and Save.
+- The native backend currently accepts vertical video at 24 FPS, TR female EMA and EN female/male Kokoro, or silent video. Narrated duration is determined by the generated speech. 4K is an output target, not proof of native 4K synthesis. Horizontal, image generation, reference image upload, and male Turkish are locally selectable drafts but **explicitly blocked** before submitting to the existing API; no silent downgrade, no simulated production.
+- Multiple image selections use the system file picker with persistable permissions; no app-defined count cap, subject to device/provider storage and permissions. References are not transferred until a compatible server protocol exists.
+- Endpoint and token only in Settings; optional save via Android Keystore AES-GCM, bound to the exact endpoint. After a previously verified saved connection the app may reconnect on startup. Disconnect preserves saved key but disables automatic reconnect; Forget deletes it. No plaintext key or backup.
+- Logo: existing packaged neutral studio icon; select your own logo locally in Settings and optionally add an Android home-screen shortcut with it. Original custom artwork is not packaged unless supplied and authorized.
+- Project state and numeric scene-based progress come from server; 100% only for completed, independently verified result. No fake percentages; queued is 0, unknown running progress indeterminate. The private Drive backend returns verified metadata, not a downloadable URL. Use the authorized device/Drive document picker to choose the actual MP4, verify byte count and SHA-256, then play locally and save with the system document writer. No public sharing or credential transmission to a file URL.
+- Existing project history, ID lookup and resume retained. No production job submitted by the build/tests.
+- Android min 26 / target 35. Debug signing only. Different debug runner certificates may require uninstalling the old test package; copy local drafts/settings before uninstall. Actual physical phone and GPU acceptance require testing.
