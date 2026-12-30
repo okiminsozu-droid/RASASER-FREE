@@ -16,4 +16,11 @@ public class StudioRulesTest {
     @Test public void progressBounds(){assertEquals(0,StudioRules.progress(0,0));assertEquals(50,StudioRules.progress(2,4));assertEquals(100,StudioRules.progress(8,4));assertEquals(0,StudioRules.progress(-1,4));}
     @Test public void digestStable(){assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",StudioRules.hash("abc"));}
     @Test public void verifiesBeforeComplete(){assertNotEquals(StudioRules.status("completed"),StudioRules.status("reported_completed"));}
+    @Test public void promptPastePreservesLanguageAndLines(){assertEquals("Türkçe sahne\nPencere önünde çay",StudioRules.mergeText("Türkçe sahne",12,12,"\nPencere önünde çay",4000));}
+    @Test public void promptPasteReplacesSelectionOnly(){assertEquals("Bir orman sahnesi",StudioRules.mergeText("Bir deniz sahnesi",4,9,"orman",4000));}
+    @Test public void promptPasteWithoutSelectionAppends(){assertEquals("a\nb",StudioRules.mergeText("a",-1,-1,"\nb",4000));}
+    @Test public void promptPasteStartAndReverseSelection(){assertEquals("baş XYZ son",StudioRules.mergeText("baş abc son",7,4,"XYZ",4000));}
+    @Test(expected=IllegalArgumentException.class) public void pasteLimitRejectsWithoutTruncation(){StudioRules.mergeText("abc",3,3,"d",3);}
+    @Test public void characterCounterCountsUnicode(){assertEquals(3,StudioRules.characters("A\uD83C\uDF05ç"));}
+    @Test public void pasteKeepsSurrogatesIntact(){assertEquals("X\uD83C\uDF05yZ",StudioRules.mergeText("X\uD83C\uDF05Z",2,2,"y",10));assertEquals(4,StudioRules.pasteEdit("X\uD83C\uDF05Z",2,2,"y",10).cursor);}
 }

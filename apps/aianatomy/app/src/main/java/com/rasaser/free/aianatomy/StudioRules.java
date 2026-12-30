@@ -20,6 +20,23 @@ final class StudioRules {
         if (value==null || !value.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")) throw new IllegalArgumentException("Geçersiz proje kimliği.");
         return UUID.fromString(value).toString();
     }
+    static int characters(String text){return text.codePointCount(0,text.length());}
+    static final class PasteResult {
+        final String text; final int cursor;
+        PasteResult(String value,int position){text=value;cursor=position;}
+    }
+    static String mergeText(String current,int selectionStart,int selectionEnd,String pasted,int limit){return pasteEdit(current,selectionStart,selectionEnd,pasted,limit).text;}
+    static PasteResult pasteEdit(String current,int selectionStart,int selectionEnd,String pasted,int limit){
+        if(current==null||pasted==null||pasted.isEmpty()||limit<1)throw new IllegalArgumentException("Geçerli bir metin gerekli.");
+        int a=current.length(),b=current.length();
+        if(selectionStart>=0&&selectionEnd>=0){a=Math.min(current.length(),Math.min(selectionStart,selectionEnd));b=Math.min(current.length(),Math.max(selectionStart,selectionEnd));}
+        if(a==b&&insidePair(current,a)){a++;b++;}
+        else{if(insidePair(current,a))a--;if(insidePair(current,b))b++;}
+        String merged=current.substring(0,a)+pasted+current.substring(b);
+        if(characters(merged)>limit)throw new IllegalArgumentException("Metin "+limit+" karakter sınırını aşıyor. Önce bir bölümünü kısaltın.");
+        return new PasteResult(merged,a+pasted.length());
+    }
+    private static boolean insidePair(String s,int i){return i>0&&i<s.length()&&Character.isLowSurrogate(s.charAt(i))&&Character.isHighSurrogate(s.charAt(i-1));}
     static void validate(String prompt, boolean voiced, String speech, double seconds, boolean chain) {
         if (prompt==null || prompt.trim().isEmpty() || prompt.codePointCount(0,prompt.length())>4000) throw new IllegalArgumentException("Sahne metni 1–4000 karakter olmalı.");
         if (voiced) {

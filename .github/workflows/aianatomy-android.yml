@@ -47,17 +47,17 @@ jobs:
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > /tmp/aianatomy-badging.txt
-          grep -q "package: name='com.rasaser.free.aianatomy' versionCode='108'" /tmp/aianatomy-badging.txt
+          grep -q "package: name='com.rasaser.free.aianatomy' versionCode='109'" /tmp/aianatomy-badging.txt
           grep -q "sdkVersion:'26'" /tmp/aianatomy-badging.txt
           grep -q "targetSdkVersion:'35'" /tmp/aianatomy-badging.txt
           mkdir -p deliverables
-          cp "$APK" deliverables/AIANATOMY-STUDIO-v1.08-FREE-debug.apk
-          (cd deliverables && sha256sum AIANATOMY-STUDIO-v1.08-FREE-debug.apk > AIANATOMY-STUDIO-v1.08-FREE-debug.apk.sha256)
+          cp "$APK" deliverables/AIANATOMY-STUDIO-v1.09-FREE-debug.apk
+          (cd deliverables && sha256sum AIANATOMY-STUDIO-v1.09-FREE-debug.apk > AIANATOMY-STUDIO-v1.09-FREE-debug.apk.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: AIANATOMY-STUDIO-v1.08-FREE-debug
+          name: AIANATOMY-STUDIO-v1.09-FREE-debug
           path: apps/aianatomy/deliverables/
           retention-days: 1
           if-no-files-found: error

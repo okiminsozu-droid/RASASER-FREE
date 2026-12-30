@@ -6,8 +6,8 @@ android {
         applicationId = "com.rasaser.free.aianatomy"
         minSdk = 26
         targetSdk = 35
-        versionCode = 108
-        versionName = "1.08-free-test"
+        versionCode = 109
+        versionName = "1.09-free-test"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

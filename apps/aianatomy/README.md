@@ -1,9 +1,12 @@
-# AIANATOMY STUDIO — Android FREE v1.08
+# AIANATOMY STUDIO — Android FREE v1.09
 
 Bağımsız public Android istemcisi, ayrı paket: `com.rasaser.free.aianatomy`. Android 8+ (API 26), hedef Android 15 (API 35). Önceki özel uygulamaya veya diğer RaSaSeR uygulamalarına müdahale etmez. Debug test APK'sı; yayın imzası ve Google Play yayını değildir.
 
+## v1.09 değişikliği
+Sabit sahne fikirleri menüsü kaldırıldı. Serbest sahne promptu alanı ve aynı metni düzenleyen geniş editör eklendi; yazılan/yapıştırılan metin mevcut taslak ve üretim isteğiyle aynıdır. Panodan yalnızca yazılı metin alınır, mevcut seçimi değiştirir veya imleç konumuna ekler. Metin sessizce kesilmez.
+
 ## Kullanım
-- **Stüdyo:** Sahne metni ve örnek fikirler, 15/30/60/120 sn, 1080p/2K/4K hedefi, dikey 9:16 / 24 FPS. Türkçe veya İngilizce anlatım (uyumlu sunucuda ses + altyazı), fizik yönlendirmesi, referans sürekliliği ve GPU çözünürlük artırma seçenekleri. Anlatımlı üretim süresi ses uzunluğuna bağlıdır. Yerel taslak ve çekim kontrol listesi bağlantısız çalışır.
+- **Stüdyo:** Serbest sahne promptu (yazma, panodan yapıştırma, geniş editör, karakter sayacı), 15/30/60/120 sn, 1080p/2K/4K hedefi, dikey 9:16 / 24 FPS. Ayrı anlatım metni (yazma/yapıştırma) ve Türkçe veya İngilizce anlatım (uyumlu sunucuda ses + altyazı), fizik yönlendirmesi, referans sürekliliği ve GPU çözünürlük artırma seçenekleri. Anlatımlı üretim süresi ses uzunluğuna bağlıdır. Yerel taslak ve çekim kontrol listesi bağlantısız çalışır.
 - **Projeler:** Uyumlu sunucudan kuyruk, sahne ilerlemesi, sonuç durumu, teknik kalite raporu, UUID ile yeniden açma, kesintiden devam. Doğrulanmış sonuçta çıktı adı ve kullanıcı tarafından ayarlanmış özel arşiv bağlantısı. Proje veya sunucu silme yoktur.
 - **Ayarlar:** Kullanıcının yetkili HTTPS sunucu adresi ve yalnız oturumda tutulan istemci erişim anahtarı. Anahtar girilmeden bulut işi başlatılmaz. Çıkışta oturum anahtarı silinir; otomatik yedekleme kapalıdır. Özel arşiv adresi isteğe bağlıdır.
 
